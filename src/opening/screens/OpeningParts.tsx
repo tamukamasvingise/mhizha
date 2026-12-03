@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd } from '../../core';
 import { shortDate } from '../../dates';
+import { useCorrections } from '../../corrections/screens/CorrectionParts';
 import { InputError } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
@@ -256,7 +257,8 @@ export function AddOpeningSheet({
 /**
  * One item: what it is, then what can be done with it. An item owed can be
  * paid (Record Payment); Credit held can become an Accepted Quotation's
- * Deposit; a wrong item is Cancelled with a reason and entered again.
+ * Deposit; a wrong item is Cancelled with a reason and entered again. A
+ * debt that will never be paid is written off with a reason, and can be undone.
  */
 export function OpeningItemSheet({
   item,
@@ -271,12 +273,15 @@ export function OpeningItemSheet({
 }) {
   const c = useColours();
   const ob = useOpenings();
+  const fix = useCorrections();
   const [reason, setReason] = useState('');
+  const [why, setWhy] = useState('');
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [openFor, setOpenFor] = useState<string | null>(null);
   if ((item?.id ?? null) !== openFor) {
     setOpenFor(item?.id ?? null);
     setReason('');
+    setWhy('');
     setProblems({});
   }
   if (!item) return null;
@@ -338,7 +343,49 @@ export function OpeningItemSheet({
               {problems.quotation ? <ProblemLine text={problems.quotation} /> : null}
             </View>
           ) : null}
-          {x.status === 'open' ? (
+          {x.kind === 'owed' && x.status === 'open' ? (
+            <View style={local.group}>
+              <TextField
+                label="Never going to be paid? Say why"
+                hint='For example "Business closed down". It shows as Closed, and can be undone.'
+                value={why}
+                onChange={setWhy}
+                error={problems.writeOff}
+              />
+              <Button
+                label={`Write off ${formatUsd(x.left)}`}
+                onPress={() =>
+                  attempt(() => {
+                    try {
+                      fix.writeOff(x.id, why);
+                    } catch (e) {
+                      if (e instanceof InputError) throw new InputError({ writeOff: Object.values(e.problems).join(' ') });
+                      throw e;
+                    }
+                  }, `${formatUsd(x.left)} written off.`)
+                }
+              />
+            </View>
+          ) : null}
+          {x.status === 'closed' ? (
+            <View style={local.group}>
+              {fix
+                .writeOffs(x.id)
+                .filter((w) => w.undoneOn === null)
+                .map((w) => (
+                  <Text key={w.id} style={[parts.body, { color: c.fg }]}>{`${formatUsd(w.amount)} written off on ${longDate(w.date)}: ${w.reason}`}</Text>
+                ))}
+              <Button
+                label="Undo Write-off"
+                onPress={() =>
+                  attempt(() => {
+                    for (const w of fix.writeOffs(x.id)) if (w.undoneOn === null) fix.undoWriteOff(w.id);
+                  }, 'Write-off undone. It is owed again.')
+                }
+              />
+            </View>
+          ) : null}
+          {x.status === 'open' || x.status === 'closed' ? (
             <View style={local.group}>
               <TextField label="Reason to cancel" value={reason} onChange={setReason} error={problems.reason} />
               <Button danger label="Cancel this opening balance" onPress={() => attempt(() => ob.cancel(x.id, reason), 'Opening balance cancelled.')} />

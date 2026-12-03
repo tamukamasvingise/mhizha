@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd, type PaymentMethod } from '../../core';
+import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import { InputError } from '../../people';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { longDate, longDateTime, todayAt } from '../../setup/dates';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row } from '../../ui/forms';
-import { SubTopBar, styles as parts } from '../../ui/parts';
+import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
@@ -151,6 +152,8 @@ export function RefundScreen({ customerId, quotationId, nav }: { customerId: str
 export function RefundDocumentScreen({ id, nav }: { id: string; nav: Nav }) {
   const c = useColours();
   const pay = usePayments();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [cancelling, setCancelling] = useState(false);
   const r = pay.refundDoc(id);
   const facts: [string, string][] = [
     ['Issued', longDateTime(r.issuedAt)],
@@ -168,9 +171,12 @@ export function RefundDocumentScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
             {r.number}
           </Text>
-          <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Refunded · ${formatUsd(r.amount)}`}</Text>
+          <Text style={[parts.body, styles.strong, { color: r.cancelled ? c.bad : c.fg }]}>
+            {`${r.cancelled ? '! Cancelled' : 'Refunded'} · ${formatUsd(r.amount)}`}
+          </Text>
           <Text style={[parts.body, { color: c.label }]}>{`Paid back to ${r.customerName}`}</Text>
         </View>
+        {r.cancelled ? <CancelledNotice cancelled={r.cancelled} nav={nav} /> : null}
         <PdfPart id={id} number={r.number} />
         <List>
           {facts.map(([k, v], i) => (
@@ -178,7 +184,18 @@ export function RefundDocumentScreen({ id, nav }: { id: string; nav: Nav }) {
           ))}
         </List>
         <Text style={[parts.small, { color: c.label }]}>{r.sumInWords}</Text>
+        {!r.cancelled ? <Button danger label={`Cancel ${r.number}`} onPress={() => setCancelling(true)} /> : null}
       </ScrollView>
+      <CancelSheet
+        id={id}
+        visible={cancelling}
+        nav={nav}
+        onClose={() => setCancelling(false)}
+        onDone={() => {
+          setCancelling(false);
+          refresh();
+        }}
+      />
     </View>
   );
 }

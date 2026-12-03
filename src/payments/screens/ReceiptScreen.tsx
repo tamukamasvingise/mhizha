@@ -1,10 +1,12 @@
+import { useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
+import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import type { Nav } from '../../people/screens/common';
 import { longDate, longDateTime } from '../../setup/dates';
 import { List, Row, Section } from '../../ui/forms';
-import { SubTopBar, styles as parts } from '../../ui/parts';
+import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import { appliedNotice, appliedTitle, KEPT_AS_CREDIT } from '..';
@@ -13,11 +15,14 @@ import { usePayments } from './PaymentScreen';
 // One Receipt: who paid, how much, how and when, its PDF, and what it paid
 // with the balance left on each Invoice when it was issued (and any part kept
 // as Credit). A "Deposit applied" or "Credit applied" Receipt says no new money was received and names the Receipt the
-// money was paid on.
+// money was paid on. Cancel sits at the foot and asks first; a money
+// Receipt that can't be Cancelled yet lists what to undo first.
 
 export function ReceiptScreen({ id, nav }: { id: string; nav: Nav }) {
   const c = useColours();
   const pay = usePayments();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [cancelling, setCancelling] = useState(false);
   const r = pay.receipt(id);
   const facts: [string, string][] = [['Issued', longDateTime(r.issuedAt)]];
   const applied = r.kind !== 'money';
@@ -33,9 +38,12 @@ export function ReceiptScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text accessibilityRole="header" style={[styles.number, { color: c.fg }]}>
             {r.number}
           </Text>
-          <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`${applied ? 'Applied' : 'Received'} · ${formatUsd(r.amount)}`}</Text>
+          <Text style={[parts.body, styles.strong, { color: r.cancelled ? c.bad : c.fg }]}>
+            {`${r.cancelled ? '! Cancelled' : applied ? 'Applied' : 'Received'} · ${formatUsd(r.amount)}`}
+          </Text>
           <Text style={[parts.body, { color: c.label }]}>{r.customerName}</Text>
         </View>
+        {r.cancelled ? <CancelledNotice cancelled={r.cancelled} nav={nav} /> : null}
         {applied ? <Text style={[parts.body, { color: c.fg }]}>{appliedNotice(r)}</Text> : null}
 
         <PdfPart id={id} number={r.number} />
@@ -61,7 +69,18 @@ export function ReceiptScreen({ id, nav }: { id: string; nav: Nav }) {
           </List>
         </Section>
         <Text style={[parts.small, { color: c.label }]}>{r.sumInWords}</Text>
+        {!r.cancelled ? <Button danger label={`Cancel ${r.number}`} onPress={() => setCancelling(true)} /> : null}
       </ScrollView>
+      <CancelSheet
+        id={id}
+        visible={cancelling}
+        nav={nav}
+        onClose={() => setCancelling(false)}
+        onDone={() => {
+          setCancelling(false);
+          refresh();
+        }}
+      />
     </View>
   );
 }

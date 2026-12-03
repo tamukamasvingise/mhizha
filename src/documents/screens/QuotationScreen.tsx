@@ -122,7 +122,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
           ) : null}
         </View>
 
-        {q.status !== 'superseded' && q.status !== 'cancelled' ? <PdfPart id={id} number={q.number} /> : null}
+        {q.status !== 'superseded' ? <PdfPart id={id} number={q.number} /> : null}
 
         {q.invoices.length > 0 || q.status === 'accepted' ? (
           <Section title="Invoiced from it">

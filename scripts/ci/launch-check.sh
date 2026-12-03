@@ -6,7 +6,8 @@
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
 # on it and turns it into an Invoice that applies it, keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
-# Customer, opens the problem report,
+# Customer, cancels and replaces an Invoice, writes off the Opening balance,
+# opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
@@ -519,6 +520,59 @@ for mode in light dark; do
   capture "$mode-home-opening"
   has "$mode-home-opening" 'Customers owe you US\$450\.00' && pass "$mode: the Opening balance adds to what Customers owe" ||
     fail "$mode: the Opening balance adds to what Customers owe"
+
+  # Cancel and replace: INV-0001 (paid in full) is Cancelled with a reason; its
+  # money becomes Credit, offered on the replacement Draft, which is issued as
+  # INV-0003 with that Credit applied. INV-0001 says when and why it was
+  # Cancelled, names its replacement and shares its CANCELLED copy.
+  tap Documents && tap 'INV-0001, [^"]*' || fail "$mode: open INV-0001 from Documents"
+  wait_for 'Paid · US\$40\.50' || fail "$mode: INV-0001 is Paid"
+  to_end
+  capture "$mode-invoice-actions"
+  has "$mode-invoice-actions" 'text="Cancel INV-0001"' && pass "$mode: the Invoice offers Cancel at its foot" || fail "$mode: the Invoice offers Cancel at its foot"
+  tap 'Cancel and replace' || fail "$mode: tap Cancel and replace"
+  wait_for 'Why is it cancelled?' && capture "$mode-cancel-replace" || fail "$mode: Cancel and replace asks why"
+  has "$mode-cancel-replace" 'goes back to the Deposit it came from, or to the Customer' && pass "$mode: Cancel says where the money goes" || fail "$mode: Cancel says where the money goes"
+  tap_field 'Why is it cancelled?' && adb shell input text 'Wrong%sprice' || fail "$mode: type why it is cancelled"
+  hide_keyboard
+  tap 'Cancel and make a new Draft' || fail "$mode: tap Cancel and make a new Draft"
+  wait_for 'What are you charging for?' && pass "$mode: the replacement Draft opens at its lines" || fail "$mode: the replacement Draft opens at its lines"
+  tap Next && wait_for 'Check and issue' && capture "$mode-replacement-check" || fail "$mode: check the replacement"
+  has "$mode-replacement-check" 'Replaces INV-0001, which is Cancelled' && pass "$mode: the replacement names the Invoice it replaces" ||
+    fail "$mode: the replacement names the Invoice it replaces"
+  to_end
+  capture "$mode-replacement-check-end"
+  has "$mode-replacement-check-end" 'Credit to apply' && pass "$mode: the replacement suggests the money released" || fail "$mode: the replacement suggests the money released"
+  tap 'Issue INV-0003' && capture "$mode-replacement-confirm" && tap 'Issue INV-0003' || fail "$mode: issue INV-0003"
+  wait_for 'Paid · US\$40\.50' && pass "$mode: the replacement is issued with the Credit applied" || fail "$mode: the replacement is issued with the Credit applied"
+  capture "$mode-replacement"
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Cancelled on' && capture "$mode-invoice-cancelled" || fail "$mode: back to the Cancelled Invoice"
+  has "$mode-invoice-cancelled" 'Wrong price' && has "$mode-invoice-cancelled" 'Open INV-0003, its replacement' &&
+    pass "$mode: the Cancelled Invoice says why and names its replacement" || fail "$mode: the Cancelled Invoice says why and names its replacement"
+  if wait_for 'Share the CANCELLED PDF' || wait_for 'Share the CANCELLED PDF'; then pass "$mode: the CANCELLED copy of the PDF is made"; else
+    fail "$mode: the CANCELLED copy of the PDF is made"
+  fi
+  capture "$mode-invoice-cancelled-pdf"
+  back_until 'Customers owe you' 4
+
+  # A Write-off: the Opening balance owed will never be paid. It shows Closed
+  # and no longer adds to what Customers owe.
+  tap Customers && tap 'Test Customer, Main site' || fail "$mode: open the Customer for a Write-off"
+  to_end
+  tap 'Opening balance · invoice 1234[^"]*' && capture "$mode-opening-sheet" || fail "$mode: open the Opening balance"
+  tap_field 'Never going to be paid? Say why' && adb shell input text 'Business%sclosed' || fail "$mode: type why it will never be paid"
+  hide_keyboard
+  tap 'Write off US\$450\.00' || fail "$mode: tap Write off"
+  sleep 2
+  to_end
+  capture "$mode-customer-written-off"
+  has "$mode-customer-written-off" 'Closed: written off' && pass "$mode: the Opening balance is written off and Closed" ||
+    fail "$mode: the Opening balance is written off and Closed"
+  back_until 'Customers owe you' 4
+  capture "$mode-home-written-off"
+  has "$mode-home-written-off" 'Customers owe you US\$450\.00' && fail "$mode: the Write-off leaves what Customers owe" ||
+    pass "$mode: the Write-off leaves what Customers owe"
 
   # The problem report from Settings.
   # Help sits below the setup pages and About, so scroll to it.

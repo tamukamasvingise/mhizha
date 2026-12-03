@@ -11,6 +11,7 @@ import {
   type Discount,
 } from '../../core';
 import { longDate } from '../../dates';
+import { corrections } from '../../corrections';
 import { InputError } from '../../people';
 import { useProblems, usePeople, type Nav } from '../../people/screens/common';
 import { jobStatusWord } from '../../people/screens/JobScreen';
@@ -576,6 +577,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [depositText, setDepositText] = useState<string | null>(null);
   const depositParsed = depositText === null ? null : depositText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(depositText);
   const toApply = depositParsed === null ? depositMost : depositParsed.ok ? depositParsed.cents : null;
+  // A replacement made by Cancel and replace: the money its Cancelled Invoice gave back is suggested as Credit to apply.
+  const db = useDb();
+  const replacing = quotation ? null : corrections(db, Date.now).replacement(draft.id);
+  const creditMost = replacing ? Math.max(0, Math.min(replacing.creditHeld, draft.totals.total - (toApply ?? 0))) : 0;
+  const creditSuggested = replacing ? Math.min(replacing.releasedCredit, creditMost) : 0;
+  const [creditText, setCreditText] = useState<string | null>(null);
+  const creditParsed = creditText === null ? null : creditText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(creditText);
+  const creditToApply = creditParsed === null ? creditSuggested : creditParsed.ok ? creditParsed.cents : null;
 
   const terms = (next: { validUntil?: string | null; deposit?: string; leadTime?: string }) => {
     const t = { validUntil: draft.validUntil, deposit, leadTime, ...next };
@@ -602,8 +611,16 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       setProblems({ deposit: depositParsed && !depositParsed.ok ? depositParsed.message : 'Enter the Deposit to apply.' });
       return;
     }
+    if (creditToApply === null) {
+      setSheet(null);
+      setProblems({ credit: creditParsed && !creditParsed.ok ? creditParsed.message : 'Enter the Credit to apply.' });
+      return;
+    }
     try {
-      d.issue(draft.id, from && from.depositHeld > 0 ? { deposit: toApply } : {});
+      d.issue(draft.id, {
+        ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
+        ...(creditToApply > 0 ? { credit: creditToApply } : {}),
+      });
       // A Revision or an Invoice from a Quotation opened over the Quotation's screen: show the new Document in its place.
       if (draft.revisesId) nav.leave(draft.id);
       if (draft.revisesId) nav.replace({ screen: 'document', id: draft.id });
@@ -618,6 +635,21 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
 
   return (
     <View style={styles.group}>
+      {replacing ? (
+        <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Replaces ${replacing.replaces}, which is Cancelled`}</Text>
+          <Text style={[parts.small, { color: c.label }]}>
+            {replacing.releasedCredit + replacing.releasedDeposit > 0
+              ? `Cancelling it gave back ${[
+                  replacing.releasedDeposit > 0 ? `${formatUsd(replacing.releasedDeposit)} to the Deposit` : '',
+                  replacing.releasedCredit > 0 ? `${formatUsd(replacing.releasedCredit)} to ${customer.name}'s Credit` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' and ')}. It is offered below.`
+              : 'Nothing was paid on it, so no money moves.'}
+          </Text>
+        </View>
+      ) : null}
       <List>
         <Row
           first
@@ -740,6 +772,27 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               ) : null}
             </View>
           ) : null}
+          {replacing && creditMost > 0 ? (
+            <View style={styles.group}>
+              <TextField
+                label="Credit to apply (US$)"
+                hint={`${customer.name} has ${formatUsd(replacing.creditHeld)} Credit with you. Apply it only if they agree; a "Credit applied" Receipt is issued. Enter 0 to apply none.`}
+                value={creditText ?? (creditSuggested / 100).toFixed(2)}
+                onChange={(t) => {
+                  setCreditText(t);
+                  const { credit: _x, ...rest } = problems;
+                  setProblems(rest);
+                }}
+                error={problems.credit}
+                keyboardType="decimal-pad"
+              />
+              {creditText !== null && creditToApply !== creditSuggested ? (
+                <View style={styles.buttons}>
+                  <SmallButton label={`Apply ${formatUsd(creditSuggested)}`} onPress={() => setCreditText(null)} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </>
       )}
       {problems.clock ? <ProblemText text={problems.clock} /> : null}
@@ -760,6 +813,11 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             {`${formatUsd(toApply)} of the Deposit is applied, with a "Deposit applied" Receipt, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
               from && from.depositHeld > toApply ? ` ${formatUsd(from.depositHeld - toApply)} stays held for the next Invoice.` : ''
             }`}
+          </Text>
+        ) : null}
+        {!quotation && creditToApply ? (
+          <Text style={[parts.body, { color: c.fg }]}>
+            {`${formatUsd(creditToApply)} of ${customer.name}'s Credit is applied, with a "Credit applied" Receipt. No new money is received.`}
           </Text>
         ) : null}
         {draft.revisesId ? (
