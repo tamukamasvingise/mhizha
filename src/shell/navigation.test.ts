@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { back, current, leaveDraft, open, openHelp, openPaymentMethods, openPriceList, openReport, openSettings, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
+import { back, current, leaveDraft, open, openBackup, openHelp, openPaymentMethods, openPriceList, openReport, openSettings, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
 
 describe('the shell', () => {
   it('opens on Home', () => {
@@ -37,6 +37,12 @@ describe('the shell', () => {
     expect(help).toEqual({ tab: 'customers', screen: 'help' });
     expect(back(help)).toEqual({ tab: 'customers', screen: 'settings' });
 expect(back(openReport(help))).toEqual({ tab: 'customers', screen: 'settings' });
+  });
+
+  it('opens Back up from Settings and goes back to Settings', () => {
+    const backup = openBackup(openSettings(selectTab(start, 'money')));
+    expect(backup).toEqual({ tab: 'money', screen: 'backup' });
+    expect(back(backup)).toEqual({ tab: 'money', screen: 'settings' });
   });
 
   it('goes back to Home from another tab, then lets the phone close the app', () => {

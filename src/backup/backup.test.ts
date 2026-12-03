@@ -11,6 +11,7 @@ import { countingBytes } from '../testing';
 import {
   BACKUP_FAILED,
   backupFileName,
+  backupLine,
   backupStatus,
   makeBackup,
   passwordProblem,
@@ -152,5 +153,14 @@ describe('Did you save the backup somewhere safe?', () => {
     expect(backupStatus(db)).toEqual({ lastBackup: '2026-11-26', saved: false });
     recordBackupAnswer(db, true, clock);
     expect(backupStatus(db)).toEqual({ lastBackup: '2026-12-03', saved: true });
+  });
+});
+
+describe('the Back up row in Settings', () => {
+  it('says when the last backup was, or that there is none', () => {
+    expect(backupLine({ lastBackup: null, saved: null })).toBe('Not backed up yet');
+    expect(backupLine({ lastBackup: null, saved: false })).toBe('Not backed up');
+    expect(backupLine({ lastBackup: '2026-11-26', saved: true })).toBe('Last backup 26 November 2026');
+    expect(backupLine({ lastBackup: '2026-11-26', saved: false })).toBe('Not backed up. Last backup 26 November 2026');
   });
 });

@@ -7,7 +7,7 @@
 # on it and turns it into an Invoice that applies it, keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
 # Customer, cancels and replaces an Invoice, writes off the Opening balance,
-# opens the problem report,
+# makes a Backup (password, Share menu, Did you save it?), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
@@ -62,6 +62,15 @@ wait_for() {
   for _ in $(seq 1 45); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "$1" && return 0
+    sleep 2
+  done
+  return 1
+}
+
+# Wait until the phone's Share menu is in front (up to 90 s).
+wait_for_share() {
+  for _ in $(seq 1 45); do
+    adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q -E 'Chooser|Resolver' && return 0
     sleep 2
   done
   return 1
@@ -573,6 +582,42 @@ for mode in light dark; do
   capture "$mode-home-written-off"
   has "$mode-home-written-off" 'Customers owe you US\$450\.00' && fail "$mode: the Write-off leaves what Customers owe" ||
     pass "$mode: the Write-off leaves what Customers owe"
+
+  # Back up (spec section 11): the password typed twice, the file made and
+  # the Share menu opened, then "Did you save the backup somewhere safe?".
+  tap Settings || fail "$mode: open Settings for Back up"
+  found=1
+  for _ in 1 2 3 4; do tap 'Back up, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
+  [ $found -eq 0 ] && capture "$mode-backup" || fail "$mode: open Back up from Settings"
+  has "$mode-backup" 'Not backed up' && has "$mode-backup" 'text="Backup password"' &&
+    pass "$mode: Back up asks for a backup password the first time" || fail "$mode: Back up asks for a backup password the first time"
+  tap_field 'Backup password' && adb shell input text 'short' || fail "$mode: type a short backup password"
+  hide_keyboard
+  tap 'Make the backup' && capture "$mode-backup-short" || fail "$mode: tap Make the backup"
+  has "$mode-backup-short" 'Use at least 8 characters' && pass "$mode: a short backup password is refused" || fail "$mode: a short backup password is refused"
+  tap_field 'Backup password' && adb shell input text 'enough1' || fail "$mode: type the backup password"
+  tap_field 'Type it again' && adb shell input text 'shortenough1' || fail "$mode: type the backup password again"
+  hide_keyboard
+  tap 'Make the backup' || fail "$mode: make the backup"
+  # The Share menu opens over the app; close it without saving.
+  if wait_for_share; then pass "$mode: the backup opens the Share menu"; else fail "$mode: the backup opens the Share menu"; fi
+  capture "$mode-backup-share"
+  adb shell input keyevent KEYCODE_BACK
+  if wait_for 'Did you save the backup somewhere safe'; then pass "$mode: Back up asks if the file was saved"; else fail "$mode: Back up asks if the file was saved"; fi
+  capture "$mode-backup-ask"
+  tap 'No' && capture "$mode-backup-no" || fail "$mode: answer No"
+  has "$mode-backup-no" 'Not backed up' && has "$mode-backup-no" 'text="Try again"' &&
+    pass "$mode: No shows Not backed up" || fail "$mode: No shows Not backed up"
+  tap 'Try again' || fail "$mode: back up again"
+  wait_for_share || fail "$mode: the Share menu opens again"
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Did you save the backup somewhere safe' && tap "Yes, it's saved" && capture "$mode-backup-yes" || fail "$mode: answer Yes"
+  has "$mode-backup-yes" 'Backed up on' && has "$mode-backup-yes" 'Last backup' &&
+    pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
+  to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
+  has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
+  back_until 'Documents and money' 2 || fail "$mode: back from Back up to Settings"
+  adb shell input keyevent KEYCODE_BACK
 
   # The problem report from Settings.
   # Help sits below the setup pages and About, so scroll to it.

@@ -13,7 +13,7 @@
 // its path.
 import type { Db } from '../db';
 import type { SqlPlatform } from '../db/sql';
-import { todayAt, type PlainDate } from '../setup/dates';
+import { longDate, todayAt, type PlainDate } from '../setup/dates';
 import { FORMAT, writeBackupFile, type Aes, type BackupKey, type RandomBytes, type Sink } from './format';
 import { utf8 } from './kdf';
 
@@ -163,4 +163,11 @@ export function backupStatus(db: Db): BackupStatus {
   const last = db.get('SELECT saved FROM backup ORDER BY rowid DESC LIMIT 1');
   const yes = db.get('SELECT backup_date FROM backup WHERE saved = 1 ORDER BY rowid DESC LIMIT 1');
   return { lastBackup: yes ? String(yes.backup_date) : null, saved: last ? last.saved === 1 : null };
+}
+
+/** What the Back up row in Settings says under its title. */
+export function backupLine(s: BackupStatus): string {
+  const last = s.lastBackup ? `Last backup ${longDate(s.lastBackup)}` : null;
+  if (s.saved === false) return last ? `Not backed up. ${last}` : 'Not backed up';
+  return last ?? 'Not backed up yet';
 }

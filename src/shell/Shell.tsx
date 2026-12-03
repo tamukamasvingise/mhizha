@@ -14,6 +14,7 @@ import { EmptyState, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
+import { BackupScreen, BackupSettings } from '../backup/screens/BackupScreen';
 import { SettingsPageScreen, SetupSettings } from '../setup/SettingsPages';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
@@ -29,6 +30,7 @@ import {
   openPaymentMethods,
   openPriceList,
   openReport,
+  openBackup,
   openSettings,
   openSettingsPage,
   replace,
@@ -87,6 +89,8 @@ export function Shell() {
           <PaymentMethodsScreen onBack={goBack} />
         ) : place.screen === 'help' ? (
           <HelpScreen onBack={goBack} onReport={() => setPlace(openReport(place))} />
+        ) : place.screen === 'backup' ? (
+          <BackupScreen onBack={goBack} />
         ) : place.screen === 'report' ? (
           <Report onBack={goBack} />
         ) : place.page ? (
@@ -99,6 +103,7 @@ export function Shell() {
             onOpen={(page) => setPlace(openSettingsPage(place, page))}
             onReport={() => setPlace(openReport(place))}
             onHelp={() => setPlace(openHelp(place))}
+            onBackup={() => setPlace(openBackup(place))}
           />
         )}
       </View>
@@ -259,6 +264,7 @@ function Settings({
   onOpen,
   onReport,
   onHelp,
+  onBackup,
 }: {
   onBack: () => void;
   onPriceList: () => void;
@@ -266,6 +272,7 @@ function Settings({
   onOpen: (page: SettingsPage) => void;
   onReport: () => void;
   onHelp: () => void;
+  onBackup: () => void;
 }) {
   const c = useColours();
   const db = useDb();
@@ -304,6 +311,7 @@ function Settings({
             </>
           }
         />
+        <BackupSettings onOpen={onBackup} />
         <View style={local.section}>
           <Text accessibilityRole="header" style={[local.sectionTitle, { color: c.label }]}>
             About
