@@ -732,4 +732,26 @@ BEGIN SELECT RAISE(ABORT, 'cancelled_pdf records are never changed'); END;
 `);
     },
   },
+  {
+    to: 13,
+    name: 'Backups',
+    run(ctx) {
+      // One row each time the User answers "Did you save the backup somewhere
+      // safe?" (spec section 11): when the Backup was made, its date in Harare
+      // and the answer. The last Yes is the last backup. Never changed or
+      // deleted. The backup password is never kept here.
+      ctx.exec(`
+CREATE TABLE backup (
+  ${recordColumns()},
+  made_at TEXT NOT NULL,
+  backup_date TEXT NOT NULL CHECK (backup_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  saved INTEGER NOT NULL CHECK (saved IN (0, 1))
+) STRICT;
+CREATE TRIGGER backup_never_deleted BEFORE DELETE ON backup
+BEGIN SELECT RAISE(ABORT, 'backup records are never deleted'); END;
+CREATE TRIGGER backup_never_changed BEFORE UPDATE ON backup
+BEGIN SELECT RAISE(ABORT, 'backup records are never changed'); END;
+`);
+    },
+  },
 ];
