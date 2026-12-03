@@ -6,6 +6,7 @@
 // in before the Invoice date: it is then held as Credit and applied on that
 // date, in the same save. Separate receipts give one Payment per Invoice.
 import { fillOldestFirst, PAYMENT_METHODS, post, postings } from '../core';
+import { addHeld } from '../core/harness/events';
 import type { HarnessEvent } from '../core/harness/harness';
 import {
   entryMeta,
@@ -128,7 +129,7 @@ export const depositOnQuotation: HarnessEvent = {
             });
           held -= apply;
           const record: InvoiceRecord = {
-            id, kind: 'invoice', customerId, total: part.total, applied: apply, writtenOff: 0, active: true, entryId: invoiceMeta.id,
+            id, kind: 'invoice', customerId, total: part.total, applied: apply, appliedHeld: { deposits: apply, credit: 0 }, writtenOff: 0, active: true, entryId: invoiceMeta.id,
           };
           invoices = [...invoices, record];
           world = { ...world, journal, invoices };
@@ -191,7 +192,7 @@ export const creditAppliedWhenAgreed: HarnessEvent = {
             ...entryMeta({ ...w, journal }, 'receipt', `credit-applied-${use.invoice.id}`),
             lines: postings.applied({ customerId, from: 'credit', amount }),
           });
-          invoices = replaceById(invoices, use.invoice.id, { applied: use.invoice.applied + amount });
+          invoices = replaceById(invoices, use.invoice.id, { applied: use.invoice.applied + amount, appliedHeld: addHeld(use.invoice, 'credit', amount) });
           held -= amount;
         }
         return { ...w, journal, invoices, held: withHeld(w, customerId, { credit: held }) };

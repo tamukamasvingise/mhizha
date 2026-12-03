@@ -15,6 +15,7 @@ import { formatUsd, isAccountingDate, parseUsd, postings, type Cents } from '../
 import type { Db, Row } from '../db';
 import { documents } from '../documents';
 import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
+import { undoWriteOffsOn, writtenOff } from '../corrections/records';
 import { appliedTo } from '../payments/allocations';
 import { InputError } from '../people';
 import { addMonths, longDate, longDateTime, todayAt } from '../setup/dates';
@@ -35,8 +36,8 @@ export type OpeningInput = {
   jobId: string | null;
 };
 
-/** Open: still owed or held. Paid: an item owed with nothing left. Used: Credit made a Deposit. */
-export type OpeningStatus = 'open' | 'paid' | 'used' | 'cancelled';
+/** Open: still owed or held. Paid: an item owed with nothing left. Closed: a Write-off covers the rest. Used: Credit made a Deposit. */
+export type OpeningStatus = 'open' | 'paid' | 'closed' | 'used' | 'cancelled';
 
 export type OpeningItem = {
   id: string;
@@ -108,7 +109,8 @@ export function openingBalances(db: Db, clock: () => number) {
     const kind = r.kind as OpeningKind;
     const amount = Number(r.amount);
     const cancelled = r.cancelled_on != null;
-    const used = kind === 'owed' ? { amount: appliedTo(db, id), quotation: null } : deposits(id);
+    const off = kind === 'owed' && !cancelled ? writtenOff(db, id) : 0;
+    const used = kind === 'owed' ? { amount: appliedTo(db, id) + off, quotation: null } : deposits(id);
     const left = cancelled ? 0 : amount - used.amount;
     return {
       id,
@@ -123,7 +125,7 @@ export function openingBalances(db: Db, clock: () => number) {
       jobTitle: r.job_title == null ? '' : String(r.job_title),
       date: startDate(db),
       left,
-      status: cancelled ? 'cancelled' : left > 0 ? 'open' : kind === 'owed' ? 'paid' : 'used',
+      status: cancelled ? 'cancelled' : left > 0 ? 'open' : kind === 'owed' ? (off > 0 ? 'closed' : 'paid') : 'used',
       depositOn: used.quotation,
       cancelledOn: cancelled ? String(r.cancelled_on) : null,
       cancelReason: String(r.cancel_reason),
@@ -230,12 +232,14 @@ export function openingBalances(db: Db, clock: () => number) {
         const x = item(id);
         if (x.status === 'cancelled') throw new InputError({ reason: 'This opening balance is already cancelled.' });
         if (reason.trim() === '') throw new InputError({ reason: 'Give a reason for cancelling.' });
-        if (x.kind === 'owed' && x.left < x.amount)
+        if (x.kind === 'owed' && appliedTo(db, id) > 0)
           throw new InputError({ reason: 'A Payment was applied to it. Cancel that Receipt first.' });
         if (x.kind === 'credit' && x.left < x.amount) throw new InputError({ reason: 'This Credit has been used. Undo that first.' });
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
         const on = today();
+        // A Write-off on it is undone first.
+        undoWriteOffsOn(db, id, { accountingDate: on, recordedAt: new Date(clock()).toISOString(), reason: `Opening balance cancelled: ${reason.trim()}` });
         try {
           reverseEntry(db, entryOf(id), { accountingDate: on, recordedAt: new Date(clock()).toISOString(), reason: reason.trim() });
         } catch (e) {

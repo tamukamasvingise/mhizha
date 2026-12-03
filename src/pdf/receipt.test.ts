@@ -112,3 +112,17 @@ describe('a "Deposit applied" Receipt page', () => {
     expect(text).toContain('Issued by');
   });
 });
+
+describe('the CANCELLED copy of a Receipt', () => {
+  it('is stamped on every page with the date and reason, and never adds a page', () => {
+    const lines = Array.from({ length: 70 }, (_, i) => ({
+      appliedTo: `INV-${String(i + 1).padStart(4, '0')}`, jobTitle: 'Work', total: 1_000, amount: 1_000, balanceLeft: 0,
+    }));
+    const long = { ...receipt, lines, amount: 70_000 };
+    const copy = receiptHtml({ ...long, cancelled: { date: '2026-11-28', reason: 'Cheque bounced', replacedBy: null } }, noAssets);
+    expect(copy.pages).toBe(receiptHtml(long, noAssets).pages);
+    const texts = pageTexts(copy.html);
+    expect(texts).toHaveLength(copy.pages);
+    texts.forEach((t) => expect(t).toContain('CANCELLED 28 Nov 2026 · Cheque bounced.'));
+  });
+});

@@ -5,6 +5,7 @@ import { openDatabase, type Db, type OpenOptions } from './database';
 import { recordColumns, steps as appSteps, type Step } from './steps';
 import type { SqlPlatform } from './sql';
 import { noAddress, people, type CustomerDetails } from '../people';
+import { corrections } from '../corrections';
 import { documents } from '../documents';
 import { customerOwes } from '../ledger';
 import { openingBalances } from '../opening';
@@ -501,6 +502,49 @@ dbChecks.push({
     });
     same([pay.refundDoc(ref).number, pay.creditHeld(c)], ['REF-0001', 2000], 'the Refund');
     throws(() => db.run('DELETE FROM refund'), 'a deleted Refund');
+    db.close();
+  },
+});
+
+dbChecks.push({
+  name: 'upgrade step 12: a Cancelled Invoice and a Write-off are saved with their reverses, and can never be changed or deleted',
+  run(platform) {
+    const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
+    const { db } = open(platform, appSteps);
+    startNew(db, '2026-11-27');
+    saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    const p = people(db, () => '2026-11-27');
+    const c = p.addCustomer({
+      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
+    });
+    const job = p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id });
+    const d = documents(db, clock);
+    const issue = (cents: number) => {
+      const id = d.newInvoice(c);
+      d.setJob(id, job);
+      d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1000, unitPrice: cents }]);
+      d.issue(id);
+      return id;
+    };
+    const fix = corrections(db, clock);
+    const a = issue(5000);
+    payments(db, clock).record({
+      customerId: c, amount: 2000, dateReceived: '2026-11-27', method: 'cash', otherDescription: '', parts: [{ invoiceId: a, amount: 2000 }], separate: false,
+    });
+    const draft = fix.cancelAndReplace(a, 'Wrong price');
+    same([d.issued(a).status, payments(db, clock).creditHeld(c), d.draft(draft).replacesId], ['cancelled', 2000, a], 'Cancelled, money kept as Credit');
+    throws(() => db.run('DELETE FROM cancellation'), 'a deleted Cancel');
+    throws(() => db.run("UPDATE cancellation SET reason = 'x'"), 'a changed Cancel');
+    d.issue(draft);
+    throws(() => db.run('UPDATE document SET replaces_id = NULL WHERE id = ?', [draft]), 'a changed replacement link');
+    const b = issue(3000);
+    const wo = fix.writeOff(b, 'Never going to pay');
+    same([d.issued(b).status, customerOwes(db, c)], ['closed', 5000], 'written off');
+    throws(() => db.run('UPDATE write_off SET amount = 1'), 'a changed Write-off');
+    fix.undoWriteOff(wo);
+    throws(() => db.run("UPDATE write_off SET undo_reason = 'x'"), 'a changed undone Write-off');
+    throws(() => db.run('DELETE FROM write_off'), 'a deleted Write-off');
+    same(customerOwes(db, c), 8000, 'owed again');
     db.close();
   },
 });

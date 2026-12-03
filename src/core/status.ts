@@ -1,16 +1,17 @@
 import type { Cents } from "./money";
 
-/** An Issued Invoice's status. Always worked out, never stored. Cancelled is a fact of its own. */
-export type InvoiceStatus = "unpaid" | "part-paid" | "paid" | "overdue" | "closed";
+/** An Issued Invoice's status. Always worked out, never stored. */
+export type InvoiceStatus = "unpaid" | "part-paid" | "paid" | "overdue" | "closed" | "cancelled";
 
 /**
  * Unpaid, Part-paid or Paid by the money applied; Overdue when past the due date with money
- * owing; Closed when a Write-off covers the rest. Dates are YYYY-MM-DD.
+ * owing; Closed when a Write-off covers the rest; Cancelled once Cancelled. Dates are YYYY-MM-DD.
  */
 export function invoiceStatus(
-  invoice: { total: Cents; applied: Cents; writtenOff: Cents; dueDate: string },
+  invoice: { total: Cents; applied: Cents; writtenOff: Cents; dueDate: string; cancelled?: boolean },
   today: string,
 ): InvoiceStatus {
+  if (invoice.cancelled) return "cancelled";
   const owing = invoice.total - invoice.applied - invoice.writtenOff;
   if (owing <= 0) return invoice.writtenOff > 0 ? "closed" : "paid";
   if (today > invoice.dueDate) return "overdue";

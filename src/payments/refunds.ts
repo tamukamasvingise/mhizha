@@ -7,7 +7,9 @@ import { formatUsd, isAccountingDate, PAYMENT_METHODS, postings, type Cents, typ
 import { shortDate } from '../dates';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
+import { cancellationOf, type Cancelled } from '../corrections/records';
 import { lastRecordedAt, postEntry } from '../ledger';
+import type { CancelledMark } from '../pdf/invoice';
 import { addressLine, InputError } from '../people';
 import { longDate, longDateTime, todayAt } from '../setup/dates';
 import { businessDetails, formatNumber, type BusinessDetails } from '../setup/store';
@@ -56,6 +58,7 @@ export type Refund = {
   sumInWords: string;
   frozen: FrozenCopy;
   pdfFileId: string | null;
+  cancelled: Cancelled | null;
 };
 
 /** What a Refund prints, from its frozen copy. */
@@ -71,6 +74,8 @@ export type RefundPrint = {
   method: PaymentMethod;
   otherDescription: string;
   amount: Cents;
+  /** On the CANCELLED copy of a Cancelled one. */
+  cancelled?: CancelledMark | null;
 };
 
 type Taken = { receiptNumber: string | null; dateReceived: string; heldFrom: string; method: PaymentMethod | null; take: Cents };
@@ -236,6 +241,7 @@ export function refunds(db: Db, clock: () => number) {
       sumInWords: String(r.sum_in_words),
       frozen,
       pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
+      cancelled: cancellationOf(db, id),
     };
   }
 
@@ -294,8 +300,8 @@ export function refunds(db: Db, clock: () => number) {
 
     refund,
 
-    /** What the Refund prints, from its frozen copy. */
-    printable(id: string): RefundPrint {
+    /** What the Refund prints, from its frozen copy; `asCancelled` gives its CANCELLED copy. */
+    printable(id: string, { asCancelled = false } = {}): RefundPrint {
       const x = refund(id);
       const f = x.frozen;
       return {
@@ -310,6 +316,7 @@ export function refunds(db: Db, clock: () => number) {
         method: x.methodCode,
         otherDescription: x.otherDescription,
         amount: x.amount,
+        ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
       };
     },
   };

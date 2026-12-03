@@ -15,6 +15,9 @@ const LOCKED_DOCUMENT_COLUMNS = [
 // Step 8 adds a Quotation's Deposit asked and lead time; they lock too.
 const LOCKED_DOCUMENT_COLUMNS_8 = [...LOCKED_DOCUMENT_COLUMNS, 'deposit_asked', 'lead_time'] as const;
 
+// Step 12 adds the Invoice a replacement replaces; it locks too.
+const LOCKED_DOCUMENT_COLUMNS_12 = [...LOCKED_DOCUMENT_COLUMNS_8, 'replaces_id'] as const;
+
 // The chart of accounts as step 7 writes it. Released steps never change, so
 // this is a copy, not src/core's live list (a test keeps the two in step).
 export const ACCOUNTS_AT_STEP_7: Record<string, { name: string; normal: 'debit' | 'credit'; perCustomer: boolean; hidden: boolean }> = {
@@ -645,6 +648,87 @@ CREATE TRIGGER refund_never_deleted BEFORE DELETE ON refund
 BEGIN SELECT RAISE(ABORT, 'refund records are never deleted'); END;
 CREATE TRIGGER refund_never_changed BEFORE UPDATE ON refund
 BEGIN SELECT RAISE(ABORT, 'refund records are never changed'); END;
+`);
+    },
+  },
+  {
+    to: 12,
+    name: 'Cancellations, Write-offs and CANCELLED copies',
+    run(ctx) {
+      // A replacement Draft made by "Cancel and replace" names the Invoice it
+      // replaces; like every column of an Issued Document, it then locks.
+      ctx.exec(`
+ALTER TABLE document ADD COLUMN replaces_id TEXT REFERENCES document (id);
+CREATE INDEX document_replaces ON document (replaces_id);
+DROP TRIGGER document_issued_locked;
+CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_12.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+  OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
+BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
+`);
+      // An Issued Invoice, Receipt or Refund Cancelled (spec section 6): the
+      // day it counts, why, and what it gave back to the Customer's Credit or
+      // Deposits. (A Quotation's Cancel stays a quotation_event.) The reversing
+      // entries are posted in the same save. Never changed or deleted.
+      ctx.exec(`
+CREATE TABLE cancellation (
+  ${recordColumns()},
+  document_id TEXT NOT NULL UNIQUE REFERENCES document (id),
+  cancel_date TEXT NOT NULL CHECK (cancel_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  released_credit INTEGER NOT NULL DEFAULT 0 CHECK (released_credit >= 0),
+  released_deposit INTEGER NOT NULL DEFAULT 0 CHECK (released_deposit >= 0)
+) STRICT;
+CREATE TRIGGER cancellation_issued_only BEFORE INSERT ON cancellation
+WHEN (SELECT type IN ('INV', 'REC', 'REF') AND number IS NOT NULL FROM document WHERE id = NEW.document_id) IS NOT 1
+BEGIN SELECT RAISE(ABORT, 'Only an Issued Invoice, Receipt or Refund can be Cancelled this way'); END;
+CREATE TRIGGER cancellation_never_deleted BEFORE DELETE ON cancellation
+BEGIN SELECT RAISE(ABORT, 'cancellation records are never deleted'); END;
+CREATE TRIGGER cancellation_never_changed BEFORE UPDATE ON cancellation
+BEGIN SELECT RAISE(ABORT, 'cancellation records are never changed'); END;
+`);
+      // A Write-off (spec section 6): the remainder of an Invoice or an
+      // Opening balance item owed, accepted as never going to be paid, with a
+      // reason and its entry Bad debts / Customers owe. It may be undone once
+      // (its reverse is posted in the same save); nothing else ever changes.
+      const locked = ['customer_id', 'to_kind', 'to_id', 'write_off_date', 'amount', 'reason', 'journal_entry_id', 'install_id', 'created_at'];
+      ctx.exec(`
+CREATE TABLE write_off (
+  ${recordColumns()},
+  customer_id TEXT NOT NULL REFERENCES customer (id),
+  to_kind TEXT NOT NULL CHECK (to_kind IN ('invoice', 'opening-balance')),
+  to_id TEXT NOT NULL,
+  write_off_date TEXT NOT NULL CHECK (write_off_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  journal_entry_id TEXT NOT NULL REFERENCES journal_entry (id),
+  undone_on TEXT CHECK (undone_on IS NULL OR undone_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  undo_reason TEXT NOT NULL DEFAULT '',
+  undo_entry_id TEXT REFERENCES journal_entry (id),
+  CHECK ((undone_on IS NULL) = (undo_entry_id IS NULL))
+) STRICT;
+CREATE INDEX write_off_to ON write_off (to_id);
+CREATE TRIGGER write_off_never_deleted BEFORE DELETE ON write_off
+BEGIN SELECT RAISE(ABORT, 'write_off records are never deleted'); END;
+CREATE TRIGGER write_off_locked BEFORE UPDATE ON write_off
+WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+BEGIN SELECT RAISE(ABORT, 'A Write-off can only be undone'); END;
+`);
+      // The CANCELLED copy of a Cancelled Document's PDF (spec section 10).
+      // The original PDF is kept as it was; a copy is made for each
+      // replacement number it prints ('' before a replacement is issued).
+      ctx.exec(`
+CREATE TABLE cancelled_pdf (
+  ${recordColumns()},
+  document_id TEXT NOT NULL REFERENCES document (id),
+  file_id TEXT NOT NULL REFERENCES file (id),
+  replaced_by TEXT NOT NULL DEFAULT '',
+  UNIQUE (document_id, replaced_by)
+) STRICT;
+CREATE TRIGGER cancelled_pdf_never_deleted BEFORE DELETE ON cancelled_pdf
+BEGIN SELECT RAISE(ABORT, 'cancelled_pdf records are never deleted'); END;
+CREATE TRIGGER cancelled_pdf_never_changed BEFORE UPDATE ON cancelled_pdf
+BEGIN SELECT RAISE(ABORT, 'cancelled_pdf records are never changed'); END;
 `);
     },
   },

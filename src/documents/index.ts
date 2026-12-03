@@ -26,10 +26,12 @@ import {
 } from '../core';
 import type { Db, Row } from '../db';
 import { lastRecordedAt, postEntry } from '../ledger';
+import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
 import { appliedTo } from '../payments/allocations';
+import { applyCredit, creditHeld } from '../payments/credit';
 import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from '../payments/deposits';
 import { addressLine, InputError, people, type Address, type CustomerKind } from '../people';
-import type { InvoicePrint, QuotationTerms } from '../pdf/invoice';
+import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { shortDate } from '../dates';
 import type { PriceItem } from '../prices/priceList';
 import { addDays, daysBetween, longDate, longDateTime, TIME_ZONE, todayAt } from '../setup/dates';
@@ -67,6 +69,8 @@ export type Draft = {
   revisesId: string | null;
   /** For an Invoice from a Quotation: that Quotation. */
   quotationId: string | null;
+  /** For a replacement made by Cancel and replace: the Cancelled Invoice. */
+  replacesId: string | null;
   /** Worked out from the lines; `error` says why the Discount does not fit. */
   totals: Totals & { error?: string };
 };
@@ -107,12 +111,18 @@ export type Issued = {
   validUntil: string | null;
   depositAsked: Cents | null;
   leadTime: string;
+  /** What stands written off (an Invoice). */
+  writtenOff: Cents;
+  /** For a Cancelled Invoice, Receipt or Refund: when, why and what replaced it. A Quotation's Cancel is on `Quotation`. */
+  cancelled: Cancelled | null;
+  /** For a replacement made by Cancel and replace: the Cancelled Invoice. */
+  replacesId: string | null;
 };
 
 export type QuotationAnswer = { kind: 'accepted' | 'declined'; date: string };
 
 /** An Issued Quotation with everything the User has recorded about it, and what was invoiced from it. */
-export type Quotation = Omit<Issued, 'status' | 'validUntil'> & {
+export type Quotation = Omit<Issued, 'status' | 'validUntil' | 'cancelled'> & {
   validUntil: string;
   status: QuotationStatus;
   answer: QuotationAnswer | null;
@@ -304,10 +314,11 @@ export function documents(db: Db, clock: () => number) {
     );
   }
 
-  /** Issued Invoices from a Quotation, oldest first. Cancelled ones will be left out once Invoices can be Cancelled. */
+  /** Issued Invoices from a Quotation that are not Cancelled, oldest first. */
   const invoicesFrom = (quotationId: string): Row[] =>
     db.all(
-      "SELECT * FROM document WHERE type = 'INV' AND quotation_id = ? AND number IS NOT NULL AND deleted_at IS NULL ORDER BY issued_at, number",
+      `SELECT * FROM document WHERE type = 'INV' AND quotation_id = ? AND number IS NOT NULL AND deleted_at IS NULL
+       AND id NOT IN (SELECT document_id FROM cancellation) ORDER BY issued_at, number`,
       [quotationId],
     );
 
@@ -387,6 +398,15 @@ export function documents(db: Db, clock: () => number) {
     );
   }
 
+  /** What the CANCELLED stamp says, or null when the Document is not Cancelled. */
+  function cancelMark(id: string, inv: Issued): CancelledMark | null {
+    if (inv.type === 'QUO') {
+      const e = lastEvent(id);
+      return e && e.kind === 'cancelled' ? { date: String(e.event_date), reason: String(e.reason), replacedBy: null } : null;
+    }
+    return inv.cancelled ? { date: inv.cancelled.date, reason: inv.cancelled.reason, replacedBy: inv.cancelled.replacedBy } : null;
+  }
+
   function customerPart(customerId: string): Pick<FrozenCopy, 'customer'> {
     const c = p.customer(customerId);
     return { customer: { kind: c.kind, name: c.name, phones: c.phones, whatsapp: c.whatsapp, email: c.email, address: c.address, taxNumber: c.taxNumber } };
@@ -423,6 +443,7 @@ export function documents(db: Db, clock: () => number) {
         leadTime: String(r.lead_time),
         revisesId: r.revises_id == null ? null : String(r.revises_id),
         quotationId: r.quotation_id == null ? null : String(r.quotation_id),
+        replacesId: r.replaces_id == null ? null : String(r.replaces_id),
         totals: totalsOf(ls, discount),
       };
     },
@@ -559,9 +580,11 @@ export function documents(db: Db, clock: () => number) {
      * nothing. A Revision keeps its Quotation's number with the next Rev.
      * An Invoice from a Quotation applies the Deposit held on it, up to its
      * Total, with a "Deposit applied" Receipt in the same save; `deposit`
-     * applies less (0: none), and the rest waits. Returns the printed number.
+     * applies less (0: none), and the rest waits. `credit` applies that much
+     * of the Customer's Credit, once the User agrees, with a "Credit applied"
+     * Receipt in the same save. Returns the printed number.
      */
-    issue(id: string, options: { deposit?: Cents } = {}): string {
+    issue(id: string, options: { deposit?: Cents; credit?: Cents } = {}): string {
       return db.transaction(() => {
         const draft = this.draft(id);
         const name = TYPE_NAMES[draft.type];
@@ -618,6 +641,11 @@ export function documents(db: Db, clock: () => number) {
           if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > most)
             problems.deposit = `Apply at most ${formatUsd(most)} of the Deposit.`;
         }
+        const credit = options.credit ?? 0;
+        if (credit !== 0 && draft.type === 'INV' && totals) {
+          const most = Math.min(creditHeld(db, draft.customerId), totals.total - deposit);
+          if (!Number.isSafeInteger(credit) || credit < 0 || credit > most) problems.credit = `Apply at most ${formatUsd(Math.max(0, most))} of Credit.`;
+        }
         const frozen = draft.jobId && !problems.job ? frozenCopy(draft.customerId, draft.jobId, issueDate) : null;
         if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
         if (Object.keys(problems).length > 0 || !totals) throw new InputError(problems);
@@ -661,6 +689,7 @@ export function documents(db: Db, clock: () => number) {
             lines: postings.invoiceIssued({ customerId: draft.customerId, total: totals.total }),
           });
         if (draft.quotationId && deposit > 0) applyDeposit(db, { quotationId: draft.quotationId, invoiceId: id, amount: deposit, at });
+        if (draft.type === 'INV' && credit > 0) applyCredit(db, { invoiceId: id, amount: credit, at });
         return printed;
       });
     },
@@ -670,6 +699,8 @@ export function documents(db: Db, clock: () => number) {
       if (r.number == null) throw new Error(`Document ${id} is a Draft`);
       const total = Number(r.total);
       const dueDate = String(r.due_date ?? r.issue_date);
+      const cancelled = cancellationOf(db, id);
+      const off = r.type === 'INV' ? writtenOff(db, id) : 0;
       return {
         id,
         type: r.type as DocumentType,
@@ -689,8 +720,7 @@ export function documents(db: Db, clock: () => number) {
         total,
         sumInWords: String(r.sum_in_words),
         frozen: JSON.parse(String(r.frozen)) as FrozenCopy,
-        // Write-offs come with a later ticket.
-        status: invoiceStatus({ total, applied: appliedTo(db, id), writtenOff: 0, dueDate }, todayAt(clock())),
+        status: invoiceStatus({ total, applied: appliedTo(db, id), writtenOff: off, dueDate, cancelled: cancelled !== null }, todayAt(clock())),
         pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
         revision: Number(r.revision),
         revisesId: r.revises_id == null ? null : String(r.revises_id),
@@ -698,6 +728,9 @@ export function documents(db: Db, clock: () => number) {
         validUntil: r.valid_until == null ? null : String(r.valid_until),
         depositAsked: r.deposit_asked == null ? null : Number(r.deposit_asked),
         leadTime: String(r.lead_time),
+        writtenOff: off,
+        cancelled,
+        replacesId: r.replaces_id == null ? null : String(r.replaces_id),
       };
     },
 
@@ -705,7 +738,7 @@ export function documents(db: Db, clock: () => number) {
     quotation(id: string): Quotation {
       const r = quotationRow(id);
       const today = todayAt(clock());
-      const base = this.issued(id);
+      const { cancelled: _none, ...base } = this.issued(id);
       const e = lastEvent(id);
       const kind = e ? String(e.kind) : null;
       const later = laterRevision(r);
@@ -873,15 +906,18 @@ export function documents(db: Db, clock: () => number) {
 
     /**
      * What the Invoice prints. An Issued one prints its frozen copy; a Draft
-     * prints as it stands now, with no number, dated today.
+     * prints as it stands now, with no number, dated today. `asCancelled`
+     * gives the CANCELLED copy of a Cancelled one: as it was, with the stamp.
      */
-    printable(id: string): InvoicePrint {
+    printable(id: string, { asCancelled = false } = {}): InvoicePrint {
       const r = row(id);
       const quoteRef = r.quotation_id == null ? '' : String(row(String(r.quotation_id)).printed_number);
       if (r.number != null) {
         const inv = this.issued(id);
         const quotation = inv.type === 'QUO' ? quotationTerms({ ...inv, validUntil: inv.validUntil! }) : undefined;
-        return printOf(inv.frozen, {
+        const mark = asCancelled ? cancelMark(id, inv) : null;
+        const releasedSince = mark && inv.cancelled ? String(db.get('SELECT created_at FROM cancellation WHERE document_id = ?', [id])!.created_at) : undefined;
+        const printed = printOf(inv.frozen, {
           number: inv.number,
           issueDate: inv.issueDate,
           dueDate: inv.dueDate,
@@ -897,9 +933,10 @@ export function documents(db: Db, clock: () => number) {
           quotation,
           depositsApplied:
             inv.type === 'INV'
-              ? depositsAppliedTo(db, id).map((x) => ({ label: x.label, amount: x.amount }))
+              ? depositsAppliedTo(db, id, releasedSince).map((x) => ({ label: x.label, amount: x.amount }))
               : [],
         });
+        return mark ? { ...printed, cancelled: mark } : printed;
       }
       const draft = this.draft(id);
       const today = todayAt(clock());
@@ -938,6 +975,11 @@ export function documents(db: Db, clock: () => number) {
       });
     },
 
+    /** What the CANCELLED stamp of an Issued Document says, or null when it is not Cancelled. */
+    cancelMark(id: string): CancelledMark | null {
+      return cancelMark(id, this.issued(id));
+    },
+
     /** Records the PDF made for an Issued Document. It is set once and never replaced. */
     setPdf(id: string, fileId: string) {
       const r = row(id);
@@ -966,7 +1008,8 @@ export function documents(db: Db, clock: () => number) {
       const today = todayAt(clock());
       return db
         .all(
-          `SELECT d.*, c.name AS customer_name, j.title AS job_title FROM document d
+          `SELECT d.*, c.name AS customer_name, j.title AS job_title,
+             EXISTS (SELECT 1 FROM cancellation x WHERE x.document_id = d.id) AS cancelled FROM document d
            JOIN customer c ON c.id = d.customer_id LEFT JOIN job j ON j.id = d.job_id
            WHERE ${where.join(' AND ')}
            ORDER BY d.number IS NOT NULL, CASE WHEN d.number IS NULL THEN d.changed_at END DESC,
@@ -991,6 +1034,7 @@ export function documents(db: Db, clock: () => number) {
           }
           const frozen = JSON.parse(String(r.frozen)) as FrozenCopy;
           const total = Number(r.total);
+          const cancelled = type !== 'QUO' && r.cancelled === 1;
           return {
             id: String(r.id),
             type,
@@ -1000,8 +1044,9 @@ export function documents(db: Db, clock: () => number) {
             jobTitle: frozen.job.title,
             date: String(r.issue_date),
             total,
-            status:
-              type === 'QUO'
+            status: cancelled
+              ? 'cancelled'
+              : type === 'QUO'
                 ? statusOf(r, today)
                 : type === 'REF'
                   ? 'refunded'
@@ -1009,7 +1054,7 @@ export function documents(db: Db, clock: () => number) {
                   ? db.get('SELECT 1 AS x FROM payment WHERE receipt_id = ?', [String(r.id)])
                     ? 'received'
                     : 'applied'
-                  : invoiceStatus({ total, applied: appliedTo(db, String(r.id)), writtenOff: 0, dueDate: String(r.due_date) }, today),
+                  : invoiceStatus({ total, applied: appliedTo(db, String(r.id)), writtenOff: writtenOff(db, String(r.id)), dueDate: String(r.due_date) }, today),
           };
         });
     },

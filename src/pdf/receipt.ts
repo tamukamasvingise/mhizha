@@ -10,7 +10,7 @@ import { PAYMENT_METHOD_NAMES, PAYMENT_METHODS, type Cents, type PaymentMethod }
 import { shortDate } from '../dates';
 import type { RefundPrint } from '../payments/refunds';
 import type { BusinessDetails } from '../setup/store';
-import { css, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type PrintAssets } from './invoice';
+import { cancelledStamp, css, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
 import { lineCount } from './measure';
 
 /** What a Receipt prints, from its frozen copy. */
@@ -33,6 +33,8 @@ export type ReceiptPrint = {
   applied?: { title: string; notice: string } | null;
   /** For a Refund: what it pays back and from where, and why. The page then reads as a Refund, with no table. */
   refund?: { refundOf: string; reason: string } | null;
+  /** On the CANCELLED copy of a Cancelled one. */
+  cancelled?: CancelledMark | null;
 };
 
 const { W, H, SLACK, ROW_LH, ROW_PAD, RULE, CELL_X, TABLE_HEAD, CONTINUED, SHORT_HEAD } = LAYOUT;
@@ -207,7 +209,7 @@ export function receiptHtml(p: ReceiptPrint, a: PrintAssets): { html: string; pa
       : '<div class="cont">Continued on the next page</div>';
     return (
       `<section class="page${last ? '' : ' more'}">${watermark}<div class="body">${body}</div>` +
-      `${footer(p, i + 1, total, label(p)).html}</section>`
+      `${footer(p, i + 1, total, label(p)).html}${p.cancelled ? cancelledStamp(p.cancelled) : ''}</section>`
     );
   });
   const html =
@@ -233,6 +235,7 @@ export function refundHtml(p: RefundPrint, a: PrintAssets): { html: string; page
       lines: [],
       applied: null,
       refund: { refundOf: p.refundOf, reason: p.reason },
+      cancelled: p.cancelled ?? null,
     },
     a,
   );

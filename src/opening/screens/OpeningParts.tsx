@@ -47,7 +47,9 @@ function itemSubtitle(x: OpeningItem): string {
       ? 'Cancelled'
       : x.status === 'paid'
         ? '✓ Paid'
-        : x.status === 'used'
+        : x.status === 'closed'
+          ? 'Closed: written off'
+          : x.status === 'used'
           ? x.depositOn
             ? `Deposit on ${x.depositOn}`
             : 'Used'

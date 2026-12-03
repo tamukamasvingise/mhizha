@@ -31,6 +31,12 @@ function takeHeld(world: World, customerId: string, from: "deposit" | "credit", 
   return withHeld(world, customerId, from === "deposit" ? { deposits: h.deposits - amount } : { credit: h.credit - amount });
 }
 
+/** What an Invoice has had applied from Deposits and Credit, with `amount` more from one of them. */
+export function addHeld(invoice: InvoiceRecord, from: "deposit" | "credit", amount: number) {
+  const h = invoice.appliedHeld ?? { deposits: 0, credit: 0 };
+  return from === "deposit" ? { ...h, deposits: h.deposits + amount } : { ...h, credit: h.credit + amount };
+}
+
 const issueInvoice: HarnessEvent = {
   name: "Invoice issued",
   plan: (world, pick) => {
@@ -158,7 +164,7 @@ const applyHeld: HarnessEvent = {
         return {
           ...w,
           journal,
-          invoices: replaceById(w.invoices, current.id, { applied: current.applied + amount }),
+          invoices: replaceById(w.invoices, current.id, { applied: current.applied + amount, appliedHeld: addHeld(current, from, amount) }),
           held: takeHeld(w, customerId, from, amount),
         };
       },

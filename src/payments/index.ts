@@ -27,6 +27,7 @@ import type { ReceiptPrint } from '../pdf/receipt';
 import { receiptName } from '../opening';
 import { longDateTime, todayAt } from '../setup/dates';
 import { businessDetails, formatNumber, startDate } from '../setup/store';
+import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
 import { appliedTo } from './allocations';
 import { applyCredit, appliesCredit, creditFrom, creditHeld } from './credit';
 import { appliedFrom, depositHeld, moveDepositToCredit } from './deposits';
@@ -132,6 +133,8 @@ export type Receipt = {
   lines: ReceiptLine[];
   frozen: FrozenCopy;
   pdfFileId: string | null;
+  /** A Cancelled Receipt: for a money Receipt, its Payment is Cancelled with it. */
+  cancelled: Cancelled | null;
 };
 
 const isDeposit = (part: PaymentPart): part is { quotationId: string; amount: Cents } => 'quotationId' in part;
@@ -172,7 +175,11 @@ export function payments(db: Db, clock: () => number) {
 
   function invoiceRow(id: string) {
     return (
-      db.get("SELECT *, 'invoice' AS owing_kind FROM document WHERE id = ? AND type = 'INV' AND number IS NOT NULL AND deleted_at IS NULL", [id]) ??
+      db.get(
+        `SELECT *, 'invoice' AS owing_kind FROM document WHERE id = ? AND type = 'INV' AND number IS NOT NULL AND deleted_at IS NULL
+         AND id NOT IN (SELECT document_id FROM cancellation)`,
+        [id],
+      ) ??
       openingRow(id)
     );
   }
@@ -191,6 +198,7 @@ export function payments(db: Db, clock: () => number) {
     const id = String(r.id);
     const total = Number(r.total);
     const applied = appliedTo(db, id);
+    const off = writtenOff(db, id);
     if (r.owing_kind === 'opening') {
       const start = startDate(db);
       return {
@@ -202,9 +210,9 @@ export function payments(db: Db, clock: () => number) {
         issueDate: start,
         dueDate: start,
         total,
-        owed: total - applied,
+        owed: total - applied - off,
         // An old debt is shown as owed, never as Overdue: its due date is not known.
-        status: invoiceStatus({ total, applied, writtenOff: 0, dueDate: today() }, today()),
+        status: invoiceStatus({ total, applied, writtenOff: off, dueDate: today() }, today()),
       };
     }
     const frozen = JSON.parse(String(r.frozen)) as FrozenCopy;
@@ -217,8 +225,8 @@ export function payments(db: Db, clock: () => number) {
       issueDate: String(r.issue_date),
       dueDate,
       total,
-      owed: total - applied,
-      status: invoiceStatus({ total, applied, writtenOff: 0, dueDate }, today()),
+      owed: total - applied - off,
+      status: invoiceStatus({ total, applied, writtenOff: off, dueDate }, today()),
     };
   }
 
@@ -318,6 +326,10 @@ export function payments(db: Db, clock: () => number) {
         }
         const o = owingOf(r);
         name = o.number;
+        if (writtenOff(db, o.id) > 0) {
+          problems.parts ??= `${o.number} is written off. Undo the Write-off first, then record the Payment.`;
+          continue;
+        }
         if (Number.isSafeInteger(part.amount) && part.amount > o.owed) {
           problems.parts ??= `${o.number} owes ${formatUsd(o.owed)}. Put no more than that on it.`;
           continue;
@@ -577,11 +589,12 @@ export function payments(db: Db, clock: () => number) {
         })),
         frozen,
         pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
+        cancelled: cancellationOf(db, id),
       };
     },
 
-    /** What the Receipt prints, from its frozen copy. */
-    printable(id: string): ReceiptPrint {
+    /** What the Receipt prints, from its frozen copy; `asCancelled` gives its CANCELLED copy. */
+    printable(id: string, { asCancelled = false } = {}): ReceiptPrint {
       const x = this.receipt(id);
       const f = x.frozen;
       return {
@@ -597,6 +610,7 @@ export function payments(db: Db, clock: () => number) {
         beingPaymentFor: listed(x.lines.map((l) => (l.appliedTo === KEPT_AS_CREDIT ? 'Credit kept for later' : l.appliedTo))),
         lines: x.lines,
         applied: x.kind === 'money' ? null : { title: appliedTitle(x), notice: appliedNotice(x) },
+        ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
       };
     },
 
@@ -621,6 +635,7 @@ export function payments(db: Db, clock: () => number) {
         const { most } = this.creditFor(invoiceId);
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
+        if (writtenOff(db, invoiceId) > 0) throw new InputError({ amount: 'This Invoice is written off. Undo the Write-off first, then apply Credit.' });
         if (!Number.isSafeInteger(amount) || amount <= 0) throw new InputError({ amount: 'Apply more than US$0.00 of Credit.' });
         if (amount > most) throw new InputError({ amount: `Apply at most ${formatUsd(most)} of Credit.` });
         return applyCredit(db, { invoiceId, amount, at: clock() });
@@ -647,7 +662,7 @@ export function payments(db: Db, clock: () => number) {
     /** Issues a Refund in one save. Throws InputError, saving nothing, when anything is wrong. Returns its id. */
     refund: (input: RefundInput) => refunding.record(input),
     refundDoc: (id: string) => refunding.refund(id),
-    refundPrintable: (id: string) => refunding.printable(id),
+    refundPrintable: (id: string, options: { asCancelled?: boolean } = {}) => refunding.printable(id, options),
   };
 }
 

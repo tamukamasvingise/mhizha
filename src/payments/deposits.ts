@@ -184,14 +184,20 @@ export function appliedFrom(db: Db, receiptId: string): { number: string | null;
 export function depositsAppliedTo(
   db: Db,
   invoiceId: string,
+  /** Also those released at or after this time (UTC): what a Cancelled Invoice had applied when it was Cancelled. */
+  releasedSince?: string,
 ): { receiptNumber: string; amount: Cents; kind: 'deposit' | 'credit'; label: string }[] {
+  const live =
+    releasedSince === undefined
+      ? LIVE('a')
+      : `a.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM allocation r WHERE r.reverses_id = a.id AND r.created_at < ?)`;
   return db
     .all(
       `SELECT d.printed_number, a.from_kind, sum(a.amount) AS amount FROM allocation a
        JOIN journal_entry e ON e.id = a.journal_entry_id JOIN document d ON d.id = e.source_id
-       WHERE a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind IN ('deposit', 'credit', 'opening-credit') AND ${LIVE('a')}
+       WHERE a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind IN ('deposit', 'credit', 'opening-credit') AND ${live}
        GROUP BY d.id, a.from_kind = 'deposit' ORDER BY d.number`,
-      [invoiceId],
+      releasedSince === undefined ? [invoiceId] : [invoiceId, releasedSince],
     )
     .map((r) => {
       const kind = r.from_kind === 'deposit' ? ('deposit' as const) : ('credit' as const);

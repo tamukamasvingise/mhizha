@@ -47,6 +47,8 @@ export interface InvoiceRecord {
   total: Cents;
   /** Money applied to it: from Payments, Deposits or Credit. */
   applied: Cents;
+  /** Of `applied`, what came from Deposits and from Credit (the rest came from Payments), for events that track it. */
+  appliedHeld?: Held;
   writtenOff: Cents;
   active: boolean;
   entryId: string;

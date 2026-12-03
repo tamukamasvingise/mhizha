@@ -57,6 +57,11 @@ export const postings = {
     return [debit(ACCOUNT.creditHeld, amount, customerId), credit(ACCOUNT.depositsHeld, amount, customerId)];
   },
 
+  /** Money a Payment put on an Invoice that was then Cancelled, kept as Credit: debit Customers owe, credit Credit held. */
+  paidToCredit({ customerId, amount }: { customerId: string; amount: Cents }): EntryLine[] {
+    return [debit(ACCOUNT.customersOwe, amount, customerId), credit(ACCOUNT.creditHeld, amount, customerId)];
+  },
+
   /** Refund: debit what is held, credit the money account it was paid from. */
   refund(r: { customerId: string; from: Held; method: PaymentMethod; amount: Cents }): EntryLine[] {
     return [debit(HELD[r.from], r.amount, r.customerId), credit(moneyAccountFor(r.method), r.amount)];

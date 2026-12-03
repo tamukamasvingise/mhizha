@@ -65,6 +65,8 @@ function journalLines(db: Db): Line[] {
 const LIVE = (a: string) =>
   `${a}.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM allocation x WHERE x.reverses_id = ${a}.id)`;
 
+const hasCancellations = (db: Db) => db.get("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'cancellation'") !== undefined;
+
 /** Each Customer's balance on a held account in the ledger, as the Business owes it. */
 function heldInLedger(db: Db, account: AccountCode): Map<string, number> {
   const out = new Map<string, number>();
@@ -184,15 +186,18 @@ const checks: readonly Check[] = [
     // Payment's split adding up to it is Rule 5; uses never above what is held, Rule 3.)
     run(db) {
       const problems: string[] = [];
+      // A Cancelled Refund or Payment counts for nothing: what it used is all given back.
+      const cancelled = (doc: string) => (hasCancellations(db) ? `EXISTS (SELECT 1 FROM cancellation x WHERE x.document_id = ${doc})` : '0');
       for (const r of db.all(
-        `SELECT f.id, f.amount, (SELECT coalesce(sum(a.amount), 0) FROM allocation a
+        `SELECT f.id, CASE WHEN ${cancelled('f.document_id')} THEN 0 ELSE f.amount END AS amount,
+           (SELECT coalesce(sum(a.amount), 0) FROM allocation a
            WHERE a.to_kind = 'refund' AND a.to_id = f.document_id AND ${LIVE('a')}) AS used
          FROM refund f ORDER BY f.rowid`,
       )) {
         if (Number(r.used) !== Number(r.amount)) problems.push(`Refund ${String(r.id)}: what it paid back from does not add up to it.`);
       }
-      const paid = Number(db.get('SELECT coalesce(sum(amount), 0) AS n FROM payment')?.n);
-      const refunded = Number(db.get('SELECT coalesce(sum(amount), 0) AS n FROM refund')?.n);
+      const paid = Number(db.get(`SELECT coalesce(sum(amount), 0) AS n FROM payment p WHERE NOT ${cancelled('p.receipt_id')}`)?.n);
+      const refunded = Number(db.get(`SELECT coalesce(sum(amount), 0) AS n FROM refund f WHERE NOT ${cancelled('f.document_id')}`)?.n);
       const held = Number(
         db.get(
           `SELECT coalesce(sum(debit), 0) - coalesce(sum(credit), 0) AS n FROM journal_line
@@ -206,8 +211,40 @@ const checks: readonly Check[] = [
   },
   {
     name: 'Rule 2: balance owed = active Invoices + Opening balance items - money applied - Write-offs',
-    needs: ['document', 'allocation', 'write_off', 'opening_balance_item'],
-    waitingFor: 'Invoices and Payments',
+    needs: ['document', 'allocation', 'write_off', 'opening_balance_item', 'cancellation', 'journal_line'],
+    // Each Customer's Customers owe in the ledger is what their Issued
+    // Invoices not Cancelled and their Opening balance items owed not
+    // Cancelled come to, less the money applied to them and what stands
+    // written off. Nothing is ever applied or written off beyond a total.
+    run(db) {
+      const problems: string[] = [];
+      const records = new Map<string, number>();
+      for (const r of db.all(
+        `SELECT t.id, t.customer_id AS c, t.total,
+           (SELECT coalesce(sum(a.amount), 0) FROM allocation a WHERE a.to_id = t.id AND a.to_kind IN ('invoice', 'opening-balance') AND ${LIVE('a')}) AS applied,
+           (SELECT coalesce(sum(w.amount), 0) FROM write_off w WHERE w.to_id = t.id AND w.undone_on IS NULL) AS off
+         FROM (SELECT id, customer_id, total FROM document WHERE type = 'INV' AND number IS NOT NULL AND deleted_at IS NULL
+                 AND id NOT IN (SELECT document_id FROM cancellation)
+               UNION ALL
+               SELECT id, customer_id, amount FROM opening_balance_item WHERE kind = 'owed' AND cancelled_on IS NULL) t`,
+      )) {
+        const left = Number(r.total) - Number(r.applied) - Number(r.off);
+        if (left < 0) problems.push(`Record ${String(r.id)}: more is paid or written off than it comes to.`);
+        records.set(String(r.c), (records.get(String(r.c)) ?? 0) + left);
+      }
+      const ledger = new Map<string, number>();
+      for (const r of db.all(
+        `SELECT customer_id AS c, coalesce(sum(debit), 0) - coalesce(sum(credit), 0) AS n FROM journal_line
+         WHERE account_code = ? GROUP BY customer_id`,
+        [ACCOUNT.customersOwe],
+      )) {
+        ledger.set(String(r.c), Number(r.n));
+      }
+      problems.push(
+        ...disagreeing(records, ledger).map((c) => `Customer ${c}: what they owe in the ledger does not agree with their Invoices and opening balances.`),
+      );
+      return problems;
+    },
   },
   {
     name: 'Rule 3: Deposits and Credit are held for the Customer, apart from debt',
@@ -236,7 +273,8 @@ const checks: readonly Check[] = [
       const problems: string[] = [];
       for (const r of db.all(
         `SELECT p.id, p.amount, d.total, d.number,
-           (SELECT coalesce(sum(amount), 0) FROM allocation WHERE from_kind = 'payment' AND from_id = p.id AND reverses_id IS NULL) AS split,
+           (SELECT coalesce(sum(a.amount), 0) FROM allocation a WHERE a.from_kind = 'payment' AND a.from_id = p.id AND ${LIVE('a')}) AS split,
+           ${hasCancellations(db) ? 'EXISTS (SELECT 1 FROM cancellation x WHERE x.document_id = p.receipt_id)' : '0'} AS cancelled,
            (SELECT coalesce(sum(amount), 0) FROM receipt_line WHERE receipt_id = p.receipt_id) AS printed,
            (SELECT count(*) FROM journal_entry WHERE id = p.journal_entry_id) AS entries
          FROM payment p LEFT JOIN document d ON d.id = p.receipt_id AND d.type = 'REC' ORDER BY p.rowid`,
@@ -244,7 +282,8 @@ const checks: readonly Check[] = [
         const id = String(r.id);
         if (r.number == null) problems.push(`Payment ${id}: it has no Issued Receipt.`);
         else if (Number(r.total) !== Number(r.amount)) problems.push(`Payment ${id}: its Receipt shows another amount.`);
-        if (Number(r.split) !== Number(r.amount)) problems.push(`Payment ${id}: what it paid does not add up to it.`);
+        // A Cancelled Payment pays nothing: everything it paid is reversed.
+        if (Number(r.split) !== (Number(r.cancelled) ? 0 : Number(r.amount))) problems.push(`Payment ${id}: what it paid does not add up to it.`);
         if (Number(r.printed) !== Number(r.amount)) problems.push(`Payment ${id}: its Receipt lines do not add up to it.`);
         if (Number(r.entries) !== 1) problems.push(`Payment ${id}: it has no ledger entry.`);
       }

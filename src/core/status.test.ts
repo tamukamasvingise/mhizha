@@ -22,6 +22,11 @@ describe("an Invoice's status, worked out", () => {
   it("is Closed when a Write-off covers the rest", () => {
     expect(invoiceStatus({ ...inv, applied: 4_000, writtenOff: 6_000 }, "2026-12-25")).toBe("closed");
   });
+
+  it("is Cancelled once Cancelled, whatever was paid or owed", () => {
+    expect(invoiceStatus({ ...inv, cancelled: true }, "2026-12-25")).toBe("cancelled");
+    expect(invoiceStatus({ ...inv, applied: 10_000, cancelled: true }, "2026-11-27")).toBe("cancelled");
+  });
 });
 
 describe("a Quotation's status, worked out", () => {

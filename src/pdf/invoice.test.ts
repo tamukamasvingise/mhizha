@@ -184,6 +184,35 @@ describe('a long Invoice', () => {
   });
 });
 
+describe('the CANCELLED copy', () => {
+  const cancelled = { date: '2026-11-26', reason: 'Issued to the wrong Site', replacedBy: 'INV-0010' };
+
+  it('is stamped CANCELLED on every page with the date, reason and replacement number', () => {
+    const long: InvoicePrint = { ...invoice, lines: many(60), subtotal: 222_000, discount: 0, discountKind: null, total: 222_000 };
+    const { html, pages } = invoiceHtml({ ...long, cancelled }, noAssets);
+    const texts = pageTexts(html);
+    expect(texts).toHaveLength(pages);
+    texts.forEach((t) => expect(t).toContain('CANCELLED 26 Nov 2026 · Issued to the wrong Site. Replaced by INV-0010.'));
+    expect(html.match(/class="stamp cancelled"/g)).toHaveLength(pages);
+  });
+
+  it('never adds a page, and leaves the rest of the page as the original printed it', () => {
+    for (const n of [1, 20, 40, 60]) {
+      const long: InvoicePrint = { ...invoice, lines: many(n), subtotal: 222_000, discount: 0, discountKind: null, total: 222_000 };
+      const original = invoiceHtml(long, noAssets);
+      const copy = invoiceHtml({ ...long, cancelled }, noAssets);
+      expect(copy.pages).toBe(original.pages);
+      expect(copy.html.replace(/<div class="stamp cancelled">.*?<\/small><\/div>/g, '')).toBe(original.html);
+    }
+  });
+
+  it('leaves off the replacement when there is none', () => {
+    const [text] = pageTexts(invoiceHtml({ ...invoice, cancelled: { ...cancelled, replacedBy: null } }, noAssets).html);
+    expect(text).toContain('CANCELLED 26 Nov 2026 · Issued to the wrong Site.');
+    expect(text).not.toContain('Replaced by');
+  });
+});
+
 describe('a Draft', () => {
   const draft: InvoicePrint = { ...invoice, number: null };
 

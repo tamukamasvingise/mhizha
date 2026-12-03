@@ -79,9 +79,9 @@ describe('checks on open', () => {
 
   it('a balanced ledger passes', () => {
     const db = open(nodePlatform(), later);
-    const c = db.insert('customer', { kind: 'person', name: 'Jane Moyo' });
+    // Not about a Customer: a raw entry to Customers owe with no Invoice behind it would fail Rule 2.
     entry(db, [
-      { account: '1100', customer: c, debit: 10000 },
+      { account: '5000', debit: 10000 },
       { account: '4000', credit: 10000 },
     ]);
     expect(outcome(db)).toMatchObject({ 'Ledger: debits equal credits': 'passed' });

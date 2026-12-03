@@ -22,6 +22,18 @@ export type QuotationTerms = {
   leadTime: string;
 };
 
+/** What the CANCELLED stamp on every page of a Cancelled Document's copy says. */
+export type CancelledMark = { date: string; reason: string; replacedBy: string | null };
+
+/**
+ * The CANCELLED stamp, laid over the page like the DRAFT one, so it never
+ * moves anything or adds a page: the date, the reason and any replacement.
+ */
+export function cancelledStamp(m: CancelledMark): string {
+  const detail = `${shortDate(m.date)} · ${m.reason.trim().replace(/[.]?$/, '.')}${m.replacedBy ? ` Replaced by ${m.replacedBy}.` : ''}`;
+  return `<div class="stamp cancelled">CANCELLED<small>${esc(detail)}</small></div>`;
+}
+
 /**
  * What an Invoice or, with `quotation`, a Quotation prints. A Draft has no
  * number and prints marked DRAFT. A Quotation has Terms instead of payment
@@ -47,6 +59,8 @@ export type InvoicePrint = {
   /** On an Invoice: each Deposit applied at issue, "Deposit applied (REC-0003)", then Balance due. */
   depositsApplied?: readonly { label: string; amount: Cents }[];
   quotation?: QuotationTerms;
+  /** On the CANCELLED copy of a Cancelled one. */
+  cancelled?: CancelledMark | null;
 };
 
 const WORD = (p: InvoicePrint) => (p.quotation ? 'QUOTATION' : 'INVOICE');
@@ -381,7 +395,9 @@ export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
     `.foot .what{color:var(--muted);overflow:hidden;margin-bottom:4pt}` +
     `.foot .pg{display:flex;justify-content:space-between;color:var(--muted);font-size:8pt;line-height:10pt}` +
     `.wm{position:absolute;right:-34pt;bottom:62pt;width:340pt;height:340pt;object-fit:contain;opacity:.07;z-index:0}` +
-    `.stamp{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:64pt;line-height:72pt;font-weight:700;letter-spacing:.12em;color:rgba(82,82,91,.18);border:5pt solid rgba(82,82,91,.18);padding:4pt 22pt;white-space:nowrap;z-index:2}`
+    `.stamp{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:64pt;line-height:72pt;font-weight:700;letter-spacing:.12em;color:rgba(82,82,91,.18);border:5pt solid rgba(82,82,91,.18);padding:4pt 22pt;white-space:nowrap;z-index:2}` +
+    `.stamp.cancelled{color:rgba(185,28,28,.22);border-color:rgba(185,28,28,.22);text-align:center}` +
+    `.stamp small{display:block;font-size:11pt;line-height:14pt;letter-spacing:.02em;color:rgba(185,28,28,.85);font-weight:600;white-space:normal;max-width:380pt;margin:0 auto}`
   );
 }
 
@@ -391,7 +407,7 @@ export function invoiceHtml(p: InvoicePrint, a: PrintAssets): { html: string; pa
   const total = plan.length;
   const tail = afterTable(p).html + signature(a, p.quotation ? 'Prepared by' : 'Authorised signature').html;
   const watermark = p.business.watermark && a.logo ? `<img class="wm" src="${a.logo}" alt="">` : '';
-  const stamp = p.number === null ? '<div class="stamp">DRAFT</div>' : '';
+  const stamp = p.number === null ? '<div class="stamp">DRAFT</div>' : p.cancelled ? cancelledStamp(p.cancelled) : '';
   const sections = plan.map((rows, i) => {
     const first = i === 0;
     const last = i === total - 1;
