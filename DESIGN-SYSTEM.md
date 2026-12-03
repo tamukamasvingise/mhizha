@@ -79,6 +79,9 @@ Colour rules:
 - Customers tab: a search field (name or phone), then the Customers by name with their first Site and "Follow up due". "Show archived" appears once one is archived.
 - Customer screen (sub screen): kind, the name at 24/700, Call and WhatsApp; then Follow up on, Jobs, Notes, Sites, Documents, Contact details, and Change details / Archive at the end.
 - Job screen (sub screen): Customer and Site, the title at 24/700, its status in words ("✓ Done. Work finished 20 November 2026."), Mark Job Done (primary) and Mark Job Dropped, or Open the Job again. Done asks for the date work finished in a sheet: today by default, no later day.
+- Home: "Customers owe you" (32/700) is the one big figure. Under it the VAT notice (until Got it), then a "Needs you" section: a list of rows (follow-ups due, overdue Invoices, Quotations expired or waiting for an answer), each opening its Customer or Document; an overdue row ends in "! Overdue" in `bad`.
+- Notice: a grey card (`surface`, 1px `line` border, radius 8, padding 12) with a bold 16/600 title, a 16 body line, then its buttons. No warning colour.
+- Money tab: a Dates choice (This month, Last month, This year, Choose dates with From and To date fields), a panel with "Money received, <dates>" and the big figure (32/700), its split by money account and what was taken off in `label`; then "Invoiced sales in these dates", an "On <last day>" section (Customers owe you, Deposits you hold, Credit you hold, amounts right-aligned) and the "VAT limit" section (the notice once a level is reached, the 12-month total and what it means). Never profit or cash in hand.
 
 ## Rule changes
 

@@ -734,6 +734,27 @@ BEGIN SELECT RAISE(ABORT, 'cancelled_pdf records are never changed'); END;
   },
   {
     to: 13,
+    name: 'VAT threshold notices seen',
+    run(ctx) {
+      // The VAT threshold warning (spec section 7) shows on Home once at
+      // US$20,000 ('reached') and once above US$25,000 ('over'), until the
+      // User taps Got it. One row per warning seen; never changed or deleted.
+      ctx.exec(`
+CREATE TABLE vat_notice_seen (
+  ${recordColumns()},
+  level TEXT NOT NULL UNIQUE CHECK (level IN ('reached', 'over')),
+  seen_on TEXT NOT NULL CHECK (seen_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  total INTEGER NOT NULL CHECK (total >= 0)
+) STRICT;
+CREATE TRIGGER vat_notice_seen_never_deleted BEFORE DELETE ON vat_notice_seen
+BEGIN SELECT RAISE(ABORT, 'vat_notice_seen records are never deleted'); END;
+CREATE TRIGGER vat_notice_seen_never_changed BEFORE UPDATE ON vat_notice_seen
+BEGIN SELECT RAISE(ABORT, 'vat_notice_seen records are never changed'); END;
+`);
+    },
+  },
+  {
+    to: 14,
     name: 'Backups',
     run(ctx) {
       // One row each time the User answers "Did you save the backup somewhere

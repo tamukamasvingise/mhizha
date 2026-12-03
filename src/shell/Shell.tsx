@@ -10,7 +10,8 @@ import { priceItems } from '../prices/priceList';
 import { PriceListScreen } from '../prices/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
-import { EmptyState, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as parts } from '../ui/parts';
+import { MoneyTab } from '../money/screens/MoneyTab';
+import { IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -132,11 +133,11 @@ export function Shell() {
           {tab.id === 'customers' ? (
             <CustomersTab nav={nav} />
           ) : tab.id === 'home' ? (
-            <HomeTab />
+            <HomeTab nav={nav} onMoney={() => setPlace(selectTab(place, 'money'))} />
           ) : tab.id === 'documents' ? (
             <DocumentsTab nav={nav} />
           ) : (
-            <EmptyState title={tab.empty.title} body={tab.empty.body} />
+            <MoneyTab />
           )}
         </ScrollView>
         <NewButton onPress={() => setNewOpen(true)} />

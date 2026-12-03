@@ -56,6 +56,7 @@ hide_keyboard() {
 
 # Scroll a screen to its end.
 to_end() { for _ in 1 2 3 4; do adb shell input swipe 360 1000 360 250 200; done; sleep 1; }
+to_top() { for _ in 1 2 3 4; do adb shell input swipe 360 250 360 1000 200; done; sleep 1; }
 
 # Wait until the screen shows the given text (up to 90 s).
 wait_for() {
@@ -245,6 +246,7 @@ for mode in light dark; do
   for t in Customers Documents Money; do
     tap "$t" && capture "$mode-$(echo "$t" | tr 'A-Z' 'a-z')" || fail "$mode: tap $t"
   done
+  has "$mode-money" 'No money recorded yet' && pass "$mode: Money says what will show there" || fail "$mode: Money says what will show there"
   tap Home && tap 'New Quotation, Invoice, Payment or Customer' && capture "$mode-new" || fail "$mode: open New"
   has "$mode-new" 'Make something new' && pass "$mode: New opens its sheet" || fail "$mode: New opens its sheet"
   adb shell input keyevent KEYCODE_BACK
@@ -582,6 +584,21 @@ for mode in light dark; do
   capture "$mode-home-written-off"
   has "$mode-home-written-off" 'Customers owe you US\$450\.00' && fail "$mode: the Write-off leaves what Customers owe" ||
     pass "$mode: the Write-off leaves what Customers owe"
+
+  # The Money tab: money received this month, invoiced sales, what is owed and
+  # held on the last day, and the VAT limit. Last month and chosen dates too.
+  tap Money && capture "$mode-money-figures" || fail "$mode: open Money with records"
+  has "$mode-money-figures" 'Money received, [^"]*US\$' && pass "$mode: Money shows money received" || fail "$mode: Money shows money received"
+  has "$mode-money-figures" 'Invoiced sales in these dates' && pass "$mode: Money shows invoiced sales" || fail "$mode: Money shows invoiced sales"
+  has "$mode-money-figures" 'profit|[Cc]ash in hand' && fail "$mode: Money never shows profit or cash in hand" ||
+    pass "$mode: Money never shows profit or cash in hand"
+  to_end && capture "$mode-money-end"
+  has "$mode-money-end" 'Deposits you hold' && has "$mode-money-end" 'Credit you hold' &&
+    pass "$mode: Money shows Deposits and Credit held" || fail "$mode: Money shows Deposits and Credit held"
+  has "$mode-money-end" 'Sales in the last 12 months' && pass "$mode: Money shows the VAT limit" || fail "$mode: Money shows the VAT limit"
+  to_top; tap 'Choose dates' && capture "$mode-money-choose" || fail "$mode: tap Choose dates"
+  has "$mode-money-choose" 'From, [0-9]' && pass "$mode: Choose dates shows From and To" || fail "$mode: Choose dates shows From and To"
+  tap Home || fail "$mode: back to Home from Money"
 
   # Back up (spec section 11): the password typed twice, the file made and
   # the Share menu opened, then "Did you save the backup somewhere safe?".

@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db, type Row } from '../db';
 import { nodePlatform } from '../db/node';
 import type { SqlPlatform } from '../db/sql';
+import { corrections } from '../corrections';
+import { documents } from '../documents';
 import { noAddress, people } from '../people';
 import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup/store';
 import { countingBytes } from '../testing';
@@ -85,15 +87,33 @@ describe('Back up', () => {
     const logo = keepFile('logo', 'files/logo.png', Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', logoFileId: logo }, '2026-11-01');
     keepFile('pdf', 'pdfs/abc/INV-0001.pdf', new Uint8Array(3000).fill(37));
-    people(db, () => '2026-11-26').addCustomer({
+    const p = people(db, () => '2026-11-26');
+    const customer = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: ['077 123 4567'], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: 'A note',
     });
+    // Records from later tickets' tables: a Cancelled Invoice with its CANCELLED copy, a Write-off, a VAT notice seen.
+    const d = documents(db, () => clock);
+    const invoice = () => {
+      const id = d.newInvoice(customer);
+      d.setJob(id, p.addJob(customer, { title: 'Work', siteId: p.sites(customer)[0]!.id }));
+      d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: 'day', quantity: 1000, unitPrice: 4500 }]);
+      d.issue(id);
+      return id;
+    };
+    const cancelled = invoice();
+    corrections(db, () => clock).cancel(cancelled, 'Wrong Customer');
+    const copy = keepFile('pdf', `pdfs/${cancelled}/cancelled/INV-0001 CANCELLED.pdf`, new Uint8Array(10).fill(1));
+    db.insert('cancelled_pdf', { document_id: cancelled, file_id: copy, replaced_by: '' });
+    corrections(db, () => clock).writeOff(invoice(), 'Moved away');
+    db.insert('vat_notice_seen', { level: 'reached', seen_on: '2026-11-26', total: 2000000 });
 
     const { made, bytes } = await backUp();
-    expect(made).toEqual({ files: 2, missing: [] });
+    expect(made).toEqual({ files: 3, missing: [] });
 
     const entries = await entriesOf(bytes);
-    expect(entries.map((e) => e.name)).toEqual(['backup.json', 'database', 'files/files/logo.png', 'files/pdfs/abc/INV-0001.pdf']);
+    expect(entries.map((e) => e.name)).toEqual([
+      'backup.json', 'database', 'files/files/logo.png', 'files/pdfs/abc/INV-0001.pdf', `files/pdfs/${cancelled}/cancelled/INV-0001 CANCELLED.pdf`,
+    ]);
     const info = JSON.parse(fromUtf8(entries[0]!.bytes)) as BackupInfo;
     expect(info).toMatchObject({ app: 'Mhizha', appVersion: '1.0.0', dbVersion: db.latestVersion, madeAt: '2026-11-26T12:30:00.000Z' });
     expect(entries[2]!.bytes).toEqual(Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
@@ -104,6 +124,8 @@ describe('Back up', () => {
     writeFileSync(join(otherDir, 'mhizha.db'), entries[1]!.bytes);
     const restored = open(nodePlatform(otherDir));
     expect(everyRow(restored)).toEqual(everyRow(db));
+    for (const t of ['customer', 'document', 'journal_line', 'cancellation', 'write_off', 'cancelled_pdf', 'vat_notice_seen'])
+      expect(everyRow(restored)[t]!.length, t).toBeGreaterThan(0);
     expect(restored.installId).toBe(db.installId);
   });
 
