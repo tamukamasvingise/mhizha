@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
+import { needsYou } from '../../home';
 import { totalOwed } from '../../ledger';
+import { useMoney, VatNotice } from '../../money/screens/MoneyTab';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { tabs } from '../../shell/navigation';
 import { Choice } from '../../ui/fields';
+import { List, Row, Section } from '../../ui/forms';
 import { EmptyState, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
@@ -14,19 +17,49 @@ import { DocumentList, useDocuments } from './common';
 
 // Home's big figure and the Documents tab.
 
-/** Home: "Customers owe you" is the one big figure. Until anything is issued, it says what to do first. */
-export function HomeTab() {
+/**
+ * Home: "Customers owe you" is the one big figure, with the VAT threshold
+ * notice (until Got it) and the "Needs you" list under it. Until anything is
+ * issued, it says what to do first.
+ */
+export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
   const c = useColours();
   const db = useDb();
   const d = useDocuments();
+  const m = useMoney();
+  const [, setSeen] = useState(0);
   const owed = totalOwed(db);
   const home = tabs.find((t) => t.id === 'home')!;
+  const vat = m.vat();
+  const items = needsYou(db, Date.now);
+  const gotIt = () => {
+    m.gotIt();
+    AccessibilityInfo.announceForAccessibility('The VAT notice is now only on the Money tab.');
+    setSeen((n) => n + 1);
+  };
   return (
     <>
       <View accessible accessibilityLabel={`Customers owe you ${formatUsd(owed)}`} style={styles.figure}>
         <Text style={[parts.body, styles.figureLabel, { color: c.label }]}>Customers owe you</Text>
         <Text style={[styles.big, { color: c.fg }]}>{formatUsd(owed)}</Text>
       </View>
+      {vat.onHome ? <VatNotice vat={vat} onGotIt={gotIt} onSeeSales={onMoney} /> : null}
+      {items.length > 0 ? (
+        <Section title="Needs you">
+          <List>
+            {items.map((x, i) => (
+              <Row
+                key={x.key}
+                first={i === 0}
+                title={x.title}
+                subtitle={x.detail}
+                right={x.overdue ? <Text style={[parts.small, styles.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
+                onPress={() => nav.open(x.opens)}
+              />
+            ))}
+          </List>
+        </Section>
+      ) : null}
       {d.list().length === 0 ? <EmptyState title={home.empty.title} body={home.empty.body} /> : null}
     </>
   );
@@ -73,6 +106,7 @@ export function DocumentsTab({ nav }: { nav: Nav }) {
 const styles = StyleSheet.create({
   figure: { gap: space.s1 },
   figureLabel: { fontWeight: '600' },
+  strong: { fontWeight: '600' },
   big: { fontSize: type.xl, lineHeight: lineHeight(type.xl), fontWeight: '700', fontVariant: ['tabular-nums'] },
   group: { gap: space.s4 },
 });
