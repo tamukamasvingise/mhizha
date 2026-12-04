@@ -68,6 +68,8 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
   if (q.leadTime) facts.push(['Lead time', q.leadTime]);
 
   const open = q.status === 'issued' || q.status === 'expired' || q.status === 'declined';
+  // One primary button: Make an Invoice only while money is left to invoice, otherwise Share PDF.
+  const invoiceFirst = q.status === 'accepted' && q.remaining > 0;
   return (
     <View style={styles.screen}>
       <SubTopBar title={q.number} onBack={nav.back} />
@@ -105,14 +107,14 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
               {q.status !== 'declined' ? <Button label="Mark Declined" onPress={() => setSheet('decline')} /> : null}
             </>
           ) : null}
-          {q.status === 'accepted' ? <Button primary label="Make an Invoice" onPress={makeInvoice} /> : null}
+          {q.status === 'accepted' ? <Button primary={invoiceFirst} label="Make an Invoice" onPress={makeInvoice} /> : null}
           {q.status === 'accepted' && q.remaining - q.depositHeld > 0 ? (
             <Button label="Record Deposit" onPress={() => nav.open({ screen: 'payment', customerId: q.customerId, quotationId: id })} />
           ) : null}
           {open || (q.status === 'accepted' && !invoiced) ? (
             <Button label={q.draftRevisionId ? 'Go on with the Draft Revision' : 'Make a Revision'} onPress={revise} />
           ) : null}
-          {q.status === 'accepted' && !invoiced ? <Button label="Take back Accepted" onPress={() => setSheet('undo')} /> : null}
+          {q.status === 'accepted' && !invoiced ? <Button label="Undo Accepted" onPress={() => setSheet('undo')} /> : null}
           {q.status === 'superseded' && q.supersededBy ? (
             <Button
               primary
@@ -122,7 +124,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
           ) : null}
         </View>
 
-        {q.status !== 'superseded' ? <PdfPart id={id} number={q.number} /> : null}
+        {q.status !== 'superseded' ? <PdfPart id={id} number={q.number} primary={!open && !invoiceFirst} /> : null}
 
         {q.invoices.length > 0 || q.status === 'accepted' ? (
           <Section title="Invoiced from it">
@@ -177,10 +179,10 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
         }
       />
       <DeclineSheet visible={sheet === 'decline'} q={q} onClose={() => setSheet(null)} onDone={(date) => attempt(() => d.decline(id, date), `${q.number} marked Declined.`)} />
-      <Sheet visible={sheet === 'undo'} title="Take back Accepted?" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === 'undo'} title="Undo Accepted?" onClose={() => setSheet(null)}>
         <Text style={[parts.body, { color: c.fg }]}>{`${q.number} goes back to waiting for an answer. Nothing is invoiced from it yet.`}</Text>
         <DepositMoves q={q} />
-        <Button primary label="Take back Accepted" onPress={() => attempt(() => d.undoAccept(id), `${q.number} is waiting for an answer again.`)} />
+        <Button primary label="Undo Accepted" onPress={() => attempt(() => d.undoAccept(id), `${q.number} is waiting for an answer again.`)} />
       </Sheet>
       <CancelSheet visible={sheet === 'cancel'} q={q} onClose={() => setSheet(null)} onDone={(reason) => attempt(() => d.cancelQuotation(id, reason), `${q.number} cancelled.`)} />
     </View>

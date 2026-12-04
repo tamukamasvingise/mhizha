@@ -9,7 +9,7 @@ import { List, Row, Section } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import { backupLine, backupStatus, BackupFailure, BACKUP_FAILED, PASSWORD_MIN, passwordProblem, recordBackupAnswer } from '..';
+import { backupLine, backupStatus, type BackupStatus, BackupFailure, BACKUP_FAILED, PASSWORD_MIN, passwordProblem, recordBackupAnswer } from '..';
 import { useReminderPermission } from '../../reminders/screens/Reminders';
 import { RestoreRow } from './RestoreScreen';
 import { backupPassword, deleteBackupFile, hasBackupPassword, setBackupPassword, shareBackup } from '../expo';
@@ -121,9 +121,12 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
             Makes one file with all your records, PDFs and logo, locked with your backup password. Save it to Google Drive, WhatsApp or
             email. Mhizha keeps no copy.
           </Lead>
-          <List>
-            <Row first title={status.saved === false || !status.lastBackup ? 'Not backed up' : 'Backed up'} subtitle={backupLine(status)} />
-          </List>
+          {/* Once answered, the card below says it; the status row would repeat it. */}
+          {phase.kind === 'saved' || phase.kind === 'not-saved' ? null : (
+            <List>
+              <Row first title={status.saved === false || !status.lastBackup ? 'Not backed up' : 'Backed up'} subtitle={statusLine(status)} />
+            </List>
+          )}
 
           {phase.kind === 'ready' && !hasPassword ? (
             <Section title="Choose a backup password">
@@ -301,3 +304,9 @@ const local = StyleSheet.create({
   title: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
   form: { gap: space.s3 },
 });
+
+/** Under the status row: when the last backup was, or what to do; never the row's own words again. */
+function statusLine(s: BackupStatus): string {
+  if (s.lastBackup) return `Last backup ${longDate(s.lastBackup)}`;
+  return 'Make your first backup below.';
+}

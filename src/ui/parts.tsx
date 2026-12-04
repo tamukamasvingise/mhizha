@@ -155,7 +155,7 @@ export function Sheet({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView behavior="padding" style={[styles.scrim, { backgroundColor: c.scrim }]}>
-        <Tappable style={styles.scrimTap} onPress={onClose} importantForAccessibility="no" accessible={false} />
+        <Tappable style={styles.scrimTap} onPress={onClose} importantForAccessibility="no" accessible={false} focusable={false} />
         <View
           accessibilityViewIsModal
           style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: space.s4 + insets.bottom }]}

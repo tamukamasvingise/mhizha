@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBusiness } from './store';
-import { stepProblems, wizardSteps } from './wizard';
+import { clearFixed, stepProblems, wizardSteps } from './wizard';
 
 describe('the setup wizard', () => {
   it('asks for business details, then Document numbers, Start date, Accounting period, Opening balances, sales before the Start date and App lock', () => {
@@ -48,5 +48,13 @@ describe('checking a step before moving on', () => {
 
   it('lets the later steps through: they check their own fields', () => {
     expect(stepProblems('numbers', blank)).toEqual({});
+  });
+});
+
+describe('an error once the field is changed', () => {
+  it('clears the error of each field typed in, and keeps the others', () => {
+    const errors = { name: 'Enter the name of your business.', email: 'Check the email.' };
+    expect(clearFixed(errors, { name: 'D' })).toEqual({ email: 'Check the email.' });
+    expect(clearFixed(errors, { phone: '077' })).toBe(errors);
   });
 });

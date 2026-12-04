@@ -21,8 +21,8 @@ import { DocumentList, useDocuments } from './common';
 /**
  * Home: "Customers owe you" is the one big figure, with the VAT threshold
  * notice (until Got it), the Open review card while a Review waits, and the
- * "Needs you" list under it. Until anything is
- * issued, it says what to do first.
+ * "Needs you" section under it (its list, or a line saying what goes there).
+ * Until there is any Document, it says what to do first.
  */
 export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => void; onBackup: () => void }) {
   const c = useColours();
@@ -50,20 +50,26 @@ export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => v
       </View>
       {vat.onHome ? <VatNotice vat={vat} onGotIt={gotIt} onSeeSales={onMoney} /> : null}
       {card ? <ReviewCard card={card} onOpen={() => nav.open({ screen: 'review' })} /> : null}
-      {items.length > 0 ? (
+      {items.length > 0 || d.list().length > 0 ? (
         <Section title="Needs you">
-          <List>
-            {items.map((x, i) => (
-              <Row
-                key={x.key}
-                first={i === 0}
-                title={x.title}
-                subtitle={x.detail}
-                right={x.overdue ? <Text style={[parts.small, parts.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
-                onPress={() => (x.opens.screen === 'backup' ? onBackup() : nav.open(x.opens))}
-              />
-            ))}
-          </List>
+          {items.length > 0 ? (
+            <List>
+              {items.map((x, i) => (
+                <Row
+                  key={x.key}
+                  first={i === 0}
+                  title={x.title}
+                  subtitle={x.detail}
+                  right={x.overdue ? <Text style={[parts.small, parts.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
+                  onPress={() => (x.opens.screen === 'backup' ? onBackup() : nav.open(x.opens))}
+                />
+              ))}
+            </List>
+          ) : (
+            <Text style={[parts.body, { color: c.label }]}>
+              Nothing needs you now. Follow-ups due, overdue Invoices and Quotations waiting for an answer show here.
+            </Text>
+          )}
         </Section>
       ) : null}
       {d.list().length === 0 ? <EmptyState title={home.empty.title} body={home.empty.body} /> : null}

@@ -276,12 +276,15 @@ export function OpeningItemSheet({
   const [reason, setReason] = useState('');
   const [why, setWhy] = useState('');
   const [problems, setProblems] = useState<Record<string, string>>({});
+  // Write off and Cancel are rare: each shows its reason field only once tapped.
+  const [asking, setAsking] = useState<'write-off' | 'cancel' | null>(null);
   const [openFor, setOpenFor] = useState<string | null>(null);
   if ((item?.id ?? null) !== openFor) {
     setOpenFor(item?.id ?? null);
     setReason('');
     setWhy('');
     setProblems({});
+    setAsking(null);
   }
   if (!item) return null;
   const x = ob.item(item.id);
@@ -298,7 +301,7 @@ export function OpeningItemSheet({
   const title = x.oldNumber ? `Opening balance · invoice ${x.oldNumber}` : 'Opening balance';
   return (
     <Sheet visible title={title} onClose={onClose}>
-      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{openingLine(x)}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{sheetLine(x)}</Text>
       <Text style={[parts.small, { color: c.label }]}>
         {[`Dated ${longDate(x.date)}, your Start date`, x.jobTitle ? `Job: ${x.jobTitle}` : '', x.kind === 'owed' && x.note ? x.note : '']
           .filter(Boolean)
@@ -342,7 +345,10 @@ export function OpeningItemSheet({
               {problems.quotation ? <ProblemLine text={problems.quotation} /> : null}
             </View>
           ) : null}
-          {x.kind === 'owed' && x.status === 'open' ? (
+          {x.kind === 'owed' && x.status === 'open' && asking !== 'write-off' ? (
+            <Button label="Write off" onPress={() => setAsking('write-off')} />
+          ) : null}
+          {x.kind === 'owed' && x.status === 'open' && asking === 'write-off' ? (
             <View style={local.group}>
               <TextField
                 label="Never going to be paid? Say why"
@@ -384,7 +390,10 @@ export function OpeningItemSheet({
               />
             </View>
           ) : null}
-          {x.status === 'open' || x.status === 'closed' ? (
+          {(x.status === 'open' || x.status === 'closed') && asking !== 'cancel' ? (
+            <Button danger label="Cancel" onPress={() => setAsking('cancel')} />
+          ) : null}
+          {(x.status === 'open' || x.status === 'closed') && asking === 'cancel' ? (
             <View style={local.group}>
               <TextField label="Reason to cancel" value={reason} onChange={setReason} error={problems.reason} />
               <Button danger label="Cancel this opening balance" onPress={() => attempt(() => ob.cancel(x.id, reason), 'Opening balance cancelled.')} />
@@ -396,6 +405,14 @@ export function OpeningItemSheet({
       )}
     </Sheet>
   );
+}
+
+/** The sheet's first line: what the title does not already say (the old date, the amount, a Credit's note). */
+function sheetLine(x: OpeningItem): string {
+  return openingLine(x)
+    .split(' · ')
+    .filter((part) => part !== 'Opening balance' && part !== (x.oldNumber ? `invoice ${x.oldNumber}` : ''))
+    .join(' · ');
 }
 
 /** The 12 months before the Start date, a sales total for each; empty months stay blank. */

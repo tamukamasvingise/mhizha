@@ -33,7 +33,7 @@ import {
   type DocumentType,
   type FontName,
 } from './store';
-import { stepProblems, type StepId } from './wizard';
+import { clearFixed, stepProblems, type StepId } from './wizard';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
 // the same forms on its own pages. `useSetupForm` holds what the User typed and
@@ -65,7 +65,11 @@ export function useSetupForm(db: Db) {
   const [sales, setSales] = useState<Record<string, string>>(() => salesTexts(db));
   const [errors, setErrors] = useState<Errors>({});
 
-  const edit = (change: Partial<BusinessDetails>) => setBusiness((b) => ({ ...b, ...change }));
+  const edit = (change: Partial<BusinessDetails>) => {
+    setBusiness((b) => ({ ...b, ...change }));
+    // An error goes once its field is typed in again; Next checks it afresh.
+    setErrors((e) => clearFixed(e, change));
+  };
 
   function saveBusiness(problems: Errors): boolean {
     if (Object.keys(problems).length) {
@@ -496,7 +500,7 @@ export function PeriodForm({ form, afterSetup }: { form: SetupForm; afterSetup?:
 
 const local = StyleSheet.create({
   field: { gap: space.s2 },
-  label: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
+  label: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '600' },
   error: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
   rowActions: { flex: 1, gap: space.s2 },

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { Icon } from '../../ui/Icon';
+import { StyleSheet, Text, View } from 'react-native';
+import { TextField } from '../../ui/fields';
 import { List, Row, SmallButton } from '../../ui/forms';
 import { Button, EmptyState, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { radius, size, space } from '../../ui/tokens';
+import { space } from '../../ui/tokens';
 import { usePeople, type Nav } from './common';
 
 // The Customers tab: search, then every Customer by name with their first Site
@@ -32,19 +32,13 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
 
   return (
     <View style={local.gap}>
-      <View style={[local.search, { borderColor: c.input, backgroundColor: c.surface }]}>
-        <Icon name="search" colour={c.label} px={size.iconS} />
-        <TextInput
-          accessibilityLabel={archived ? 'Search archived Customers' : 'Search Customers'}
-          placeholder="Name or phone number"
-          placeholderTextColor={c.label}
-          value={search}
-          onChangeText={setSearch}
-          cursorColor={c.fg}
-          selectionColor={c.ring}
-          style={[parts.body, local.searchInput, { color: c.fg }]}
-        />
-      </View>
+      <TextField
+        label={archived ? 'Search archived Customers' : 'Search Customers'}
+        placeholder="Name or phone number"
+        value={search}
+        onChange={setSearch}
+        autoCorrect={false}
+      />
       <View style={local.head}>
         <Text accessibilityRole="header" style={[parts.small, local.headText, { color: c.label }]}>
           {archived ? 'Archived Customers' : 'By name'}
@@ -80,16 +74,6 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
 
 const local = StyleSheet.create({
   gap: { gap: space.s4 },
-  search: {
-    minHeight: size.touch,
-    borderRadius: radius.r,
-    borderWidth: size.hairline,
-    paddingHorizontal: space.s3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s2,
-  },
-  searchInput: { flex: 1, paddingVertical: space.s2 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s2 },
   headText: { fontWeight: '600', flexShrink: 1 },
 });

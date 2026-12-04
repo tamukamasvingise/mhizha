@@ -87,7 +87,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
         ) : null}
         {left > 0 ? <CreditOffer invoiceId={id} customerName={f.customer.name} nav={nav} /> : null}
         {!inv.cancelled ? <WriteOffNotice toId={id} onChanged={refresh} /> : null}
-        <PdfPart id={id} number={inv.number} />
+        <PdfPart id={id} number={inv.number} primary={left <= 0} />
 
         <List>
           {facts.map(([k, v], i) => (
@@ -194,8 +194,11 @@ export function LinesAndTotals({ doc }: { doc: Pick<Issued, 'lines' | 'subtotal'
 
 type PdfState = 'making' | 'ready' | 'failed';
 
-/** The PDF, made once at issue: Share once it is ready; what went wrong if it could not be made or sent. */
-export function PdfPart({ id, number }: { id: string; number: string }) {
+/**
+ * The PDF, made once at issue: Share once it is ready; what went wrong if it could not be made or sent.
+ * Share is the primary button unless the screen already shows another (`primary={false}`).
+ */
+export function PdfPart({ id, number, primary = true }: { id: string; number: string; primary?: boolean }) {
   const c = useColours();
   const db = useDb();
   const d = useDocuments();
@@ -238,7 +241,7 @@ export function PdfPart({ id, number }: { id: string; number: string }) {
 
   return (
     <View style={styles.pdf}>
-      {state === 'ready' ? <Button primary={!cancelled} label={cancelled ? 'Share the CANCELLED PDF' : 'Share PDF'} onPress={share} /> : null}
+      {state === 'ready' ? <Button primary={primary && !cancelled} label={cancelled ? 'Share the CANCELLED PDF' : 'Share PDF'} onPress={share} /> : null}
       {state === 'making' ? (
         <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.label }]}>
           {cancelled ? 'Making the CANCELLED copy of the PDF…' : 'Making the PDF…'}
