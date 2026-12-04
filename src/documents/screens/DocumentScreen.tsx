@@ -72,7 +72,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text
             style={[
               parts.body,
-              styles.strong,
+              parts.strong,
               { color: isBad(inv.status) ? c.bad : c.fg },
             ]}
           >
@@ -113,7 +113,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
             {inv.writtenOff > 0 ? <Line k="Written off" v={`−${formatUsd(inv.writtenOff)}`} /> : null}
             <View style={[styles.totalRow, styles.totalLine, { borderTopColor: c.line }]}>
               <Text style={[styles.totalText, styles.grow, { color: c.fg }]}>Left to pay</Text>
-              <Text style={[styles.totalText, styles.amount, { color: c.fg }]}>{formatUsd(left)}</Text>
+              <Text style={[styles.totalText, parts.amount, { color: c.fg }]}>{formatUsd(left)}</Text>
             </View>
           </View>
         ) : null}
@@ -173,7 +173,7 @@ export function LinesAndTotals({ doc }: { doc: Pick<Issued, 'lines' | 'subtotal'
               first={i === 0}
               title={l.description}
               subtitle={`${formatQuantity(l.quantity)}${l.unit ? ` ${l.unit}` : ''} × ${formatUsd(l.unitPrice)}`}
-              right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
+              right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
             />
           ))}
         </List>
@@ -184,7 +184,7 @@ export function LinesAndTotals({ doc }: { doc: Pick<Issued, 'lines' | 'subtotal'
         {doc.discount > 0 && doc.discountKind ? <Line k={discountLabel(doc.discountKind)} v={`−${formatUsd(doc.discount)}`} /> : null}
         <View style={[styles.totalRow, styles.totalLine, { borderTopColor: c.line }]}>
           <Text style={[styles.totalText, styles.grow, { color: c.fg }]}>Total</Text>
-          <Text style={[styles.totalText, styles.amount, { color: c.fg }]}>{formatUsd(doc.total)}</Text>
+          <Text style={[styles.totalText, parts.amount, { color: c.fg }]}>{formatUsd(doc.total)}</Text>
         </View>
         <Text style={[parts.small, { color: c.label }]}>{doc.sumInWords}</Text>
       </View>
@@ -245,7 +245,7 @@ export function PdfPart({ id, number }: { id: string; number: string }) {
         </Text>
       ) : null}
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={[parts.small, styles.strong, { color: c.bad }]}>
+        <Text accessibilityLiveRegion="polite" style={[parts.small, parts.strong, { color: c.bad }]}>
           {`! ${problem}`}
         </Text>
       ) : null}
@@ -259,7 +259,7 @@ function Line({ k, v }: { k: string; v: string }) {
   return (
     <View style={styles.totalRow}>
       <Text style={[parts.body, styles.grow, { color: c.label }]}>{k}</Text>
-      <Text style={[styles.amount, { color: c.fg }]}>{v}</Text>
+      <Text style={[parts.amount, { color: c.fg }]}>{v}</Text>
     </View>
   );
 }
@@ -270,8 +270,6 @@ const styles = StyleSheet.create({
   head: { gap: space.s1 },
   pdf: { gap: space.s2 },
   number: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
-  strong: { fontWeight: '600' },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
   totals: { gap: space.s1 },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.s3 },
   totalLine: { borderTopWidth: size.hairline, paddingTop: space.s2, marginTop: space.s1 },

@@ -104,7 +104,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
                 >
                   <Text style={[local.rowTitle, { color: c.fg }]}>{item.name}</Text>
                   <View style={local.price}>
-                    <Text style={[local.amount, { color: c.fg }]}>{formatUsd(item.unitPrice)}</Text>
+                    <Text style={[parts.amount, { color: c.fg }]}>{formatUsd(item.unitPrice)}</Text>
                     {item.unit ? (
                       <Text style={[parts.small, { color: c.label }]}>{`per ${item.unit}`}</Text>
                     ) : null}
@@ -170,12 +170,5 @@ const local = StyleSheet.create({
   },
   rowTitle: { flex: 1, fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
   price: { alignItems: 'flex-end', flexShrink: 0 },
-  amount: {
-    fontSize: type.m,
-    lineHeight: lineHeight(type.m),
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-    textAlign: 'right',
-  },
   form: { gap: space.s3 },
 });

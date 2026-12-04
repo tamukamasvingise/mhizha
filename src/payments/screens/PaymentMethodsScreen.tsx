@@ -45,7 +45,7 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
           ))}
         </List>
         {problem ? (
-          <Text accessibilityLiveRegion="polite" style={[parts.small, styles.problem, { color: c.bad }]}>
+          <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
             {`! ${problem}`}
           </Text>
         ) : null}
@@ -57,5 +57,4 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   main: { padding: space.s4, gap: space.s4 },
   row: { paddingHorizontal: space.s3 },
-  problem: { fontWeight: '700' },
 });

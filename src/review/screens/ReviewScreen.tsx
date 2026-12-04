@@ -35,7 +35,7 @@ export function ReviewCard({ card, onOpen }: { card: Card; onOpen: () => void })
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
       <View accessible accessibilityRole="summary" accessibilityLabel={`${card.title}. ${body}`} style={styles.text}>
-        <Text style={[parts.body, styles.strong, { color: c.fg }]}>{card.title}</Text>
+        <Text style={[parts.body, parts.strong, { color: c.fg }]}>{card.title}</Text>
         <Text style={[parts.body, { color: c.fg }]}>{body}</Text>
       </View>
       <Button label="Open review" onPress={onOpen} />
@@ -158,7 +158,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
         </Text>
         {open.items.length === 0 ? (
           <View accessible style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <Text style={[parts.body, styles.strong, { color: c.fg }]}>
+            <Text style={[parts.body, parts.strong, { color: c.fg }]}>
               {open.finishedOn ? `✓ Review finished on ${longDate(open.finishedOn)}` : '✓ Nothing to answer'}
             </Text>
             <Text style={[parts.body, { color: c.fg }]}>
@@ -179,7 +179,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
                   {item.numbers.map((n) => (
                     <View key={n.label} style={styles.number}>
                       <View accessible style={styles.numberText}>
-                        <Text style={[parts.body, styles.strong, { color: c.fg }]}>{n.label}</Text>
+                        <Text style={[parts.body, parts.strong, { color: c.fg }]}>{n.label}</Text>
                         <Text style={[parts.small, { color: c.label }]}>{n.note}</Text>
                       </View>
                       <View style={styles.actions}>
@@ -278,7 +278,6 @@ const styles = StyleSheet.create({
   main: { padding: space.s4, gap: space.s4 },
   card: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s2 },
   text: { gap: space.s1 },
-  strong: { fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 },
   number: { gap: space.s1, paddingTop: space.s2 },
   numberText: { gap: space.s05 },

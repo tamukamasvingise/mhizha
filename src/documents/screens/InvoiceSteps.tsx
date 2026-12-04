@@ -320,7 +320,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
                 title={l.description}
                 subtitle={qty}
                 label={`${l.description}, ${qty}, ${formatUsd(l.amount)}. Tap to change it.`}
-                right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
+                right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
                 onPress={() => setEditing({ index: i, line: l })}
               />
             );
@@ -611,14 +611,14 @@ function OverNotice({ draft }: { draft: Draft }) {
   if (!from) return null;
   return (
     <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-      <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`From ${from.number}, ${formatUsd(from.total)}`}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`From ${from.number}, ${formatUsd(from.total)}`}</Text>
       <Text style={[parts.small, { color: c.label }]}>
         {from.invoicedBefore > 0
           ? `Invoiced before: ${formatUsd(from.invoicedBefore)}. Remaining: ${formatUsd(Math.max(0, from.total - from.invoicedBefore))}.`
           : 'Nothing invoiced from it yet.'}
       </Text>
       {from.over > 0 ? (
-        <Text accessibilityLiveRegion="polite" style={[parts.small, styles.strong, { color: c.fg }]}>
+        <Text accessibilityLiveRegion="polite" style={[parts.small, parts.strong, { color: c.fg }]}>
           {`This Invoice and earlier ones come to ${formatUsd(from.over)} more than ${from.number}. You can still issue it.`}
         </Text>
       ) : null}
@@ -637,12 +637,12 @@ function Totals({ draft, words }: { draft: Draft; words?: boolean }) {
       {rows.map(([k, v]) => (
         <View key={k} style={styles.totalRow}>
           <Text style={[parts.body, styles.grow, { color: c.label }]}>{k}</Text>
-          <Text style={[styles.amount, { color: c.fg }]}>{v}</Text>
+          <Text style={[parts.amount, { color: c.fg }]}>{v}</Text>
         </View>
       ))}
       <View style={[styles.totalRow, styles.totalLine, { borderTopColor: c.line }]}>
         <Text style={[styles.totalText, styles.grow, { color: c.fg }]}>Total</Text>
-        <Text style={[styles.totalText, styles.amount, { color: c.fg }]}>{formatUsd(t.total)}</Text>
+        <Text style={[styles.totalText, parts.amount, { color: c.fg }]}>{formatUsd(t.total)}</Text>
       </View>
       {words && t.total > 0 ? <Text style={[parts.small, { color: c.label }]}>{sumInWords(t.total)}</Text> : null}
     </View>
@@ -760,7 +760,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       {re ? (
         <View style={styles.group}>
           <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Entered again as ${re.printed}`}</Text>
+            <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${re.printed}`}</Text>
             <Text style={[parts.small, { color: c.label }]}>
               {`It keeps the number it was first issued under, and its PDF says it was re-entered after a restore.`}
             </Text>
@@ -779,7 +779,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       ) : null}
       {replacing ? (
         <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-          <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Replaces ${replacing.replaces}, which is Cancelled`}</Text>
+          <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Replaces ${replacing.replaces}, which is Cancelled`}</Text>
           <Text style={[parts.small, { color: c.label }]}>
             {replacing.releasedCredit + replacing.releasedDeposit > 0
               ? `Cancelling it gave back ${[
@@ -817,7 +817,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                 first={i === 0}
                 title={l.description}
                 subtitle={`${formatQuantity(l.quantity)}${l.unit ? ` ${l.unit}` : ''} × ${formatUsd(l.unitPrice)}`}
-                right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
+                right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
               />
             ))}
           </List>
@@ -1019,7 +1019,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
 function ProblemText({ text }: { text: string }) {
   const c = useColours();
   return (
-    <Text accessibilityLiveRegion="polite" style={[parts.small, styles.problem, { color: c.bad }]}>
+    <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
       {`! ${text}`}
     </Text>
   );
@@ -1030,13 +1030,10 @@ const styles = StyleSheet.create({
   main: { padding: space.s4, paddingBottom: space.s8, gap: space.s4 },
   group: { gap: space.s3 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
   totals: { gap: space.s1 },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.s3 },
   totalLine: { borderTopWidth: size.hairline, paddingTop: space.s2, marginTop: space.s1 },
   totalText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },
   grow: { flex: 1 },
-  problem: { fontWeight: '700' },
-  strong: { fontWeight: '600' },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s1 },
 });

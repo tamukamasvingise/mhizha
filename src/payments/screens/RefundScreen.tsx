@@ -240,7 +240,7 @@ export function RefundDocumentScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
             {r.number}
           </Text>
-          <Text style={[parts.body, styles.strong, { color: r.cancelled ? c.bad : c.fg }]}>
+          <Text style={[parts.body, parts.strong, { color: r.cancelled ? c.bad : c.fg }]}>
             {`${r.cancelled ? '! Cancelled' : 'Refunded'} · ${formatUsd(r.amount)}`}
           </Text>
           <Text style={[parts.body, { color: c.label }]}>{`Paid back to ${r.customerName}`}</Text>
@@ -272,7 +272,7 @@ export function RefundDocumentScreen({ id, nav }: { id: string; nav: Nav }) {
 function ProblemText({ text }: { text: string }) {
   const c = useColours();
   return (
-    <Text accessibilityLiveRegion="polite" style={[parts.small, styles.problem, { color: c.bad }]}>
+    <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
       {`! ${text}`}
     </Text>
   );
@@ -283,6 +283,4 @@ const styles = StyleSheet.create({
   main: { padding: space.s4, paddingBottom: space.s8, gap: space.s4 },
   head: { gap: space.s1 },
   question: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
-  strong: { fontWeight: '600' },
-  problem: { fontWeight: '700' },
 });

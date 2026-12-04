@@ -230,7 +230,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           </View>
           {again ? (
             <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-              <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
+              <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
               <Text style={[parts.small, { color: c.label }]}>
                 Type it as it is on the Customer's copy. It keeps its number, and its PDF says it was re-entered after a restore.
               </Text>
@@ -324,7 +324,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               {problems.parts ? <ProblemText text={problems.parts} /> : null}
               {split.left > 0 && amount > 0 && payables.length > 0 ? (
                 <View accessible accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-                  <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`${formatUsd(split.left)} is more than the ticked items take`}</Text>
+                  <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${formatUsd(split.left)} is more than the ticked items take`}</Text>
                   <Text style={[parts.small, { color: c.label }]}>
                     {`It is kept as Credit for ${customer.name}, and suggested when you next invoice them. Or lower the amount, tick another item, or change an amount.`}
                   </Text>
@@ -401,7 +401,7 @@ function TickRow({
             {o.overdue ? `! Overdue · ${subtitle}` : subtitle}
           </Text>
         </View>
-        <Text style={[styles.amount, { color: c.fg }]}>{formatUsd(amount)}</Text>
+        <Text style={[parts.amount, { color: c.fg }]}>{formatUsd(amount)}</Text>
       </Tappable>
       {ticked ? (
         <View style={styles.changeButton}>
@@ -519,7 +519,7 @@ function CheckPayment({
                       ? `Left to pay: ${formatUsd(o.owed - x.amount)}`
                       : '✓ Paid in full'
                 }
-                right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(x.amount)}</Text>}
+                right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(x.amount)}</Text>}
               />
             );
           })}
@@ -528,13 +528,13 @@ function CheckPayment({
               first={input.parts.length === 0}
               title="Kept as Credit"
               subtitle={`${name}'s money, held for them and suggested when you next invoice them`}
-              right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(input.toCredit)}</Text>}
+              right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(input.toCredit)}</Text>}
             />
           ) : null}
         </List>
         {checked.warnings.map((w) => (
           <View key={w} accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <Text style={[parts.body, styles.strong, { color: c.fg }]}>An earlier year</Text>
+            <Text style={[parts.body, parts.strong, { color: c.fg }]}>An earlier year</Text>
             <Text style={[parts.small, { color: c.label }]}>{w}</Text>
           </View>
         ))}
@@ -550,7 +550,7 @@ function CheckPayment({
 function ProblemText({ text }: { text: string }) {
   const c = useColours();
   return (
-    <Text accessibilityLiveRegion="polite" style={[parts.small, styles.problem, { color: c.bad }]}>
+    <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
       {`! ${text}`}
     </Text>
   );
@@ -562,10 +562,8 @@ const styles = StyleSheet.create({
   head: { gap: space.s1 },
   question: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
   big: { fontSize: type.xl, lineHeight: lineHeight(type.xl), fontWeight: '700', fontVariant: ['tabular-nums'] },
-  strong: { fontWeight: '600' },
   grow: { flex: 1, gap: space.s05 },
   rowTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
   tickRow: { paddingBottom: space.s1 },
   tickMain: { minHeight: size.topBar, padding: space.s3, flexDirection: 'row', alignItems: 'center', gap: space.s3 },
   box: {
@@ -579,5 +577,4 @@ const styles = StyleSheet.create({
   boxTick: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '700' },
   changeButton: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.s3, paddingBottom: space.s2 },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s05 },
-  problem: { fontWeight: '700' },
 });

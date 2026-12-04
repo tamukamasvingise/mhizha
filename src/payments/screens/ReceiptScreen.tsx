@@ -38,7 +38,7 @@ export function ReceiptScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text accessibilityRole="header" style={[styles.number, { color: c.fg }]}>
             {r.number}
           </Text>
-          <Text style={[parts.body, styles.strong, { color: r.cancelled ? c.bad : c.fg }]}>
+          <Text style={[parts.body, parts.strong, { color: r.cancelled ? c.bad : c.fg }]}>
             {`${r.cancelled ? '! Cancelled' : applied ? 'Applied' : 'Received'} · ${formatUsd(r.amount)}`}
           </Text>
           <Text style={[parts.body, { color: c.label }]}>{r.customerName}</Text>
@@ -62,7 +62,7 @@ export function ReceiptScreen({ id, nav }: { id: string; nav: Nav }) {
                 first={i === 0}
                 title={l.jobTitle ? `${l.appliedTo} · ${l.jobTitle}` : l.appliedTo}
                 subtitle={l.appliedTo === KEPT_AS_CREDIT ? 'Held for them as Credit' : l.balanceLeft > 0 ? `Left to pay then: ${formatUsd(l.balanceLeft)}` : '✓ Paid in full'}
-                right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
+                right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(l.amount)}</Text>}
                 onPress={l.invoiceId ? () => nav.open({ screen: 'document', id: l.invoiceId! }) : undefined}
               />
             ))}
@@ -90,6 +90,4 @@ const styles = StyleSheet.create({
   main: { padding: space.s4, paddingBottom: space.s8, gap: space.s4 },
   head: { gap: space.s1 },
   number: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
-  strong: { fontWeight: '600' },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

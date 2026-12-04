@@ -77,7 +77,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
           <Text accessibilityRole="header" style={[styles.number, { color: c.fg }]}>
             {q.number}
           </Text>
-          <Text style={[parts.body, styles.strong, { color: isBad(q.status) ? c.bad : c.fg }]}>
+          <Text style={[parts.body, parts.strong, { color: isBad(q.status) ? c.bad : c.fg }]}>
             {`${STATUS_WORDS[q.status]} · ${formatUsd(q.total)}`}
           </Text>
           <Text style={[parts.body, { color: c.label }]}>{`${f.customer.name} · ${f.job.title}`}</Text>
@@ -85,14 +85,14 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
         </View>
 
         {problem ? (
-          <Text accessibilityLiveRegion="polite" style={[parts.small, styles.problem, { color: c.bad }]}>
+          <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
             {`! ${problem}`}
           </Text>
         ) : null}
 
         {q.status === 'expired' ? (
           <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`This Quotation expired on ${longDate(q.validUntil)}.`}</Text>
+            <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This Quotation expired on ${longDate(q.validUntil)}.`}</Text>
             <Text style={[parts.small, { color: c.label }]}>You can still mark it Accepted, or make a Revision with new prices.</Text>
           </View>
         ) : null}
@@ -193,7 +193,7 @@ function DepositMoves({ q }: { q: Quotation }) {
   if (q.depositHeld === 0) return null;
   return (
     <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-      <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`The ${formatUsd(q.depositHeld)} Deposit moves to Credit`}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`The ${formatUsd(q.depositHeld)} Deposit moves to Credit`}</Text>
       <Text style={[parts.small, { color: c.label }]}>
         It stays the Customer's money, held for them. You can apply it to another Invoice or refund it.
       </Text>
@@ -245,7 +245,7 @@ function AnswerSheet({
       ) : null}
       {warning ? (
         <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-          <Text style={[parts.body, styles.strong, { color: c.fg }]}>{warning}</Text>
+          <Text style={[parts.body, parts.strong, { color: c.fg }]}>{warning}</Text>
         </View>
       ) : null}
       <DateField label="Date accepted" value={date} min={q.issueDate} max={today} onChange={setDate} />
@@ -301,7 +301,5 @@ const styles = StyleSheet.create({
   head: { gap: space.s1 },
   actions: { gap: space.s2 },
   number: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
-  strong: { fontWeight: '600' },
-  problem: { fontWeight: '700' },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s1 },
 });

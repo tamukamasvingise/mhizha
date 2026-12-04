@@ -298,7 +298,7 @@ export function OpeningItemSheet({
   const title = x.oldNumber ? `Opening balance · invoice ${x.oldNumber}` : 'Opening balance';
   return (
     <Sheet visible title={title} onClose={onClose}>
-      <Text style={[parts.body, local.strong, { color: c.fg }]}>{openingLine(x)}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{openingLine(x)}</Text>
       <Text style={[parts.small, { color: c.label }]}>
         {[`Dated ${longDate(x.date)}, your Start date`, x.jobTitle ? `Job: ${x.jobTitle}` : '', x.kind === 'owed' && x.note ? x.note : '']
           .filter(Boolean)
@@ -449,13 +449,12 @@ export function salesBlank(db: ReturnType<typeof useDb>): boolean {
 
 function ProblemLine({ text }: { text: string }) {
   const c = useColours();
-  return <Text accessibilityLiveRegion="polite" style={[parts.small, local.strong, { color: c.bad }]}>{`! ${text}`}</Text>;
+  return <Text accessibilityLiveRegion="polite" style={[parts.small, parts.strong, { color: c.bad }]}>{`! ${text}`}</Text>;
 }
 
 const local = StyleSheet.create({
   group: { gap: space.s3 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 },
-  strong: { fontWeight: '600' },
   heading: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '600' },
 });
 

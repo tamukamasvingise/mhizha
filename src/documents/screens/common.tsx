@@ -6,6 +6,7 @@ import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { invoiceSteps } from '../../shell/navigation';
 import { List, Row } from '../../ui/forms';
+import { styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, type } from '../../ui/tokens';
 import { documents, type Documents, type ListItem } from '..';
@@ -53,7 +54,7 @@ export function AmountAndStatus({ cents, status }: { cents: number; status: List
   const c = useColours();
   return (
     <View style={styles.right}>
-      <Text style={[styles.amount, { color: c.fg }]}>{formatUsd(cents)}</Text>
+      <Text style={[parts.amount, { color: c.fg }]}>{formatUsd(cents)}</Text>
       <Text style={[styles.status, { color: isBad(status) ? c.bad : c.label, fontWeight: isBad(status) ? '700' : '400' }]}>
         {STATUS_WORDS[status]}
       </Text>
@@ -85,6 +86,5 @@ export function DocumentList({ items, nav, showCustomer = true }: { items: reado
 
 export const styles = StyleSheet.create({
   right: { alignItems: 'flex-end', flexShrink: 0 },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
   status: { fontSize: type.s, lineHeight: lineHeight(type.s) },
 });

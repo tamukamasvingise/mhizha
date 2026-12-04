@@ -44,7 +44,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
   };
   return (
     <View accessible={false} style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-      <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`${customerName} has ${formatUsd(held)} Credit with you`}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${customerName} has ${formatUsd(held)} Credit with you`}</Text>
       <Text style={[parts.small, { color: c.label }]}>It is their money. Apply it to this Invoice only if they agree.</Text>
       <Button label={`Apply ${formatUsd(most)} Credit`} onPress={start} />
       <Sheet visible={open} title="Apply Credit" onClose={() => setOpen(false)}>
@@ -110,7 +110,7 @@ export function HeldForCustomer({
             first={i === 0}
             title={s.title}
             subtitle={s.kind === 'credit' ? 'Credit, kept for them' : 'Deposit, held until the Invoice'}
-            right={<Text style={[styles.amount, { color: c.fg }]}>{formatUsd(s.held)}</Text>}
+            right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(s.held)}</Text>}
             onPress={s.kind === 'deposit' ? () => nav.open({ screen: 'document', id: s.quotationId }) : undefined}
           />
         ))}
@@ -132,6 +132,4 @@ export function HeldForCustomer({
 
 const styles = StyleSheet.create({
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s2 },
-  strong: { fontWeight: '600' },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

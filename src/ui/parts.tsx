@@ -222,6 +222,12 @@ export const styles = StyleSheet.create({
   body: { fontSize: type.m, lineHeight: lineHeight(type.m) },
   small: { fontSize: type.s, lineHeight: lineHeight(type.s) },
   centre: { textAlign: 'center' },
+  /** An amount: tabular figures, weight 600, right-aligned. */
+  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
+  /** A bold title or label in body text. */
+  strong: { fontWeight: '600' },
+  /** A problem line, with its "! " prefix, in `bad`. */
+  problem: { fontWeight: '700' },
   button: {
     minHeight: size.touch,
     borderRadius: radius.r,

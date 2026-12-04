@@ -86,7 +86,7 @@ export function MoneyTab({ onReview }: { onReview: () => void }) {
             accessibilityLabel={`Money received, ${dates}, ${formatUsd(f.received)}`}
             style={[styles.panel, { backgroundColor: c.surface, borderColor: c.line }]}
           >
-            <Text style={[parts.body, styles.strong, { color: c.label }]}>{`Money received, ${dates}`}</Text>
+            <Text style={[parts.body, parts.strong, { color: c.label }]}>{`Money received, ${dates}`}</Text>
             <Text style={[styles.big, { color: c.fg }]}>{formatUsd(f.received)}</Text>
             <Text style={[parts.small, { color: c.label }]}>
               {f.byMethod.length > 0 ? f.byMethod.map((x) => `${x.name} ${formatUsd(x.amount)}`).join(' · ') : 'No Payments in these dates.'}
@@ -154,7 +154,7 @@ function ReviewLink({ onOpen }: { onOpen: () => void }) {
 
 function Amount({ cents }: { cents: number }) {
   const c = useColours();
-  return <Text style={[styles.amount, { color: c.fg }]}>{formatUsd(cents)}</Text>;
+  return <Text style={[parts.amount, { color: c.fg }]}>{formatUsd(cents)}</Text>;
 }
 
 /** The VAT limit section: the 12-month total, and the warning once a level is reached. */
@@ -193,7 +193,7 @@ export function VatNotice({ vat, onGotIt, onSeeSales }: { vat: VatThreshold; onG
   return (
     <View style={[styles.panel, { backgroundColor: c.surface, borderColor: c.line }]}>
       <View accessible accessibilityRole="summary" accessibilityLabel={`${title}. ${body}`} style={styles.noticeText}>
-        <Text style={[parts.body, styles.strong, { color: c.fg }]}>{title}</Text>
+        <Text style={[parts.body, parts.strong, { color: c.fg }]}>{title}</Text>
         <Text style={[parts.body, { color: c.fg }]}>{body}</Text>
       </View>
       {onGotIt ? <Button label="Got it" onPress={onGotIt} /> : null}
@@ -206,7 +206,5 @@ const styles = StyleSheet.create({
   group: { gap: space.s4 },
   panel: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s2 },
   noticeText: { gap: space.s1 },
-  strong: { fontWeight: '600' },
   big: { fontSize: type.xl, lineHeight: lineHeight(type.xl), fontWeight: '700', fontVariant: ['tabular-nums'] },
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

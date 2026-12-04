@@ -59,7 +59,7 @@ export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => v
                 first={i === 0}
                 title={x.title}
                 subtitle={x.detail}
-                right={x.overdue ? <Text style={[parts.small, styles.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
+                right={x.overdue ? <Text style={[parts.small, parts.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
                 onPress={() => (x.opens.screen === 'backup' ? onBackup() : nav.open(x.opens))}
               />
             ))}
@@ -112,7 +112,6 @@ export function DocumentsTab({ nav }: { nav: Nav }) {
 const styles = StyleSheet.create({
   figure: { gap: space.s1 },
   figureLabel: { fontWeight: '600' },
-  strong: { fontWeight: '600' },
   big: { fontSize: type.xl, lineHeight: lineHeight(type.xl), fontWeight: '700', fontVariant: ['tabular-nums'] },
   group: { gap: space.s4 },
 });

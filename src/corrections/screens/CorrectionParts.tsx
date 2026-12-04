@@ -29,7 +29,7 @@ export function CancelledNotice({ cancelled, nav }: { cancelled: Cancelled; nav:
   return (
     <View style={styles.group}>
       <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.bad }]}>
-        <Text style={[parts.body, styles.strong, { color: c.bad }]}>{`! Cancelled on ${longDate(cancelled.date)}`}</Text>
+        <Text style={[parts.body, parts.strong, { color: c.bad }]}>{`! Cancelled on ${longDate(cancelled.date)}`}</Text>
         <Text style={[parts.body, { color: c.fg }]}>{cancelled.reason}</Text>
         <Text style={[parts.small, { color: c.label }]}>It stays in your records. Its number is never used again.</Text>
       </View>
@@ -94,7 +94,7 @@ export function CancelSheet({
       {check.blockers.length > 0 ? (
         <>
           <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.bad }]}>
-            <Text style={[parts.body, styles.strong, { color: c.bad }]}>{`! ${check.number} can't be cancelled yet`}</Text>
+            <Text style={[parts.body, parts.strong, { color: c.bad }]}>{`! ${check.number} can't be cancelled yet`}</Text>
             <Text style={[parts.small, { color: c.label }]}>Undo these first, then come back.</Text>
           </View>
           {check.blockers.map((b) => (
@@ -210,7 +210,7 @@ export function WriteOffNotice({ toId, onChanged }: { toId: string; onChanged: (
   };
   return (
     <View style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-      <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`${formatUsd(total)} written off on ${longDate(standing.at(-1)!.date)}`}</Text>
+      <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${formatUsd(total)} written off on ${longDate(standing.at(-1)!.date)}`}</Text>
       <Text style={[parts.small, { color: c.label }]}>{standing.map((w) => w.reason).join(' · ')}</Text>
       <Button label="Undo Write-off" onPress={() => setAsking(true)} />
       <Sheet visible={asking} title="Undo the Write-off?" onClose={() => setAsking(false)}>
@@ -223,6 +223,5 @@ export function WriteOffNotice({ toId, onChanged }: { toId: string; onChanged: (
 
 const styles = StyleSheet.create({
   group: { gap: space.s2 },
-  strong: { fontWeight: '600' },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s1 },
 });
