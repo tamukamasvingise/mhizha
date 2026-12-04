@@ -17,4 +17,4 @@ Built on `build/15-money-tab-and-needs-you` (records in `src/money/` and `src/ho
 
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
-- Item 7 (Money splits money received by Payment method) is left as it is: the owner is deciding.
+- Item 7: the owner decided to keep Money's split of money received by Payment method (`byMethod`, one line per money account with money in the dates). The spec's Money line (section 3) now says so.
