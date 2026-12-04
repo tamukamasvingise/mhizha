@@ -40,7 +40,7 @@ export function readJournal(db: Db): Journal {
  * Posts one entry and returns its id. Throws LedgerError, saving nothing, if the core refuses it.
  * Call it inside the transaction that saves the Document or record the entry comes from.
  */
-export function postEntry(db: Db, input: Omit<EntryInput, 'id'> & { reason?: string }): string {
+export function postEntry(db: Db, input: Omit<EntryInput, 'id'> & { reason?: string; adjustment?: boolean }): string {
   return db.transaction(() => {
     const id = db.insert('journal_entry', {
       accounting_date: input.accountingDate,
@@ -49,6 +49,7 @@ export function postEntry(db: Db, input: Omit<EntryInput, 'id'> & { reason?: str
       source_kind: input.source.kind,
       source_id: input.source.id,
       reason: input.reason ?? '',
+      adjustment: input.adjustment ? 1 : 0,
     });
     // The core refuses an entry that does not balance or takes a balance below nothing.
     post(readJournal(db).filter((e) => e.id !== id), { ...input, id });
@@ -90,6 +91,8 @@ export function reverseEntry(
       source_id: original.source.id,
       reason: correction.reason,
       reverses_id: entryId,
+      // A reverse of a hidden period-end adjustment is hidden too.
+      adjustment: Number(db.get('SELECT adjustment FROM journal_entry WHERE id = ?', [entryId])?.adjustment ?? 0),
     });
     for (const l of lines) {
       db.insert('journal_line', {
