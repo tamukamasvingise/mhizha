@@ -93,7 +93,7 @@ export function Mark({ colour }: { colour: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke={colour}
-      strokeWidth={2.2}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       accessible={false}

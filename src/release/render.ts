@@ -128,7 +128,7 @@ function prefix(name: string, o: Record<string, number>): Record<string, number>
 
 /** The Mhizha mark, as drawn by Mark in src/ui/Icon.tsx. */
 const MARK =
-  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M9.5 20v-5h5v5"/></svg>';
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M9.5 20v-5h5v5"/></svg>';
 
 function topic(t: Topic): string {
   return `<h3 id="${esc(t.id)}">${esc(t.title)}</h3>\n<ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
