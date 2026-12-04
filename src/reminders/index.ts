@@ -50,8 +50,10 @@ export const BACKUP_DAYS = 7;
 const WEEKS_AHEAD = 4;
 
 // Tables that are not the User's records: logs, the install row, the update
-// check and the Backup answers themselves. A change to them is no reason to back up.
-const NOT_RECORDS = new Set(['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup']);
+// check, the Backup answers themselves, and the Review's period rows (written
+// by Mhizha when it opens after a period ends; the User's answers and the
+// adjustments are in other tables). A change to them is no reason to back up.
+const NOT_RECORDS = new Set(['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period']);
 
 type Since = { lastBackup: PlainDate | null; from: number; changed: boolean };
 

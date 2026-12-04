@@ -164,6 +164,12 @@ describe('The weekly Backup reminder', () => {
     expect(backups()).toEqual([]);
   });
 
+  it("the Review's own bookkeeping, written when Mhizha opens after a period ends, is not a change to back up", () => {
+    now = harare('2026-12-02');
+    db.insert('review_period', { period_start: '2026-11-01', period_end: '2026-11-30' });
+    expect(backups()).toEqual([]);
+  });
+
   it('comes after follow-ups due sooner', () => {
     now = harare('2026-11-03');
     change();
