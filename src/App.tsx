@@ -9,7 +9,7 @@ import { syncReminders } from './reminders/expo';
 import { openAppDatabase } from './db/appDatabase';
 import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';
 import { Records } from './shell/Records';
-import { PdfSelfTest, SelfTest } from './shell/SelfTest';
+import { PdfSelfTest, ReminderSelfTest, SelfTest } from './shell/SelfTest';
 import { Shell } from './shell/Shell';
 import { Start } from './setup/Start';
 
@@ -19,6 +19,7 @@ const DB_CHECKS = 'mhizha-test://self-test/db';
 const PDF_CHECKS = 'mhizha-test://self-test/pdf';
 const SHOW_ERROR = 'mhizha-test://self-test/error';
 const CHECK_FAILED = 'mhizha-test://self-test/check-failed';
+const REMINDER = 'mhizha-test://self-test/reminder';
 
 function open(): OpenResult {
   try {
@@ -67,6 +68,7 @@ export default function App() {
   if (failed) screen = <UnexpectedProblem db={records.db} />;
   else if (link === DB_CHECKS) screen = <SelfTest />;
   else if (link === PDF_CHECKS) screen = <PdfSelfTest />;
+  else if (link === REMINDER) screen = <ReminderSelfTest />;
   else
     screen = (
       <Records opened={records} checked={checked} generation={generation} onReplaced={onReplaced} failCheckForTest={link === CHECK_FAILED}>

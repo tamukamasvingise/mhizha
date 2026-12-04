@@ -64,3 +64,19 @@ export async function askToNotify(): Promise<void> {
   await channel();
   await Notifications.requestPermissionsAsync();
 }
+
+/**
+ * Test builds only (the emulator job): a reminder `seconds` from now on the
+ * Reminders channel, to prove local reminders still fire without Firebase.
+ * Returns when it is due.
+ */
+export async function scheduleTestReminder(seconds: number): Promise<Date> {
+  await channel();
+  const at = new Date(Date.now() + seconds * 1000);
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'self-test',
+    content: { title: 'Mhizha test reminder', body: 'Local reminders work.', data: { kind: 'self-test' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+  });
+  return at;
+}

@@ -2,6 +2,8 @@
 # Checks the signed release APK before it is attached to the draft release.
 # Usage: check-release-apk.sh <mhizha.apk> <version>
 # - the permanent package, the tag's version, only arm64-v8a and armeabi-v7a;
+# - no SMS, notification-listener, accessibility or Firebase push entries
+#   (check-manifest.sh);
 # - the certificate matches the repo variable MHIZHA_RELEASE_CERT_SHA256 when set;
 # - against the last published release (when there is one): a higher version
 #   code, so it installs over it, and the same key, so Android accepts it,
@@ -32,6 +34,9 @@ WANT=$(printf '%s' "${MHIZHA_RELEASE_CERT_SHA256:-}" | tr -d ': ' | tr 'A-F' 'a-
 if [ -n "$WANT" ] && [ "$CERT" != "$WANT" ]; then
   fail "Signed by $CERT, not the release key $WANT (repo variable MHIZHA_RELEASE_CERT_SHA256)."
 fi
+
+# No SMS, notification-listener, accessibility or Firebase push entries in the APK itself.
+bash "$(dirname "$0")/check-manifest.sh" "$APK" || fail "The APK's manifest declares something Mhizha must not (see above)."
 
 PREV="${RUNNER_TEMP:-$(mktemp -d)}/previous"
 rm -rf "$PREV"

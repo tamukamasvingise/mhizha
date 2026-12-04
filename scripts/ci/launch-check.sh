@@ -750,6 +750,30 @@ for mode in light dark; do
 done
 adb shell cmd uimode night no
 
+# Local reminders still fire with Firebase push taken out (plugins/no-push.js):
+# the test build sets one 20 s ahead, Mhizha goes to the background, and
+# Android must show it.
+note ""
+note "## A local reminder fires"
+API=$(adb shell getprop ro.build.version.sdk | tr -d '')
+[ "$API" -ge 33 ] && adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+open_link 'mhizha-test://self-test/reminder'
+if wait_for 'Test reminder set for'; then
+  pass "a test reminder is set"
+  adb shell input keyevent KEYCODE_HOME
+  FIRED=no
+  for _ in $(seq 1 24); do
+    sleep 5
+    # The title, or (where Android redacts it) a notification record of Mhizha's: the only one due now.
+    if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "Mhizha test reminder|NotificationRecord\(.*pkg=$PKG "; then FIRED=yes; break; fi
+  done
+  [ "$FIRED" = yes ] && pass "the local reminder fires with Mhizha in the background" || fail "the local reminder fires with Mhizha in the background"
+  adb shell dumpsys notification --noredact > "$OUT/notifications.txt" 2>/dev/null || true
+else
+  capture reminder-self-test
+  fail "a test reminder is set"
+fi
+
 # The database checks, on the real expo-sqlite (spec section 14).
 note ""
 note "## Database checks on expo-sqlite"

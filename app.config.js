@@ -49,6 +49,8 @@ module.exports = {
       'expo-sharing',
       // Reminders (ticket 20): the small icon Android shows for a notification, white on clear.
       ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#C2410C' }],
+      // After expo-notifications: takes out the Firebase push parts it brings; reminders are local.
+      './plugins/no-push.js',
       './plugins/no-android-backup.js', ['expo-build-properties', { android: { minSdkVersion: 29 } }]],
   },
 };

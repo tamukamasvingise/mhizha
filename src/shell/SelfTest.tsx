@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runDbSelfTest, type SelfTestResult } from '../db/selfTest';
 import { printWithRetries } from '../pdf/files';
+import { scheduleTestReminder } from '../reminders/expo';
 import { invoiceHtml } from '../pdf/invoice';
 import { pdfFacts, sampleInvoice } from '../pdf/selfTest';
 import { styles as parts } from '../ui/parts';
@@ -98,6 +99,28 @@ export function PdfSelfTest() {
             {`${x.ok ? '✓' : '!'} ${x.name}: ${x.detail}`}
           </Text>
         ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Test builds only: sets a local reminder 20 seconds ahead, which the emulator job then looks for in Android's notifications. */
+export function ReminderSelfTest() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const [state, setState] = useState('Setting a test reminder…');
+  useEffect(() => {
+    scheduleTestReminder(20).then(
+      (at) => setState(`Test reminder set for ${at.toISOString()}`),
+      (e: unknown) => setState(`! Test reminder not set: ${e instanceof Error ? e.message : String(e)}`),
+    );
+  }, []);
+  return (
+    <View style={[local.root, { backgroundColor: c.page, paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={local.main}>
+        <Text accessibilityRole="header" style={[parts.emptyTitle, { color: state.startsWith('!') ? c.bad : c.fg, textAlign: 'left' }]}>
+          {state}
+        </Text>
       </ScrollView>
     </View>
   );

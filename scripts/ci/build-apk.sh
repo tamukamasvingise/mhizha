@@ -25,4 +25,6 @@ for perm in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
   else echo "Missing $perm in the merged manifest"; exit 1; fi
 done
 grep -q 'android.intent.action.BOOT_COMPLETED' "$MERGED" && echo "Has the boot receiver" || { echo "Missing the boot receiver"; exit 1; }
+# No SMS, notification-listener, accessibility or Firebase push entries.
+bash "$(dirname "$0")/check-manifest.sh" "$MERGED"
 ls -l "$OUT"
