@@ -61,7 +61,12 @@ function journalLines(db: Db): Line[] {
     }));
 }
 
-/** Not reversed, and not itself a reversal. */
+/**
+ * Not reversed, and not itself a reversal. Deliberately a copy of LIVE in
+ * src/payments/deposits.ts, not an import: the checks must read the records
+ * on their own terms, so a bug in the code they check cannot also hide itself
+ * from them. Keep the two meaning the same.
+ */
 const LIVE = (a: string) =>
   `${a}.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM allocation x WHERE x.reverses_id = ${a}.id)`;
 
@@ -130,6 +135,43 @@ function creditAgrees(db: Db): string[] {
   );
 }
 
+const hasTable = (db: Db, name: string) => db.get("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = ?", [name]) !== undefined;
+
+/**
+ * Rule 1's right-hand side, from the allocations alone: money applied to
+ * active Invoices and open Opening balance items, plus what is left of every
+ * Deposit and Credit lot, less the Credit held on the Start date (money that
+ * came in before it, not by a Payment here). Read independently of the
+ * ledger, so it can disagree with it.
+ */
+function whereMoneyWent(db: Db, cancelled: (doc: string) => string): number {
+  const opening = hasTable(db, 'opening_balance_item');
+  const n = (sql: string) => Number(db.get(sql)?.n ?? 0);
+  const applied = n(
+    `SELECT coalesce(sum(a.amount), 0) AS n FROM allocation a
+     WHERE ((a.to_kind = 'invoice' AND NOT ${cancelled('a.to_id')})
+       ${opening ? `OR (a.to_kind = 'opening-balance' AND EXISTS (SELECT 1 FROM opening_balance_item o WHERE o.id = a.to_id AND o.cancelled_on IS NULL))` : ''})
+       AND ${LIVE('a')}`,
+  );
+  const lotsLeft = (where: string, useKind: string) =>
+    n(
+      `SELECT coalesce(sum(a.amount - (SELECT coalesce(sum(u.amount), 0) FROM allocation u
+         WHERE u.from_kind = '${useKind}' AND u.from_id = a.id AND ${LIVE('u')})), 0) AS n
+       FROM allocation a WHERE ${where} AND ${LIVE('a')}`,
+    );
+  const deposits = lotsLeft(`a.from_kind IN ('payment', 'opening-credit') AND a.to_kind = 'quotation'`, 'deposit');
+  const credit = lotsLeft(`a.from_kind IN ('payment', 'deposit') AND a.to_kind = 'credit'`, 'credit');
+  if (!opening) return applied + deposits + credit;
+  // Credit from the Start date: what is left of it is held, and all of it came in before the Start date.
+  const startCredit = n(`SELECT coalesce(sum(amount), 0) AS n FROM opening_balance_item WHERE kind = 'credit' AND cancelled_on IS NULL`);
+  const startCreditLeft = n(
+    `SELECT coalesce(sum(o.amount - (SELECT coalesce(sum(u.amount), 0) FROM allocation u
+       WHERE u.from_kind = 'opening-credit' AND u.from_id = o.id AND ${LIVE('u')})), 0) AS n
+     FROM opening_balance_item o WHERE o.kind = 'credit' AND o.cancelled_on IS NULL`,
+  );
+  return applied + deposits + credit + startCreditLeft - startCredit;
+}
+
 const checks: readonly Check[] = [
   {
     name: 'Records file: sound, and every link points to a record',
@@ -179,7 +221,7 @@ const checks: readonly Check[] = [
     },
   },
   {
-    name: 'Rule 1: net money received = money applied to active Invoices + unused Deposits + Credit',
+    name: 'Rule 1: net money received = money applied to active Invoices and Opening balance items + unused Deposits + Credit',
     needs: ['payment', 'refund', 'allocation', 'journal_line'],
     // Valid Payments less valid Refunds is what the money accounts hold, and
     // each Refund paid back exactly what it took from Deposits or Credit. (Each
@@ -206,6 +248,8 @@ const checks: readonly Check[] = [
         )?.n,
       );
       if (held !== paid - refunded) problems.push('The money accounts in the ledger do not agree with Payments less Refunds.');
+      if (paid - refunded !== whereMoneyWent(db, cancelled))
+        problems.push('Payments less Refunds do not agree with the money applied to Invoices and Opening balance items plus the unused Deposits and Credit.');
       return problems;
     },
   },

@@ -248,7 +248,8 @@ describe('the checks on open', () => {
       journal_entry_id: String(lot.journal_entry_id), from_kind: 'credit', from_id: String(lot.id), to_kind: 'refund', to_id: ref, amount: 1,
     });
     const refundId = String(db.get('SELECT id FROM refund')!.id);
-    expect(rule(1)).toMatchObject({ outcome: 'failed', problems: [`Refund ${refundId}: what it paid back from does not add up to it.`] });
+    expect(rule(1)).toMatchObject({ outcome: 'failed' });
+    expect(rule(1).problems).toContain(`Refund ${refundId}: what it paid back from does not add up to it.`);
   });
 
   it('Rule 1 fails when the money accounts do not agree with Payments less Refunds', () => {
@@ -258,6 +259,34 @@ describe('the checks on open', () => {
       lines: [{ account: '1010', side: 'debit', amount: 1 }, { account: '3000', side: 'credit', amount: 1 }],
     });
     expect(rule(1).problems).toContain('The money accounts in the ledger do not agree with Payments less Refunds.');
+  });
+});
+
+describe('Rule 1, its second half', () => {
+  const rule1 = () => runChecks(db).find((r) => r.name.startsWith('Rule 1:'))!;
+
+  it('passes with money applied to Invoices and Opening balances, Deposits, Credit and Credit from the Start date', () => {
+    now = day('2026-11-05');
+    openingBalances(db, () => now).add({ customerId: tendai, kind: 'owed', oldNumber: 'B-7', oldDate: null, amount: 2_000, note: 'Old bathroom job', jobId: null });
+    openingBalances(db, () => now).add({ customerId: tendai, kind: 'credit', oldNumber: '', oldDate: null, amount: 4_000, note: 'Paid ahead for the roof', jobId: null });
+    const q = acceptedQuotation(10_000, '2026-11-10');
+    const owed = pay.owing(tendai)[0]!;
+    now = day('2026-11-12');
+    pay.record(cash(9_000, [{ quotationId: q, amount: 3_000 }, { invoiceId: owed.id, amount: 2_000 }], { toCredit: 4_000 }));
+    pay.refund(refundOf(5_000));
+    pay.applyCredit(invoice(1_500), 1_500);
+    expect(rule1()).toMatchObject({ outcome: 'passed', problems: [] });
+  });
+
+  it('fails when Payments less Refunds do not agree with where the money went', () => {
+    pay.record(cash(5_000, [], { toCredit: 5_000 }));
+    const lot = db.get("SELECT id, journal_entry_id FROM allocation WHERE to_kind = 'credit'")!;
+    db.insert('allocation', {
+      journal_entry_id: String(lot.journal_entry_id), from_kind: 'payment', from_id: String(db.get('SELECT id FROM payment')!.id), to_kind: 'invoice', to_id: invoice(1_000), amount: 1_000,
+    });
+    expect(rule1().problems).toContain(
+      'Payments less Refunds do not agree with the money applied to Invoices and Opening balance items plus the unused Deposits and Credit.',
+    );
   });
 });
 

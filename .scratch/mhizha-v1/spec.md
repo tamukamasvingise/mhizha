@@ -79,7 +79,7 @@ Full rules: [Document lifecycle](issues/06-document-lifecycle.md).
 
 ### Rules that must always hold
 
-1. Net money received = valid Payments - valid Refunds = money applied to active Invoices + unused Deposits + Credit.
+1. Net money received = valid Payments - valid Refunds = money applied to active Invoices and open Opening balance items + unused Deposits + Credit - Credit held on the Start date (money that came in before the Start date, not by a Payment).
 2. Balance owed = active Issued Invoices + open Opening balance items - money applied - Write-offs. Quotations are never debt.
 3. Deposits and Credit are money owed to the Customer. They are shown separately, never silently set off against debt, and never counted as earned.
 4. No entry is zero or negative. Nothing is applied beyond a balance, or twice.
@@ -123,6 +123,8 @@ From [Accounting foundation](issues/19-accounting-foundation.md). The User never
 | Payment | Money account | Customers owe, Deposits held or Credit held |
 | Deposit or Credit applied | Deposits or Credit held | Customers owe |
 | Deposit moved to Credit | Deposits held | Credit held |
+| Credit held on the Start date made a Quotation's Deposit; a Deposit moved to Credit taken back when its Payment's Receipt is Cancelled | Credit held | Deposits held |
+| Paid money kept as Credit when its Invoice is Cancelled | Customers owe | Credit held |
 | Refund | Deposits or Credit held | Money account |
 | Write-off | Bad debts | Customers owe |
 | Opening balance owed | Customers owe | Opening balances |
