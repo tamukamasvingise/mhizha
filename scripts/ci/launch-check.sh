@@ -6,7 +6,8 @@
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
 # on it and turns it into an Invoice that applies it, keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
-# Customer, cancels and replaces an Invoice, writes off the Opening balance,
+# Customer, sets a follow-up date (asking to notify on Android 13 and later),
+# cancels and replaces an Invoice, writes off the Opening balance,
 # makes a Backup (password, Share menu, Did you save it?), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, and screenshots every screen for
@@ -303,6 +304,45 @@ for mode in light dark; do
   tap 'Test Customer, Main site' && capture "$mode-customer" || fail "$mode: open the Customer"
   has "$mode-customer" 'content-desc="Call Test Customer on 0771234567"' && has "$mode-customer" 'content-desc="WhatsApp Test Customer on 0771234567"' &&
     pass "$mode: the Customer screen has Call and WhatsApp" || fail "$mode: the Customer screen has Call and WhatsApp"
+
+  # A follow-up date with a reminder (ticket 20). Tomorrow is picked when the
+  # calendar shows it, so a reminder is scheduled; otherwise today. Android 13
+  # and later have not been asked to notify yet (pm clear), so Mhizha says why
+  # first, then Android asks; Android 10 allows notifications unasked.
+  API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+  to_end
+  tap 'Follow up on, [^"]*' || fail "$mode: open the follow-up calendar"
+  sleep 2
+  capture "$mode-follow-up-calendar"
+  TOMORROW=$(adb shell date -d @$(( $(adb shell date +%s | tr -d '\r') + 86400 )) +'%-d %B %Y' 2>/dev/null | tr -d '\r')
+  PICKED=today
+  if [ -n "$TOMORROW" ] && [ "${TOMORROW%% *}" != 1 ]; then
+    T_DAY=${TOMORROW%% *}; T_REST=${TOMORROW#* }
+    tap_once "0?$T_DAY $T_REST|[A-Za-z]*,? ${T_REST% *} $T_DAY[^\"]*" && PICKED=tomorrow
+  fi
+  tap OK || fail "$mode: confirm the follow-up date"
+  if [ "$API" -ge 33 ]; then
+    if wait_for 'Allow reminders?'; then pass "$mode: the first reminder says why before Android asks"; else fail "$mode: the first reminder says why before Android asks"; fi
+    capture "$mode-reminders-why"
+    has "$mode-reminders-why" 'follow up a Customer' && pass "$mode: the reason is in plain words" || fail "$mode: the reason is in plain words"
+    tap 'Allow reminders' || fail "$mode: tap Allow reminders"
+    if wait_for 'permission_allow_button'; then pass "$mode: Android asks to allow notifications"; else fail "$mode: Android asks to allow notifications"; fi
+    capture "$mode-reminders-android"
+    tap 'Allow' || fail "$mode: allow notifications"
+  else
+    capture "$mode-follow-up-set"
+    has "$mode-follow-up-set" 'Allow reminders\?' && fail "$mode: Android 10 allows notifications unasked" || pass "$mode: Android 10 allows notifications unasked"
+  fi
+  capture "$mode-follow-up"
+  has "$mode-follow-up" 'Follow-up set for|reminds you at 8 in the morning|Due now' && pass "$mode: the follow-up date is set" || fail "$mode: the follow-up date is set"
+  adb shell dumpsys package "$PKG" | grep -q 'POST_NOTIFICATIONS: granted=true' || [ "$API" -lt 33 ] &&
+    pass "$mode: notifications are allowed" || fail "$mode: notifications are allowed"
+  if [ "$PICKED" = tomorrow ]; then
+    adb shell dumpsys alarm | grep -q "$PKG" && pass "$mode: the follow-up reminder is scheduled with Android" || fail "$mode: the follow-up reminder is scheduled with Android"
+  else
+    note "- (follow-up for today: no reminder to schedule, tomorrow was not on the calendar)"
+  fi
+  to_top
   tap 'Add Job' && capture "$mode-job-form" || fail "$mode: open New Job"
   tap_field 'What is the work?' || true
   adb shell input text 'Kitchen%srewiring'

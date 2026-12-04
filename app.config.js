@@ -37,6 +37,12 @@ module.exports = {
       ],
     },
     extra: { build, selfTest: true },
-    plugins: ['expo-sqlite', 'expo-contacts', 'expo-sharing', './plugins/no-android-backup.js', ['expo-build-properties', { android: { minSdkVersion: 29 } }]],
+    plugins: [
+      'expo-sqlite',
+      'expo-contacts',
+      'expo-sharing',
+      // Reminders (ticket 20): the small icon Android shows for a notification, white on clear.
+      ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#C2410C' }],
+      './plugins/no-android-backup.js', ['expo-build-properties', { android: { minSdkVersion: 29 } }]],
   },
 };

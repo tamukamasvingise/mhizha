@@ -45,6 +45,12 @@ expect(back(openReport(help))).toEqual({ tab: 'customers', screen: 'settings' })
     expect(back(backup)).toEqual({ tab: 'money', screen: 'settings' });
   });
 
+  it('opens Back up from Home (Needs you) and goes back to Home', () => {
+    const backup = openBackup(start);
+    expect(current(backup)).toBeNull();
+    expect(back(backup)).toEqual(start);
+  });
+
   it('goes back to Home from another tab, then lets the phone close the app', () => {
     const fromDocuments = back({ tab: 'documents', screen: 'tab' });
     expect(fromDocuments).toEqual(start);

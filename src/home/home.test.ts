@@ -5,6 +5,7 @@ import { noAddress, people, type People } from '../people';
 import { payments, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { freshDb } from '../testing';
+import { recordBackupAnswer } from '../backup';
 import { needsYou } from '.';
 
 // Home's "Needs you" (spec section 3): what to act on, each opening the
@@ -94,6 +95,25 @@ describe('Needs you', () => {
     expect(items()).toEqual([
       { key: `quotation-${old}`, title: 'QUO-0002 has expired', detail: 'Tendai Moyo, with no answer. Valid until 5 Nov 2026', opens: { screen: 'document', id: old }, overdue: false },
       { key: `quotation-${waiting}`, title: 'QUO-0001 is waiting for an answer', detail: 'Tendai Moyo. Valid until 1 Dec 2026', opens: { screen: 'document', id: waiting }, overdue: false },
+    ]);
+  });
+
+  it('ends with Make a Backup once records changed and the last Backup is more than 7 days old', () => {
+    now = day('2026-11-03');
+    p.setFollowUp(tendai, '2026-11-30');
+    now = day('2026-11-09');
+    expect(items()).toEqual([]);
+    now = day('2026-11-10');
+    expect(items()).toEqual([
+      { key: 'backup', title: 'Make a Backup', detail: 'Your records changed and you have no Backup yet', opens: { screen: 'backup' }, overdue: false },
+    ]);
+    recordBackupAnswer(db, true, now);
+    expect(items()).toEqual([]);
+    now = day('2026-11-12');
+    p.setFollowUp(tendai, '2026-12-01');
+    now = day('2026-11-18');
+    expect(items()).toEqual([
+      { key: 'backup', title: 'Make a Backup', detail: 'Your records changed since your last Backup on 10 Nov 2026', opens: { screen: 'backup' }, overdue: false },
     ]);
   });
 });

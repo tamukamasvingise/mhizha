@@ -15,4 +15,14 @@ cp android/app/build/outputs/apk/release/app-release.apk "$OUT/unsigned.apk"
 
 echo "Permissions in the APK manifest:"
 grep -o 'android.permission.[A-Z_]*' android/app/src/main/AndroidManifest.xml | sort -u || true
+
+# Reminders (ticket 20): the merged manifest (with the libraries' own) must let
+# Mhizha ask to notify and set reminders again after a restart.
+MERGED=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*release*' | head -1)
+echo "Merged manifest: ${MERGED:-not found}"
+for perm in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
+  if [ -n "$MERGED" ] && grep -q "android.permission.$perm" "$MERGED"; then echo "Has $perm"
+  else echo "Missing $perm in the merged manifest"; exit 1; fi
+done
+grep -q 'android.intent.action.BOOT_COMPLETED' "$MERGED" && echo "Has the boot receiver" || { echo "Missing the boot receiver"; exit 1; }
 ls -l "$OUT"

@@ -81,10 +81,11 @@ export type InvoiceStep = 'who' | 'job' | 'lines' | 'check';
 export const invoiceSteps: readonly InvoiceStep[] = ['who', 'job', 'lines', 'check'];
 
 /** Where the User is: a tab, Settings (with `page`, one of its setup pages), the Price list or the problem report, and any sub screens opened over it, last on top. */
-/** `prices` is the Price list, `methods` the Payment methods, `help` the Help page and `backup` Back up, sub screens of Settings. `report` is the problem report; `from` says whether it was opened from a tab or Settings. */
+/** `prices` is the Price list, `methods` the Payment methods, `help` the Help page and `backup` Back up, sub screens of Settings. `report` is the problem report, and `backup` with `from: 'tab'` is Back up opened from Home's Needs you; `from` says whether it was opened from a tab or Settings. */
 export type Place =
   | { tab: TabId; screen: 'tab' | 'settings' | 'prices' | 'methods' | 'help' | 'backup'; page?: SettingsPage; subs?: readonly Sub[] }
-  | { tab: TabId; screen: 'report'; from: 'tab' | 'settings'; page?: undefined; subs?: undefined };
+  | { tab: TabId; screen: 'report'; from: 'tab' | 'settings'; page?: undefined; subs?: undefined }
+  | { tab: TabId; screen: 'backup'; from: 'tab'; page?: undefined; subs?: undefined };
 
 export const start: Place = { tab: 'home', screen: 'tab' };
 
@@ -120,6 +121,7 @@ export function openHelp(from: Place): Place {
 }
 
 export function openBackup(from: Place): Place {
+  if (from.screen === 'tab') return { tab: from.tab, screen: 'backup', from: 'tab' };
   return { tab: from.tab, screen: 'backup' };
 }
 
@@ -155,6 +157,7 @@ export function current(place: Place): Sub | null {
 export function back(from: Place): Place | 'exit' {
   if (from.subs?.length) return withSubs(from, from.subs.slice(0, -1));
   if (from.screen === 'report') return { tab: from.tab, screen: from.from };
+  if (from.screen === 'backup' && 'from' in from) return { tab: from.tab, screen: 'tab' };
   if (from.screen === 'prices' || from.screen === 'methods' || from.screen === 'help' || from.screen === 'backup') return { tab: from.tab, screen: 'settings' };
   if (from.screen === 'settings' && from.page) return { tab: from.tab, screen: 'settings' };
   if (from.screen === 'settings') return { tab: from.tab, screen: 'tab' };
