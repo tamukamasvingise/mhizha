@@ -15,3 +15,6 @@
 ## Comments
 
 Built on `build/16-review-and-period-end-adjustments` (Vitest and typecheck pass; the launch check step that opens the Review from Money has not run in CI yet). Records in `src/review/` (`review(db, clock)`: `sweep`, `current`, `answer`, `act`, `answers`, `firstReady`), upgrade step 15 (`review_period`, `review_answer`, `period_adjustment`). Adjustments post with source `adjustment` and the journal's `adjustment` flag, one per Job, dated the last day of the period with a reversing entry on the first day of the next; while the period is open (until the end of the next period) a change in the facts withdraws both and posts again with the same dates. A new check on open checks them. Choices made: a Dropped Job gets no adjustment; "No charge" and "Both are real" hold for good, other answers for their period; the Review counts as finished once nothing is left to answer. Harness events and rules in `src/review/harness.ts`.
+
+
+Owner confirmed on 2026-12-04: the Review is finished once nothing is left to answer; a Dropped Job gets no adjustment; "nothing recorded for 60 days" means nothing on the Job or its Documents.
