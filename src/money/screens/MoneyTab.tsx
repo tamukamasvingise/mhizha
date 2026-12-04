@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { shortDate } from '../../dates';
 import { lastRecordedAt } from '../../ledger';
-import { todayAt } from '../../setup/dates';
+import { longDate, todayAt } from '../../setup/dates';
+import { useReview } from '../../review/screens/ReviewScreen';
 import { useDb } from '../../shell/Records';
 import { tabs } from '../../shell/navigation';
 import { Choice } from '../../ui/fields';
@@ -33,7 +34,8 @@ const CHOICES: { value: Pick; label: string }[] = [
   { value: 'choose', label: 'Choose dates' },
 ];
 
-export function MoneyTab() {
+/** `onReview` opens the Review, which can be opened here at any time. */
+export function MoneyTab({ onReview }: { onReview: () => void }) {
   const c = useColours();
   const db = useDb();
   const m = useMoney();
@@ -47,6 +49,7 @@ export function MoneyTab() {
       <View style={styles.group}>
         <EmptyState title={t.empty.title} body={t.empty.body} />
         <VatLimit vat={m.vat()} />
+        <ReviewLink onOpen={onReview} />
       </View>
     );
   }
@@ -121,7 +124,32 @@ export function MoneyTab() {
         </>
       ) : null}
       <VatLimit vat={m.vat()} />
+      <ReviewLink onOpen={onReview} />
     </View>
+  );
+}
+
+/** The Review of the latest Accounting period, open at any time: what is left, or that it is finished. */
+function ReviewLink({ onOpen }: { onOpen: () => void }) {
+  const r = useReview();
+  const open = r.current();
+  const first = open ? null : r.firstReady();
+  const title = open ? `${open.name} review` : 'Review';
+  const subtitle = !open
+    ? first
+      ? `Your first review is ready on ${longDate(first)}`
+      : 'Ready when your first Accounting period ends'
+    : open.items.length > 0
+      ? `${open.items.length === 1 ? '1 item' : `${open.items.length} items`} to answer`
+      : open.finishedOn
+        ? `✓ Finished on ${longDate(open.finishedOn)}`
+        : '✓ Nothing to answer';
+  return (
+    <Section title="Review">
+      <List>
+        <Row first title={title} subtitle={subtitle} onPress={onOpen} />
+      </List>
+    </Section>
   );
 }
 

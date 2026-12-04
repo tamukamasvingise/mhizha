@@ -23,6 +23,20 @@ export interface World {
   openingCredit: Cents;
   /** Opening balance items of Credit held, as ticket 14's events record them. */
   openingCredits?: readonly OpeningCreditRecord[];
+  /** Hidden period-end adjustments, as ticket 16's events post them. */
+  adjustments?: readonly AdjustmentRecord[];
+}
+
+export interface AdjustmentRecord {
+  id: string;
+  kind: "unearned" | "unbilled";
+  amount: Cents;
+  /** Dated the last day of the period. */
+  entryId: string;
+  /** Its exact reverse, dated the first day of the next period. */
+  reversalId: string;
+  /** False once withdrawn because the facts changed. */
+  active: boolean;
 }
 
 export interface OpeningCreditRecord {

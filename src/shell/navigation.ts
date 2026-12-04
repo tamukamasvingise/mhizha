@@ -74,7 +74,9 @@ export type Sub =
   /** Recording a Payment; it asks who paid when `customerId` is not given. */
   | { screen: 'payment'; customerId?: string; quotationId?: string }
   /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. */
-  | { screen: 'refund'; customerId: string; quotationId?: string };
+  | { screen: 'refund'; customerId: string; quotationId?: string }
+  /** The Review of the latest Accounting period that has ended. */
+  | { screen: 'review' };
 
 /** The steps of making a Quotation or Invoice, one question each: who, which Job, the lines, then check and issue. */
 export type InvoiceStep = 'who' | 'job' | 'lines' | 'check';

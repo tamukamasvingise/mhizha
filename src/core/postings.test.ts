@@ -94,4 +94,15 @@ describe("postings for each money event", () => {
     expect(accountBalance(j, ACCOUNT.openingBalances)).toBe(44000);
     expect(accountBalance(j, ACCOUNT.sales)).toBe(0);
   });
+
+  it("Period-end adjustments: invoiced but not finished moves Sales to Unearned income; finished but not invoiced moves Unbilled work to Sales", () => {
+    let j = postLines(emptyJournal, postings.invoiceIssued({ customerId: c, total: 10000 }));
+    j = postLines(j, postings.unearned({ amount: 10000 }));
+    expect(accountBalance(j, ACCOUNT.sales)).toBe(0);
+    expect(accountBalance(j, ACCOUNT.unearnedIncome)).toBe(10000);
+    j = postLines(j, postings.unbilled({ amount: 4000 }));
+    expect(accountBalance(j, ACCOUNT.sales)).toBe(4000);
+    expect(accountBalance(j, ACCOUNT.unbilledWork)).toBe(4000);
+    expect(customerBalances(j, c)).toEqual({ owes: 10000, depositsHeld: 0, creditHeld: 0 });
+  });
 });

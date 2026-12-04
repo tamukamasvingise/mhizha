@@ -775,4 +775,74 @@ BEGIN SELECT RAISE(ABORT, 'backup records are never changed'); END;
 `);
     },
   },
+  {
+    to: 15,
+    name: 'Reviews, their answers and period-end adjustments',
+    run(ctx) {
+      // The Review of each Accounting period (spec section 9): when it was
+      // finished (every item answered) and when its adjustments were settled
+      // for good (at the end of the next period). Each is set once.
+      ctx.exec(`
+CREATE TABLE review_period (
+  ${recordColumns()},
+  period_start TEXT NOT NULL UNIQUE CHECK (period_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  period_end TEXT NOT NULL CHECK (period_end GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND period_end >= period_start),
+  finished_on TEXT CHECK (finished_on IS NULL OR finished_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  settled_on TEXT CHECK (settled_on IS NULL OR settled_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+) STRICT;
+CREATE TRIGGER review_period_never_deleted BEFORE DELETE ON review_period
+BEGIN SELECT RAISE(ABORT, 'review_period records are never deleted'); END;
+CREATE TRIGGER review_period_set_once BEFORE UPDATE ON review_period
+WHEN NEW.period_start IS NOT OLD.period_start OR NEW.period_end IS NOT OLD.period_end
+  OR NEW.install_id IS NOT OLD.install_id OR NEW.created_at IS NOT OLD.created_at
+  OR (OLD.finished_on IS NOT NULL AND NEW.finished_on IS NOT OLD.finished_on)
+  OR (OLD.settled_on IS NOT NULL AND NEW.settled_on IS NOT OLD.settled_on)
+BEGIN SELECT RAISE(ABORT, 'A Review is finished and settled once'); END;
+`);
+      // Each answer the User gave in a Review, with its date. Never asked
+      // again in that period; never changed or deleted.
+      ctx.exec(`
+CREATE TABLE review_answer (
+  ${recordColumns()},
+  period_start TEXT NOT NULL REFERENCES review_period (period_start),
+  item_key TEXT NOT NULL CHECK (length(item_key) > 0),
+  answer TEXT NOT NULL CHECK (length(trim(answer)) > 0),
+  answered_on TEXT NOT NULL CHECK (answered_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  UNIQUE (period_start, item_key)
+) STRICT;
+CREATE INDEX review_answer_key ON review_answer (item_key);
+CREATE TRIGGER review_answer_never_deleted BEFORE DELETE ON review_answer
+BEGIN SELECT RAISE(ABORT, 'review_answer records are never deleted'); END;
+CREATE TRIGGER review_answer_never_changed BEFORE UPDATE ON review_answer
+BEGIN SELECT RAISE(ABORT, 'review_answer records are never changed'); END;
+`);
+      // A hidden period-end adjustment for one Job: its entry dated the last
+      // day of the period and the entry reversing it on the first day of the
+      // next. When the facts change it is withdrawn (both entries reversed,
+      // with the same dates) and posted again; nothing else ever changes.
+      const locked = ['period_start', 'period_end', 'job_id', 'kind', 'amount', 'entry_id', 'reversal_entry_id', 'install_id', 'created_at'];
+      ctx.exec(`
+CREATE TABLE period_adjustment (
+  ${recordColumns()},
+  period_start TEXT NOT NULL,
+  period_end TEXT NOT NULL,
+  job_id TEXT NOT NULL REFERENCES job (id),
+  kind TEXT NOT NULL CHECK (kind IN ('unearned', 'unbilled')),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  entry_id TEXT NOT NULL REFERENCES journal_entry (id),
+  reversal_entry_id TEXT NOT NULL REFERENCES journal_entry (id),
+  withdrawn_on TEXT CHECK (withdrawn_on IS NULL OR withdrawn_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  withdraw_entry_id TEXT REFERENCES journal_entry (id),
+  withdraw_reversal_id TEXT REFERENCES journal_entry (id),
+  CHECK ((withdrawn_on IS NULL) = (withdraw_entry_id IS NULL) AND (withdrawn_on IS NULL) = (withdraw_reversal_id IS NULL))
+) STRICT;
+CREATE INDEX period_adjustment_period ON period_adjustment (period_start);
+CREATE TRIGGER period_adjustment_never_deleted BEFORE DELETE ON period_adjustment
+BEGIN SELECT RAISE(ABORT, 'period_adjustment records are never deleted'); END;
+CREATE TRIGGER period_adjustment_locked BEFORE UPDATE ON period_adjustment
+WHEN OLD.withdrawn_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+BEGIN SELECT RAISE(ABORT, 'A period-end adjustment can only be withdrawn'); END;
+`);
+    },
+  },
 ];

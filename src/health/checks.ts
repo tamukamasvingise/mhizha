@@ -310,6 +310,48 @@ const checks: readonly Check[] = [
         .map((r) => `Entry ${String(r.id)}: it counts money received for a Document that received none.`),
   },
   {
+    name: 'Period-end adjustments: hidden, and each reversed on the first day of the next period',
+    needs: ['period_adjustment', 'journal_entry', 'journal_line'],
+    // An adjustment moves only Sales, Unearned income and Unbilled work (never
+    // a Customer's balance or money), and every adjustment entry belongs to a
+    // period_adjustment record whose entry and reversal are the exact reverse
+    // of each other, dated the last day of its period and the day after.
+    run(db) {
+      const problems: string[] = [];
+      const allowed = [ACCOUNT.sales, ACCOUNT.unearnedIncome, ACCOUNT.unbilledWork];
+      for (const r of db.all(
+        `SELECT DISTINCT e.id FROM journal_entry e JOIN journal_line l ON l.journal_entry_id = e.id
+         WHERE e.adjustment = 1 AND (l.customer_id IS NOT NULL OR l.account_code NOT IN (?, ?, ?)) ORDER BY e.rowid`,
+        allowed,
+      )) {
+        problems.push(`Entry ${String(r.id)}: a period-end adjustment touches an account it must not.`);
+      }
+      const known = new Set<string>();
+      const net = (id: string) =>
+        db.all('SELECT account_code AS a, sum(debit) - sum(credit) AS n FROM journal_line WHERE journal_entry_id = ? GROUP BY account_code', [id]);
+      for (const r of db.all('SELECT * FROM period_adjustment ORDER BY rowid')) {
+        for (const c of ['entry_id', 'reversal_entry_id', 'withdraw_entry_id', 'withdraw_reversal_id']) {
+          if (r[c] != null) known.add(String(r[c]));
+        }
+        const dateOf = (id: unknown) => String(db.get('SELECT accounting_date AS d FROM journal_entry WHERE id = ?', [String(id)])?.d ?? '');
+        const end = String(r.period_end);
+        const next = new Date(Date.parse(`${end}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+        if (dateOf(r.entry_id) !== end || dateOf(r.reversal_entry_id) !== next) {
+          problems.push(`Record ${String(r.id)}: its adjustment is not dated the last day of its period, or not reversed the day after.`);
+        }
+        const a = net(String(r.entry_id));
+        const b = new Map(net(String(r.reversal_entry_id)).map((x) => [String(x.a), Number(x.n)]));
+        if (a.length === 0 || a.some((x) => b.get(String(x.a)) !== -Number(x.n))) {
+          problems.push(`Record ${String(r.id)}: its reversal is not the exact reverse of its adjustment.`);
+        }
+      }
+      for (const r of db.all('SELECT id FROM journal_entry WHERE adjustment = 1 AND reverses_id IS NULL ORDER BY rowid')) {
+        if (!known.has(String(r.id))) problems.push(`Entry ${String(r.id)}: a period-end adjustment with no record, so it is never reversed.`);
+      }
+      return problems;
+    },
+  },
+  {
     name: 'Rule 7: nothing Issued or recorded is erased',
     needs: [],
     run(_db, { counts, lastCounts }) {
