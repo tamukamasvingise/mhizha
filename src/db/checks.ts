@@ -10,7 +10,8 @@ import { documents } from '../documents';
 import { customerOwes } from '../ledger';
 import { openingBalances } from '../opening';
 import { payments } from '../payments';
-import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, startNew, documentCounters, nextNumber } from '../setup/store';
+import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
 
@@ -546,5 +547,53 @@ dbChecks.push({
     throws(() => db.run('DELETE FROM write_off'), 'a deleted Write-off');
     same(customerOwes(db, c), 8000, 'owed again');
     db.close();
+  },
+});
+
+dbChecks.push({
+  name: "upgrade step 15: a Restore puts the Backup's records in place after a safety copy, and numbering continues after the numbers issued since",
+  run(platform) {
+    const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
+    try {
+      const { db } = open(platform, appSteps);
+      startNew(db, '2026-11-27');
+      saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+      const p = people(db, () => '2026-11-27');
+      const customer = (name: string) =>
+        p.addCustomer({ kind: 'person', name, phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
+      const d = documents(db, clock);
+      const issue = (c: string) => {
+        const id = d.newInvoice(c);
+        d.setJob(id, p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id }));
+        d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1000, unitPrice: 5000 }]);
+        d.issue(id);
+      };
+      issue(customer('Test Customer'));
+      // The Backup's database entry, as a Restore writes it beside the records.
+      platform.remove(STAGED_DATABASE);
+      db.run('VACUUM INTO ?', [platform.pathOf(STAGED_DATABASE)]);
+      const madeAt = new Date(clock()).toISOString();
+      // After the Backup: another Customer and INV-0002.
+      issue(customer('Later Customer'));
+
+      const io = { platform, appVersion: '1.0.0', random: countingBytes, clock };
+      const info = { app: 'Mhizha' as const, format: 1, appVersion: '1.0.0', dbVersion: db.version, madeAt, installId: db.installId };
+      const unpacked = { info, ...openStaged(io, info) };
+      same(unpacked.preview.lastNumbers.map((l) => l.shown), ['None yet', 'INV-0001', 'None yet', 'None yet'], 'the last numbers in the Backup');
+      const done = replaceRecords({ unpacked, lastIssued: { INV: 2 }, current: db, io });
+      if (!done.ok) throw new CheckFailed(`restore failed: ${done.message}`);
+      same(done.db.get('SELECT count(*) AS n FROM customer')?.n, 1, "the Backup's Customers");
+      same(documentCounters(done.db).map(nextNumber), ['QUO-0001', 'INV-0003', 'REC-0001', 'REF-0001'], 'numbering continues');
+      same(missingNumbers(done.db).map((m) => [m.type, m.first, m.last]), [['INV', 2, 2]], 'the numbers issued after the Backup');
+      same(done.checks.failed, false, 'the ledger checks after the Restore');
+      throws(() => done.db.run('DELETE FROM restore_missing'), 'a deleted missing number');
+      throws(() => done.db.run('UPDATE restore SET restore_date = backup_date'), 'a changed Restore');
+      const copy = platform.open(BEFORE_RESTORE);
+      same(copy.get('SELECT count(*) AS n FROM customer')?.n, 2, 'the safety copy of the records replaced');
+      copy.close();
+      done.db.close();
+    } finally {
+      [STAGED_DATABASE, `${STAGED_DATABASE}.before-upgrade`, BEFORE_RESTORE].forEach((n) => platform.remove(n));
+    }
   },
 });

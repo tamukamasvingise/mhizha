@@ -16,6 +16,7 @@ import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
 import { BackupScreen, BackupSettings } from '../backup/screens/BackupScreen';
+import { RestoreScreen } from '../backup/screens/RestoreScreen';
 import { SettingsPageScreen, SetupSettings } from '../setup/SettingsPages';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
@@ -32,6 +33,7 @@ import {
   openPriceList,
   openReport,
   openBackup,
+  openRestore,
   openSettings,
   openSettingsPage,
   replace,
@@ -92,6 +94,8 @@ export function Shell() {
           <HelpScreen onBack={goBack} onReport={() => setPlace(openReport(place))} />
         ) : place.screen === 'backup' ? (
           <BackupScreen onBack={goBack} />
+        ) : place.screen === 'restore' ? (
+          <RestoreScreen replacing onBack={goBack} />
         ) : place.screen === 'report' ? (
           <Report onBack={goBack} />
         ) : place.page ? (
@@ -105,6 +109,7 @@ export function Shell() {
             onReport={() => setPlace(openReport(place))}
             onHelp={() => setPlace(openHelp(place))}
             onBackup={() => setPlace(openBackup(place))}
+            onRestore={() => setPlace(openRestore(place))}
           />
         )}
       </View>
@@ -266,6 +271,7 @@ function Settings({
   onReport,
   onHelp,
   onBackup,
+  onRestore,
 }: {
   onBack: () => void;
   onPriceList: () => void;
@@ -274,6 +280,7 @@ function Settings({
   onReport: () => void;
   onHelp: () => void;
   onBackup: () => void;
+  onRestore: () => void;
 }) {
   const c = useColours();
   const db = useDb();
@@ -312,7 +319,7 @@ function Settings({
             </>
           }
         />
-        <BackupSettings onOpen={onBackup} />
+        <BackupSettings onOpen={onBackup} onRestore={onRestore} />
         <View style={local.section}>
           <Text accessibilityRole="header" style={[local.sectionTitle, { color: c.label }]}>
             About

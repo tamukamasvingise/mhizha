@@ -10,6 +10,7 @@ import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { backupLine, backupStatus, BackupFailure, BACKUP_FAILED, PASSWORD_MIN, passwordProblem, recordBackupAnswer } from '..';
+import { RestoreRow } from './RestoreScreen';
 import { backupPassword, deleteBackupFile, hasBackupPassword, setBackupPassword, shareBackup } from '../expo';
 
 // Settings > Back up (spec section 11): the first time, the backup password
@@ -29,12 +30,13 @@ type Phase =
 const announce = (text: string) => AccessibilityInfo.announceForAccessibility(text);
 
 /** The Back up row in Settings. */
-export function BackupSettings({ onOpen }: { onOpen: () => void }) {
+export function BackupSettings({ onOpen, onRestore }: { onOpen: () => void; onRestore: () => void }) {
   const db = useDb();
   return (
     <Section title="Backup">
       <List>
         <Row first title="Back up" subtitle={backupLine(backupStatus(db))} onPress={onOpen} />
+        <RestoreRow onOpen={onRestore} />
       </List>
     </Section>
   );

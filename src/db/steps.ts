@@ -775,4 +775,44 @@ BEGIN SELECT RAISE(ABORT, 'backup records are never changed'); END;
 `);
     },
   },
+  {
+    to: 15,
+    name: 'Restores',
+    run(ctx) {
+      // One `restore` row each time a Backup is restored (spec section 11):
+      // when, and which Backup (its time, its date in Harare, and the app and
+      // database versions that made it). One `restore_missing` row per
+      // Document type the User said was issued after the Backup: the numbers
+      // first_number..last_number are used but not in the app, for the Review
+      // to account for. Never changed or deleted.
+      ctx.exec(`
+CREATE TABLE restore (
+  ${recordColumns()},
+  restored_at TEXT NOT NULL,
+  restore_date TEXT NOT NULL CHECK (restore_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  backup_made_at TEXT NOT NULL,
+  backup_date TEXT NOT NULL CHECK (backup_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  backup_app_version TEXT NOT NULL,
+  backup_db_version INTEGER NOT NULL CHECK (backup_db_version >= 1)
+) STRICT;
+CREATE TABLE restore_missing (
+  ${recordColumns()},
+  restore_id TEXT NOT NULL REFERENCES restore (id),
+  type TEXT NOT NULL CHECK (type IN ('QUO', 'INV', 'REC', 'REF')),
+  prefix TEXT NOT NULL,
+  first_number INTEGER NOT NULL CHECK (first_number >= 1),
+  last_number INTEGER NOT NULL CHECK (last_number >= first_number),
+  UNIQUE (restore_id, type)
+) STRICT;
+CREATE TRIGGER restore_never_deleted BEFORE DELETE ON restore
+BEGIN SELECT RAISE(ABORT, 'restore records are never deleted'); END;
+CREATE TRIGGER restore_never_changed BEFORE UPDATE ON restore
+BEGIN SELECT RAISE(ABORT, 'restore records are never changed'); END;
+CREATE TRIGGER restore_missing_never_deleted BEFORE DELETE ON restore_missing
+BEGIN SELECT RAISE(ABORT, 'restore_missing records are never deleted'); END;
+CREATE TRIGGER restore_missing_never_changed BEFORE UPDATE ON restore_missing
+BEGIN SELECT RAISE(ABORT, 'restore_missing records are never changed'); END;
+`);
+    },
+  },
 ];

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { OpenResult } from './db';
+import type { CheckRun } from './health/checks';
 import { openAppDatabase } from './db/appDatabase';
 import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';
 import { Records } from './shell/Records';
@@ -41,7 +42,15 @@ function Thrower(): ReactNode {
 }
 
 export default function App() {
-  const [records] = useState(() => (opened = open()));
+  const [{ records, checked, generation }, setRecords] = useState(() => ({
+    records: (opened = open()),
+    checked: null as CheckRun | null,
+    generation: 0,
+  }));
+  const onReplaced = (next: OpenResult, checks: CheckRun | null) => {
+    opened = next;
+    setRecords((r) => ({ records: next, checked: checks, generation: r.generation + 1 }));
+  };
   const [failed, setFailed] = useState(false);
   const [link, setLink] = useState<string | null>(null);
 
@@ -59,7 +68,7 @@ export default function App() {
   else if (link === PDF_CHECKS) screen = <PdfSelfTest />;
   else
     screen = (
-      <Records opened={records} failCheckForTest={link === CHECK_FAILED}>
+      <Records opened={records} checked={checked} generation={generation} onReplaced={onReplaced} failCheckForTest={link === CHECK_FAILED}>
         {link === SHOW_ERROR ? <Thrower /> : (
           <Start>
             <Shell />

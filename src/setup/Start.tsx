@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RestoreScreen } from '../backup/screens/RestoreScreen';
 import { useDb } from '../shell/Records';
 import { Mark } from '../ui/Icon';
 import { Button, styles as parts } from '../ui/parts';
@@ -20,6 +21,8 @@ const RELOCK_AFTER_MS = 60_000;
 export function Start({ children }: { children: ReactNode }) {
   const db = useDb();
   const [status, setStatus] = useState(() => setupStatus(db));
+  const [restoring, setRestoring] = useState(false);
+  if (status === 'new' && restoring) return <RestoreFirst onBack={() => setRestoring(false)} />;
   if (status === 'new')
     return (
       <FirstOpen
@@ -27,6 +30,7 @@ export function Start({ children }: { children: ReactNode }) {
           startNew(db, today());
           setStatus('started');
         }}
+        onRestore={() => setRestoring(true)}
       />
     );
   if (status === 'started') return <SetupWizard onDone={() => setStatus('done')} />;
@@ -56,9 +60,23 @@ function Focused({ title, body, children }: { title: string; body: string; child
   );
 }
 
-function FirstOpen({ onStartNew }: { onStartNew: () => void }) {
+/** Restore from the first screen of a new install: nothing here yet to replace. */
+function RestoreFirst({ onBack }: { onBack: () => void }) {
   const c = useColours();
-  const [restoreNote, setRestoreNote] = useState(false);
+  const insets = useSafeAreaInsets();
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (onBack(), true));
+    return () => sub.remove();
+  }, [onBack]);
+  return (
+    <View style={[local.root, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
+      <View style={{ height: insets.top, backgroundColor: c.surface }} />
+      <RestoreScreen replacing={false} onBack={onBack} />
+    </View>
+  );
+}
+
+function FirstOpen({ onStartNew, onRestore }: { onStartNew: () => void; onRestore: () => void }) {
   return (
     <Focused
       title="Quotations, Invoices and Receipts for your business"
@@ -66,11 +84,8 @@ function FirstOpen({ onStartNew }: { onStartNew: () => void }) {
     >
       <View style={local.actions}>
         <Button primary label="Start new" onPress={onStartNew} />
-        <Button label="Restore from a backup" onPress={() => setRestoreNote(true)} />
+        <Button label="Restore from a backup" onPress={onRestore} />
       </View>
-      <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.label }]}>
-        {restoreNote ? 'Restoring a backup comes in a later test build. Tap Start new for now.' : ''}
-      </Text>
     </Focused>
   );
 }
