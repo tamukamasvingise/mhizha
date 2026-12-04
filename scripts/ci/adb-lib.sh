@@ -78,7 +78,7 @@ tap() {
   return 1
 }
 
-# Tap the text field whose label is exactly $1.
+# Tap the text field whose label is exactly $1, a grep -E pattern: escape ( ) ? as \( \) \?.
 tap_field() {
   local xy
   xy=$(centre_of "class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\"") || return 1

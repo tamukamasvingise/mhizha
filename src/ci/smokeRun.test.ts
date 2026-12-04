@@ -65,4 +65,10 @@ describe('the adb helpers', () => {
       for (const name of shared) expect(text, `${script} defines ${name} again`).not.toMatch(new RegExp(`^${name}\\(\\) \\{`, 'm'));
     }
   });
+
+  it('take a field label as a grep -E pattern, so ( ) and ? in a label are escaped', () => {
+    for (const script of ['scripts/ci/launch-check.sh', 'scripts/ci/smoke-run.sh'])
+      for (const [, label] of read(script).matchAll(/tap_field '([^']*)'/g))
+        expect(label, `${script}: tap_field '${label}'`).not.toMatch(/(^|[^\\])[()?]/);
+  });
 });
