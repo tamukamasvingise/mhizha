@@ -645,16 +645,27 @@ export function payments(db: Db, clock: () => number) {
      * Applies `amount` of the Customer's Credit to an Issued Invoice, once the
      * User agrees, with a "Credit applied" Receipt. Throws InputError, saving
      * nothing, when it is more than can be applied. Returns the Receipt id.
+     * `reentry` enters again after a Restore a "Credit applied" Receipt that
+     * was issued on its own: under its own number, dated and posted on the
+     * day it was first issued, with the counter left where the Restore put it.
      */
-    applyCredit(invoiceId: string, amount: Cents): string {
+    applyCredit(invoiceId: string, amount: Cents, options: { reentry?: Reentry } = {}): string {
       return db.transaction(() => {
         const { most } = this.creditFor(invoiceId);
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
+        const re = options.reentry;
+        if (re) {
+          const problems = reentryProblems(db, 'REC', re.number, re.issueDate);
+          const inv = db.get('SELECT printed_number, issue_date FROM document WHERE id = ?', [invoiceId])!;
+          if (!problems.issueDate && String(inv.issue_date) > re.issueDate)
+            problems.issueDate = `${String(inv.printed_number)} was issued on ${shortDate(String(inv.issue_date))}, after that day. Pick that day or a later one.`;
+          if (Object.keys(problems).length > 0) throw new InputError(problems);
+        }
         if (writtenOff(db, invoiceId) > 0) throw new InputError({ amount: 'This Invoice is written off. Undo the Write-off first, then apply Credit.' });
         if (!Number.isSafeInteger(amount) || amount <= 0) throw new InputError({ amount: 'Apply more than US$0.00 of Credit.' });
         if (amount > most) throw new InputError({ amount: `Apply at most ${formatUsd(most)} of Credit.` });
-        return applyCredit(db, { invoiceId, amount, at: clock() });
+        return applyCredit(db, { invoiceId, amount, at: clock(), ...(re ? { reentry: re } : {}) });
       });
     },
 

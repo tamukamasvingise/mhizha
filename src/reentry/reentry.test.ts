@@ -398,3 +398,43 @@ describe('Enter again an Invoice that applied a Deposit or Credit', () => {
     expect(() => d.setQuotation(d.newInvoice(tendai), q)).toThrow();
   });
 });
+
+describe('Enter again a "Credit applied" Receipt issued on its own', () => {
+  beforeEach(() => {
+    on('2026-11-22');
+    pay.record(paid(3_000, [], { toCredit: 3_000, dateReceived: '2026-11-22' }));
+    restored({ REC: [2, 2] });
+  });
+  const invoiceOf = () => String(db.get("SELECT id FROM document WHERE printed_number = 'INV-0002'")!.id);
+
+  it('applies the Credit under its own number, posted on the day it was first issued, and the counter stays', () => {
+    const id = pay.applyCredit(invoiceOf(), 2_500, { reentry: { number: 2, issueDate: '2026-11-28' } });
+    const rec = pay.receipt(id);
+    expect([rec.number, rec.issueDate, rec.reenteredOn, rec.amount]).toEqual(['REC-0002', '2026-11-28', '2026-12-03', 2_500]);
+    expect(readJournal(db).find((e) => e.source.kind === 'receipt' && e.source.id === id)!.accountingDate).toBe('2026-11-28');
+    expect(pay.printable(id).applied!.title).toBe('Credit applied');
+    expect(counters()[2]).toBe('REC-0003');
+    expect(pay.creditHeld(tendai)).toBe(500);
+    expect(restoreItems()).toEqual([]);
+    expect(receiptHtml(pay.printable(id), noAssets).html).toContain('Re-entered on 3 Dec 2026 after a restore.');
+  });
+
+  it('needs a number issued after the Backup, a day between the Backup and the Restore, and its Invoice issued by then', () => {
+    expect(problemsOf(() => pay.applyCredit(invoiceOf(), 1_000, { reentry: { number: 1, issueDate: '2026-11-28' } })).number).toBe(
+      'That number was not issued after your last Backup.',
+    );
+    expect(problemsOf(() => pay.applyCredit(invoiceOf(), 1_000, { reentry: { number: 2, issueDate: '2026-12-04' } })).issueDate).toMatch(
+      /Pick a day in that time/,
+    );
+    on('2026-11-27');
+    const late = invoice(1_000, '2026-11-27');
+    on('2026-12-03');
+    expect(problemsOf(() => pay.applyCredit(late, 1_000, { reentry: { number: 2, issueDate: '2026-11-26' } })).issueDate).toBe(
+      'INV-0003 was issued on 27 Nov 2026, after that day. Pick that day or a later one.',
+    );
+    pay.applyCredit(invoiceOf(), 1_000, { reentry: { number: 2, issueDate: '2026-11-28' } });
+    expect(problemsOf(() => pay.applyCredit(invoiceOf(), 1_000, { reentry: { number: 2, issueDate: '2026-11-28' } })).number).toBe(
+      'REC-0002 is entered already.',
+    );
+  });
+});

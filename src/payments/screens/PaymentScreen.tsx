@@ -107,6 +107,8 @@ function PickCustomer({ reentry, nav }: { reentry?: number; nav: Nav }) {
 function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: string; quotationId?: string; reentry?: number; nav: Nav }) {
   const again = useReentry('REC', reentry);
   const [issueDate, setIssueDate] = useState('');
+  // Entered again: the number may have been a "Credit applied" Receipt, which received no money.
+  const [asCredit, setAsCredit] = useState(false);
   const c = useColours();
   const p = usePeople();
   const pay = usePayments();
@@ -251,12 +253,29 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               error={problems.issueDate ?? problems.number}
             />
           ) : null}
-          {payables.length === 0 ? (
+          {again ? (
+            <Choice<'money' | 'credit'>
+              label={`What was ${again.printed}?`}
+              options={[
+                { value: 'money', label: 'Money received' },
+                { value: 'credit', label: 'Credit applied' },
+              ]}
+              value={asCredit ? 'credit' : 'money'}
+              onChange={(v) => {
+                setAsCredit(v === 'credit');
+                setProblems({});
+              }}
+            />
+          ) : null}
+          {again && asCredit ? (
+            <CreditAppliedAgain customerId={customerId} printed={again.printed} number={reentry!} issueDate={issueDate} nav={nav} onProblems={setProblems} />
+          ) : null}
+          {payables.length === 0 && !asCredit ? (
             <Text style={[parts.body, { color: c.label }]}>
               {`${customer.name} owes nothing now and has no Accepted Quotation. The whole Payment is kept as Credit for them, and suggested when you next invoice them.`}
             </Text>
           ) : null}
-          <>
+          {asCredit ? null : <>
               <TextField
                 label="Amount received (US$)"
                 value={amountText}
@@ -340,9 +359,9 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               ) : null}
               {problems.clock ? <ProblemText text={problems.clock} /> : null}
               {problems.business ? <ProblemText text={problems.business} /> : null}
-          </>
+          </>}
         </ScrollView>
-        <StepFoot next={{ label: 'Check Payment', onPress: toCheck }} />
+        {asCredit ? null : <StepFoot next={{ label: 'Check Payment', onPress: toCheck }} />}
       </KeyboardAvoidingView>
       {changing ? (
         <ChangeAmount
@@ -560,6 +579,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   main: { padding: space.s4, paddingBottom: space.s8, gap: space.s4 },
   head: { gap: space.s1 },
+  group: { gap: space.s4 },
   question: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
   big: { fontSize: type.xl, lineHeight: lineHeight(type.xl), fontWeight: '700', fontVariant: ['tabular-nums'] },
   grow: { flex: 1, gap: space.s05 },
@@ -578,3 +598,80 @@ const styles = StyleSheet.create({
   changeButton: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.s3, paddingBottom: space.s2 },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s05 },
 });
+
+/**
+ * Entering again a "Credit applied" Receipt issued on its own: the Invoice it
+ * applied Credit to and how much, as on the Customer's copy. It keeps its
+ * number and is dated the day it was first issued.
+ */
+function CreditAppliedAgain({
+  customerId,
+  printed,
+  number,
+  issueDate,
+  nav,
+  onProblems,
+}: {
+  customerId: string;
+  printed: string;
+  number: number;
+  issueDate: string;
+  nav: Nav;
+  onProblems: (problems: Record<string, string>) => void;
+}) {
+  const c = useColours();
+  const pay = usePayments();
+  const held = pay.creditHeld(customerId);
+  const invoices = pay.owing(customerId).filter((o) => o.kind === 'invoice');
+  const [invoiceId, setInvoiceId] = useState(invoices[0]?.id ?? '');
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  if (held <= 0 || invoices.length === 0)
+    return (
+      <Text style={[parts.body, { color: c.label }]}>
+        {held <= 0
+          ? `This Customer holds no Credit now, so ${printed} can't be entered again as Credit applied. Enter first the Receipt the Credit came in on.`
+          : `This Customer owes nothing on an Invoice now, so ${printed} can't be entered again as Credit applied. Enter first the Invoice it applied Credit to.`}
+      </Text>
+    );
+  const enter = () => {
+    const parsed = parseUsd(text);
+    if (!parsed.ok) return setError(parsed.message);
+    try {
+      const id = pay.applyCredit(invoiceId, parsed.cents, { reentry: { number, issueDate } });
+      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Credit applied ${formatUsd(parsed.cents)}.`);
+      nav.replace({ screen: 'document', id });
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+      const { amount, ...rest } = e.problems;
+      setError(amount);
+      onProblems(rest);
+      AccessibilityInfo.announceForAccessibility(`Not entered. ${e.message}`);
+    }
+  };
+  return (
+    <View style={styles.group}>
+      <Text style={[parts.body, { color: c.label }]}>
+        {`No new money was received: it applied some of the ${formatUsd(held)} Credit held for this Customer to an Invoice.`}
+      </Text>
+      <Choice<string>
+        label="Applied to"
+        options={invoices.map((o) => ({ value: o.id, label: o.number }))}
+        value={invoiceId}
+        onChange={setInvoiceId}
+      />
+      <TextField
+        label="Credit applied (US$)"
+        hint="The amount on the Customer's copy"
+        value={text}
+        onChange={(t) => {
+          setText(t);
+          setError(undefined);
+        }}
+        error={error}
+        keyboardType="decimal-pad"
+      />
+      <Button primary label={`Enter again ${printed}`} onPress={enter} />
+    </View>
+  );
+}
