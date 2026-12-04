@@ -7,7 +7,7 @@ The language of the app a Business uses to keep customers and issue quotations, 
 **Business**: The trade that keeps its records in the app, whose name and logo appear on its Documents.
 _Avoid_: Client, company, shop
 
-**User**: The person using the app on the phone, working for a Business.
+**User**: The person using the app on the phone, working for a Business. Authorises and signs its Documents and is the contact person on them.
 _Avoid_: Owner, customer
 
 **Customer**: A person or organisation the Business quotes or bills. Has one or more Sites.
