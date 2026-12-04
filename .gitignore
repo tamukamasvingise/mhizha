@@ -20,3 +20,8 @@ credentials.json
 .env*
 *.db
 *.sqlite
+
+# Each release's sample database of invented records (ticket 23).
+!src/release/samples/*.db
+# The GitHub Pages site, built by pnpm site.
+/_site/
