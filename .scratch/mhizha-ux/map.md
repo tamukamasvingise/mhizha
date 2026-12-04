@@ -24,6 +24,8 @@ Settled while charting:
 
 ## Decisions so far
 
+- [UX audit of the current app](issues/01-ux-audit-of-the-current-app.md): about 22 taps and 60 fields before the first Invoice is shared, where 4 fields are needed; findings in audit/ux-audit-build-v1.md.
+
 ## Not yet specified
 
 - Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
