@@ -1,8 +1,8 @@
-# Who signs and authorises: the person behind the Business
+﻿# Who signs and authorises: the person behind the Business
 
 Label: wayfinder:research
 Type: research
-Status: open
+Status: claimed
 Blocked by: 03
 
 ## Question
