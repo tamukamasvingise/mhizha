@@ -16,3 +16,7 @@
 ## Comments
 
 Built on `build/23-release-and-site` (agent, 2026-12-04). `release.yml` (tag on main, matches package.json, notes and saved sample; then the whole of `ci.yml` via `workflow_call`; then the `release` environment signs a `MHIZHA_RELEASE=1` build with arm64-v8a and armeabi-v7a, checks package, version, ABIs, key and version code against the last release, and makes a **draft** release with `mhizha.apk`, `mhizha.apk.sha256` and notes holding the S22 checklist unticked). The owner ticks it on the phone and publishes; `pages.yml` then builds the site from the app's Help text and tokens (`scripts/site.mjs`) and refuses to move it while a checklist box is unticked. Samples: `pnpm sample-db` saves `src/release/samples/mhizha-<version>.db`; every push upgrades each saved one and checks no record is lost and every check on open passes. Settings shows what changed (`src/release/changes.ts`). Owner steps in `docs/releasing.md`. The first three boxes are left unticked: they are proven only by a real tag run in GitHub Actions, which needs the owner's environment, secrets and Pages settings.
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 5: `scripts/ci/check-manifest.sh` fails on any SMS, notification-listener or accessibility permission, on a service guarded by BIND_NOTIFICATION_LISTENER_SERVICE or BIND_ACCESSIBILITY_SERVICE, and on the Firebase push entries. It runs on the merged manifest in the apk job (build-apk.sh) and on the signed release APK (check-release-apk.sh, through aapt2).

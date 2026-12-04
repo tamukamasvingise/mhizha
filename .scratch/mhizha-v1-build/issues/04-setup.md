@@ -12,3 +12,9 @@
 - [x] Start date (today by default) and Accounting period (monthly and January prefilled; a change applies from the next period)
 - [x] App lock asked once, only if the phone has a screen lock; uses the phone's own lock; can be changed in Settings
 - [x] Business details and the Accounting period are kept with the date each took effect
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 12: `src/setup/dates.ts` is merged into `src/dates.ts`, the one dates module. `today()` is now the day in Harare (the Business's day), not the phone's own day; only the calendar picker's `plainDate`/`dateOf` use the phone's day.

@@ -12,3 +12,10 @@
 - [x] Issuing posts Customers owe / Sales in the same save
 - [x] Documents list (Drafts first, then newest Issued, with filters); Customer balance; Home shows "Customers owe you"
 - [x] Due date defaults to the issue date; optional Order No.
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 14: one `DOCUMENT_TYPES` map (setup/store.ts) gives each type code's name and plural; documents, the Invoice steps, the Preview, the Review's Draft item, Restore, Document numbers and Cancel use it.
+- Item 10: the Check step says "Invoice to" (was "Bill to").

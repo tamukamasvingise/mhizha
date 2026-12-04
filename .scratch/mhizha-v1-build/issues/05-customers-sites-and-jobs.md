@@ -12,3 +12,9 @@
 - [x] Job Open, Done or Dropped by hand; Done asks for the date work finished, today by default, never later
 - [x] Customers, Sites and Jobs with Issued Documents or Payments can only be archived
 - [x] Optional import from the phone's contacts
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 9 and 10: the Customers empty states say "the people and organisations you make Quotations and Invoices for" (was "quote or bill").

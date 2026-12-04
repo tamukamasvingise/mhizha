@@ -14,3 +14,7 @@
 ## Comments
 
 Built on `build/15-money-tab-and-needs-you` (records in `src/money/` and `src/home/`, screens in `src/money/screens/MoneyTab.tsx` and Home in `src/documents/screens/Tabs.tsx`; upgrade step 13 `vat_notice_seen`). Money figures come from the journal: a Cancel counts on its day, so a range can show a Cancel of an earlier Invoice or Payment as taken off. "Needs you" holds follow-ups due, overdue Invoices, and Quotations expired with no answer or waiting for one; the Backup reminder joins it with ticket 20. Vitest and typecheck pass; the launch check's new Money steps have not yet run in CI.
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 7 (Money splits money received by Payment method) is left as it is: the owner is deciding.

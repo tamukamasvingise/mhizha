@@ -12,3 +12,9 @@
 - [ ] Error log on the phone, IDs only, never record contents, last 500 entries
 - [ ] Unexpected errors show "Something went wrong. Your records are safe." with Restart and Send a problem report (the report itself comes later)
 - [ ] Upgrade tests run on Node's built-in SQLite every push and on the real expo-sqlite in the emulator job
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 18, skipped on purpose: `FROM document` reads are spread over 12 modules and `(db, clock)` opens 11 factories. A refactor that large before v1 risks more than it gains. Follow-ups after v1: one Documents read model; one place that builds the factories from `(db, clock)`.

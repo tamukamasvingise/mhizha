@@ -17,3 +17,7 @@
 ## Comments
 
 Built on `build/13-cancel-replace-and-write-off` (agent, 2026-12-03). Records in `src/corrections/` (Cancel of any Issued Document, Cancel and replace, Write-off and its undo), upgrade step 12 (`cancellation`, `write_off`, `cancelled_pdf`, `document.replaces_id`), the Rule 2 check on open, CANCELLED stamp in `src/pdf/`, harness events in `src/corrections/harness.ts`. Each box is proven by Vitest (`src/corrections/*.test.ts`, `src/pdf/*.test.ts`, the step 12 database check). Not yet run: the launch check's new Cancel and replace and Write-off steps and the CANCELLED PDF on a real WebView, which run only in GitHub Actions. Choices made: a money Receipt whose Deposit was moved to Credit (and not used) takes it back from the Credit instead of refusing; a Write-off also closes an Opening balance item owed, and is undone if the item is Cancelled; the CANCELLED copy is made again once the replacement is Issued, so it can print the replacement number (earlier copies are kept).
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 8: the spec's postings table now has "Paid money kept as Credit when its Invoice is Cancelled: Customers owe / Credit held" (`postings.paidToCredit`) and the Credit held / Deposits held row that a Receipt's Cancel uses to take back a Deposit moved to Credit (`creditToDeposit`).

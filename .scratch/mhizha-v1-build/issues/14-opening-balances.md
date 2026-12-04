@@ -12,3 +12,9 @@
 - [x] Cancelled with a reason and entered again if wrong
 - [x] Wording as in the spec; never "before the app"
 - [x] Sales before the Start date: one total per month for the 12 months before it; posts nothing
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 8: the spec's postings table now has "Credit held on the Start date made a Quotation's Deposit: Credit held / Deposits held" (`postings.creditToDeposit`).

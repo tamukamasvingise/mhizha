@@ -11,3 +11,11 @@
 - [ ] The emulator job installs the APK on Android 10 (2 GB) and current, and checks it launches to Home
 - [ ] The design tokens from Main screens prototype become the app's `DESIGN-SYSTEM.md`; one orange accent on greys
 - [ ] Every screen passes the ui-standards bar in light and dark at the baseline 720p size
+
+## Comments
+
+Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
+
+- Item 16: the amount, `strong` and `problem` text styles are defined once in `src/ui/parts.tsx` (they were repeated on 15 screens).
+- Item 17: the Mhizha mark now uses stroke 2, as DESIGN-SYSTEM.md says (app and site).
+- Item 10: New's Invoice row says "Invoice a Customer for a Job" (was "Bill"); the Help row says "How to make Quotations and Invoices, take Payments, back up and restore".
