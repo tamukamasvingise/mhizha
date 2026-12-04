@@ -53,3 +53,16 @@ describe('the emulator smoke run', () => {
     expect(script).not.toMatch(/maestro|appium|espresso|detox|uiautomator2|monkeyrunner|python/i);
   });
 });
+
+describe('the adb helpers', () => {
+  it('live once, in adb-lib.sh, sourced by the launch check and the smoke run', () => {
+    const lib = read('scripts/ci/adb-lib.sh');
+    const shared = [...lib.matchAll(/^([a-z_]+)\(\) \{/gm)].map((m) => m[1]!);
+    expect(shared).toEqual(expect.arrayContaining(['capture', 'tap', 'tap_field', 'wait_for', 'hide_keyboard', 'open_link']));
+    for (const script of ['scripts/ci/launch-check.sh', 'scripts/ci/smoke-run.sh']) {
+      const text = read(script);
+      expect(text).toContain('source "$(dirname "$0")/adb-lib.sh"');
+      for (const name of shared) expect(text, `${script} defines ${name} again`).not.toMatch(new RegExp(`^${name}\\(\\) \\{`, 'm'));
+    }
+  });
+});
