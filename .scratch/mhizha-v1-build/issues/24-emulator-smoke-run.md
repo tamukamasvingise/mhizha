@@ -4,10 +4,10 @@
 
 **Blocked by:** 18 Restore
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] adb run: setup, add a Customer, a Quotation, turn it into an Invoice, take a Payment, check a PDF is made and opens, Backup, Restore
-- [ ] Runs on Android 10 (2 GB) and current emulators on pull requests to main and release tags
+- [x] adb run: setup, add a Customer, a Quotation, turn it into an Invoice, take a Payment, check a PDF is made and opens, Backup, Restore
+- [x] Runs on Android 10 (2 GB) and current emulators on pull requests to main and release tags
 - [x] No new tool beyond adb
 
 ## Comments
@@ -17,3 +17,5 @@
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 13: the adb helpers live once in `scripts/ci/adb-lib.sh`, sourced by launch-check.sh and smoke-run.sh; a test stops either script defining one again.
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

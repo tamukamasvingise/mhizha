@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 Payments and Receipts
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Setup step (can be skipped) and adding from a Customer at any time, always dated at the Start date
 - [x] Opening balance item: old invoice number or none, date, amount owed, optional note and Job; paid like an Invoice; never Sales
@@ -18,3 +18,5 @@
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 8: the spec's postings table now has "Credit held on the Start date made a Quotation's Deposit: Credit held / Deposits held" (`postings.creditToDeposit`).
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

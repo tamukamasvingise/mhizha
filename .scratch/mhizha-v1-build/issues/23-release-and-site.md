@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 Restore, 22 Help and update check
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Only a `v*` tag on main signs with the release key, in a GitHub environment needing the owner's approval, and only when every-push tests and both emulator runs passed on that commit
 - [ ] Package `io.github.tamukamasvingise.mhizha`; one APK with arm64-v8a and armeabi-v7a; version code rises every build
@@ -20,3 +20,6 @@ Built on `build/23-release-and-site` (agent, 2026-12-04). `release.yml` (tag on 
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 5: `scripts/ci/check-manifest.sh` fails on any SMS, notification-listener or accessibility permission, on a service guarded by BIND_NOTIFICATION_LISTENER_SERVICE or BIND_ACCESSIBILITY_SERVICE, and on the Firebase push entries. It runs on the merged manifest in the apk job (build-apk.sh) and on the signed release APK (check-release-apk.sh, through aapt2).
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.
+Still open: the three release boxes need a real `v*` tag run, which is up to the owner.

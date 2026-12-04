@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 Credit and Refunds
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Cancelling needs a reason, counts on the day it is made, and posts the exact reverse
 - [x] Cancelling an Invoice keeps its Payments and money Receipts, cancels its applied Receipts and returns money to the Deposit or Credit
@@ -21,3 +21,5 @@ Built on `build/13-cancel-replace-and-write-off` (agent, 2026-12-03). Records in
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 8: the spec's postings table now has "Paid money kept as Credit when its Invoice is Cancelled: Customers owe / Credit held" (`postings.paidToCredit`) and the Credit held / Deposits held row that a Receipt's Cancel uses to take back a Deposit moved to Credit (`creditToDeposit`).
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

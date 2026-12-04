@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Customers, Sites and Jobs, 17 Backup
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Notification permission asked when the first reminder is set, with a plain reason
 - [x] Follow-up reminder on the date set on the Customer
@@ -19,3 +19,6 @@ Built on `build/20-reminders` (no upgrade step: everything is worked out from th
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 6: `plugins/no-push.js` removes what firebase-messaging 25.0.1 brings through expo-notifications (c2dm RECEIVE, WAKE_LOCK, ACCESS_NETWORK_STATE, FirebaseInstanceIdReceiver, FirebaseMessagingService and Expo's own, FirebaseInitProvider, ComponentDiscoveryService, the datatransport services and receiver). Local reminders need none of them. The launch check now opens `mhizha-test://self-test/reminder`, which sets a reminder 20 s ahead, sends Mhizha to the background and waits for Android to show it.
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.
+Still open by design: the release checklist checks phones that close background apps.

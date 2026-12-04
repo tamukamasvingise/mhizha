@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 Money and ledger core, 04 Setup, 05 Customers, Sites and Jobs, 06 Price list
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Draft with no number, can be deleted; lines from the Price list or typed, editable per Document; one Discount
 - [x] Issuing gives the next INV number, sets the issue date and time, locks it, keeps a frozen copy of Business, Customer, Site and Job details, and records tax status "not registered"
@@ -19,3 +19,5 @@ Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 
 
 - Item 14: one `DOCUMENT_TYPES` map (setup/store.ts) gives each type code's name and plural; documents, the Invoice steps, the Preview, the Review's Draft item, Restore, Document numbers and Cancel use it.
 - Item 10: the Check step says "Invoice to" (was "Bill to").
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

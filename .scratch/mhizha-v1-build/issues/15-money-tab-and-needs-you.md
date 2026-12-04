@@ -4,7 +4,7 @@
 
 **Blocked by:** 13 Cancel, replace and Write-off, 14 Opening balances
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Money: money received, invoiced sales, money owed, Deposits and Credit held, for any date range; never profit or cash in hand; applied Receipts never count as money received
 - [x] Needs you: overdue Invoices, follow-ups due, and the other items the spec names
@@ -18,3 +18,5 @@ Built on `build/15-money-tab-and-needs-you` (records in `src/money/` and `src/ho
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 7: the owner decided to keep Money's split of money received by Payment method (`byMethod`, one line per money account with money in the dates). The spec's Money line (section 3) now says so.
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

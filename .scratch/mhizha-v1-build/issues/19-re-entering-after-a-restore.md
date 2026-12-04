@@ -4,7 +4,7 @@
 
 **Blocked by:** 16 Review and period-end adjustments, 18 Restore
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] One Review item per type lists the missing numbers, each with Enter again and Mark as lost, open until every number is dealt with
 - [x] Enter again opens a Draft set to that number with the original issue date between the Backup and the Restore; it posts on that date; the PDF says "Re-entered on … after a restore."
@@ -21,3 +21,5 @@ Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 
 - Items 1 and 2: an Invoice entered again can be set to the Accepted Quotation it came from (Which Job? step, `documents.setQuotation`), so issuing it applies the Deposit again. Its "Deposit applied" and "Credit applied" Receipts are entered again under their own REC numbers (`issue(id, { depositReceipt, creditReceipt })`, asked on the Check step, the first open REC number suggested) and dated its first issue date; Credit applied now posts on that date, not today. Tests in src/reentry/reentry.test.ts.
 - Item 4: Lost numbers show in the Documents tab (`list({ withLost: true })`) on the day they were marked, as "! Lost", US$0.00 and the reason; tapping one opens the Review to enter it again.
 - Owner's follow-up: a "Credit applied" Receipt issued on its own can be entered again too. Enter again's Payment screen asks "What was REC-x?"; Credit applied asks for the Invoice and amount. `pay.applyCredit(invoiceId, amount, { reentry: { number, issueDate } })` keeps the number, dates and posts it on the day first issued, leaves the counter, and refuses a day before its Invoice. Tests in src/reentry/reentry.test.ts.
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

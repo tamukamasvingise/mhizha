@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Database base
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Customer: person or organisation, phones, WhatsApp, email, structured address, tax number, notes, one or more Sites
 - [x] Site with structured address and optional contact person; Job at one Site
@@ -18,3 +18,5 @@
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 9 and 10: the Customers empty states say "the people and organisations you make Quotations and Invoices for" (was "quote or bill").
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.

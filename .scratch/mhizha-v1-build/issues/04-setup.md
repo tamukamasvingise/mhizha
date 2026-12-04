@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Database base
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] First screen shows Start new and Restore from a backup (Restore is a later ticket; the button can say it is coming)
 - [x] Business details: name, trading-as, what we do, phones, email, structured address, tax number, logo, brand colour (pale colours darkened for text), font, watermark, payment details, optional drawn signature
@@ -18,3 +18,5 @@
 Code review fix round (branch `build/review-fixes`, review of build/v1 on 4 Dec 2026):
 
 - Item 12: `src/setup/dates.ts` is merged into `src/dates.ts`, the one dates module. `today()` is now the day in Harare (the Business's day), not the phone's own day; only the calendar picker's `plainDate`/`dateOf` use the phone's day.
+
+Resolved 2026-12-04: built and merged on `build/v1` (c45175a), with code review fixes from `build/review-fixes`. CI run 47301943649 passed: tests, APK, and the emulator and smoke checks on Android 10 and 16.
