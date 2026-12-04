@@ -18,6 +18,9 @@ const LOCKED_DOCUMENT_COLUMNS_8 = [...LOCKED_DOCUMENT_COLUMNS, 'deposit_asked', 
 // Step 12 adds the Invoice a replacement replaces; it locks too.
 const LOCKED_DOCUMENT_COLUMNS_12 = [...LOCKED_DOCUMENT_COLUMNS_8, 'replaces_id'] as const;
 
+// Step 17 adds the number and original date of a Document entered again after a Restore; they lock too.
+const LOCKED_DOCUMENT_COLUMNS_17 = [...LOCKED_DOCUMENT_COLUMNS_12, 'reentry_number', 'reentry_date'] as const;
+
 // The chart of accounts as step 7 writes it. Released steps never change, so
 // this is a copy, not src/core's live list (a test keeps the two in step).
 export const ACCOUNTS_AT_STEP_7: Record<string, { name: string; normal: 'debit' | 'credit'; perCustomer: boolean; hidden: boolean }> = {
@@ -882,6 +885,57 @@ CREATE TRIGGER restore_missing_never_deleted BEFORE DELETE ON restore_missing
 BEGIN SELECT RAISE(ABORT, 'restore_missing records are never deleted'); END;
 CREATE TRIGGER restore_missing_never_changed BEFORE UPDATE ON restore_missing
 BEGIN SELECT RAISE(ABORT, 'restore_missing records are never changed'); END;
+`);
+    },
+  },
+  {
+    to: 17,
+    name: 'Entering again after a Restore, and Lost numbers',
+    run(ctx) {
+      // A Document entered again after a Restore (spec section 11) keeps the
+      // number it was first issued under (reentry_number) and, on a Draft, the
+      // day it was first issued (reentry_date), which becomes its issue date.
+      // Issued, both lock like every other column.
+      ctx.exec(`
+ALTER TABLE document ADD COLUMN reentry_number INTEGER CHECK (reentry_number IS NULL OR reentry_number >= 1);
+ALTER TABLE document ADD COLUMN reentry_date TEXT CHECK (reentry_date IS NULL OR reentry_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+DROP TRIGGER document_issued_locked;
+CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_17.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+  OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
+BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
+`);
+      // A number issued after the Backup that could not be entered again:
+      // Lost, with a reason. It stays used and carries no money. It may be
+      // undone once (to enter it again); nothing else ever changes. Only one
+      // Lost record stands for a number at a time.
+      const locked = ['type', 'number', 'printed_number', 'reason', 'lost_on', 'install_id', 'created_at'];
+      ctx.exec(`
+CREATE TABLE lost_number (
+  ${recordColumns()},
+  type TEXT NOT NULL CHECK (type IN ('QUO', 'INV', 'REC', 'REF')),
+  number INTEGER NOT NULL CHECK (number >= 1),
+  printed_number TEXT NOT NULL,
+  reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  lost_on TEXT NOT NULL CHECK (lost_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  undone_on TEXT CHECK (undone_on IS NULL OR undone_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+) STRICT;
+CREATE UNIQUE INDEX lost_number_standing ON lost_number (type, number) WHERE undone_on IS NULL;
+CREATE TRIGGER lost_number_never_deleted BEFORE DELETE ON lost_number
+BEGIN SELECT RAISE(ABORT, 'lost_number records are never deleted'); END;
+CREATE TRIGGER lost_number_locked BEFORE UPDATE ON lost_number
+WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+BEGIN SELECT RAISE(ABORT, 'A Lost number can only be undone'); END;
+CREATE TRIGGER lost_number_not_issued BEFORE INSERT ON lost_number
+WHEN EXISTS (SELECT 1 FROM document WHERE type = NEW.type AND number = NEW.number)
+BEGIN SELECT RAISE(ABORT, 'An issued number can not be Lost'); END;
+CREATE TRIGGER document_not_lost_insert BEFORE INSERT ON document
+WHEN NEW.number IS NOT NULL AND EXISTS (SELECT 1 FROM lost_number WHERE type = NEW.type AND number = NEW.number AND undone_on IS NULL)
+BEGIN SELECT RAISE(ABORT, 'That number is Lost'); END;
+CREATE TRIGGER document_not_lost_update BEFORE UPDATE OF number ON document
+WHEN OLD.number IS NULL AND NEW.number IS NOT NULL
+  AND EXISTS (SELECT 1 FROM lost_number WHERE type = NEW.type AND number = NEW.number AND undone_on IS NULL)
+BEGIN SELECT RAISE(ABORT, 'That number is Lost'); END;
 `);
     },
   },

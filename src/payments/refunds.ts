@@ -15,7 +15,8 @@ import { longDate, longDateTime, todayAt } from '../setup/dates';
 import { businessDetails, formatNumber, type BusinessDetails } from '../setup/store';
 import { creditLots, creditTaken, useCredit } from './credit';
 import { depositLots, useLots } from './deposits';
-import { counterOf, issueMoneyDocument, listed } from './receipts';
+import { counterOf, issueMoneyDocument, listed, type Reentry } from './receipts';
+import { reentryProblems } from '../reentry/records';
 
 /** What a Refund can pay back from: a Deposit on a Quotation, or the Customer's Credit. */
 export type RefundFrom = { kind: 'deposit'; quotationId: string } | { kind: 'credit' };
@@ -34,6 +35,8 @@ export type RefundInput = {
   method: PaymentMethod;
   otherDescription: string;
   reason: string;
+  /** Entered again after a Restore: under the number it was first issued, on that day. */
+  reentry?: Reentry;
 };
 
 export type Refund = {
@@ -59,6 +62,8 @@ export type Refund = {
   frozen: FrozenCopy;
   pdfFileId: string | null;
   cancelled: Cancelled | null;
+  /** Entered again after a Restore: the day it was. */
+  reenteredOn: string | null;
 };
 
 /** What a Refund prints, from its frozen copy. */
@@ -76,6 +81,8 @@ export type RefundPrint = {
   amount: Cents;
   /** On the CANCELLED copy of a Cancelled one. */
   cancelled?: CancelledMark | null;
+  /** Entered again after a Restore: the day it was. */
+  reentered?: string | null;
 };
 
 type Taken = { receiptNumber: string | null; dateReceived: string; heldFrom: string; method: PaymentMethod | null; take: Cents };
@@ -183,6 +190,12 @@ export function refunds(db: Db, clock: () => number) {
     else if (input.method === 'other' && input.otherDescription.trim() === '')
       problems.other = 'Say how you paid it back, for example "Cheque".';
     if (input.reason.trim() === '') problems.reason = 'Say why the money is paid back.';
+    if (input.reentry) {
+      const { number, issueDate } = input.reentry;
+      Object.assign(problems, reentryProblems(db, 'REF', number, issueDate));
+      if (!problems.number && !problems.issueDate && !problems.date && input.date > issueDate)
+        problems.date = `The money was paid back after ${formatNumber(counterOf(db, 'REF').prefix, number)} was issued, ${shortDate(issueDate)}. Pick that day or an earlier one.`;
+    }
     if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
     return problems;
   }
@@ -242,6 +255,7 @@ export function refunds(db: Db, clock: () => number) {
       frozen,
       pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
       cancelled: cancellationOf(db, id),
+      reenteredOn: r.reentry_number == null ? null : todayAt(Date.parse(String(r.issued_at))),
     };
   }
 
@@ -252,7 +266,7 @@ export function refunds(db: Db, clock: () => number) {
     /** The problems that stop the Refund, and the number it would get. */
     check(input: RefundInput): { problems: Record<string, string>; number: string } {
       const c = counterOf(db, 'REF');
-      return { problems: problemsOf(input), number: formatNumber(c.prefix, c.next) };
+      return { problems: problemsOf(input), number: formatNumber(c.prefix, input.reentry?.number ?? c.next) };
     },
 
     /** Issues the Refund in one save. Throws InputError, saving nothing, when anything is wrong. Returns its id. */
@@ -271,6 +285,7 @@ export function refunds(db: Db, clock: () => number) {
           jobTitles: quotation ? [(JSON.parse(String(quotation.frozen)) as FrozenCopy).job.title] : [],
           amount: input.amount,
           at,
+          ...(input.reentry ? { reentry: input.reentry } : {}),
         });
         const entryId = postEntry(db, {
           accountingDate: input.date,
@@ -317,6 +332,7 @@ export function refunds(db: Db, clock: () => number) {
         otherDescription: x.otherDescription,
         amount: x.amount,
         ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
+        ...(x.reenteredOn ? { reentered: x.reenteredOn } : {}),
       };
     },
   };

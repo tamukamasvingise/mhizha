@@ -61,7 +61,12 @@ export type InvoicePrint = {
   quotation?: QuotationTerms;
   /** On the CANCELLED copy of a Cancelled one. */
   cancelled?: CancelledMark | null;
+  /** Entered again after a Restore: the day it was, for one small line under the title. */
+  reentered?: string | null;
 };
+
+/** "Re-entered on 3 Dec 2026 after a restore." */
+export const reenteredLine = (date: string) => `Re-entered on ${shortDate(date)} after a restore.`;
 
 const WORD = (p: InvoicePrint) => (p.quotation ? 'QUOTATION' : 'INVOICE');
 const footLabel = (p: InvoicePrint) => `${WORD(p)} ${p.number ?? 'DRAFT'}`;
@@ -165,7 +170,7 @@ function titleBlock(p: InvoicePrint): Block {
           ['Quote ref.', p.quoteRef],
         ],
   );
-  const subs = [p.number === null ? 'Draft, not issued' : '', q?.revisionLine ?? ''].filter(Boolean);
+  const subs = [p.number === null ? 'Draft, not issued' : '', q?.revisionLine ?? '', p.reentered ? reenteredLine(p.reentered) : ''].filter(Boolean);
   const sub = subs.join('<br>');
   const left = 34 + subs.length * 18;
   const inner = Math.max(left, meta.length * 17);

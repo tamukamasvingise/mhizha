@@ -27,7 +27,8 @@ import { appliedTo, payments } from '../payments';
 import type { Sub } from '../shell/navigation';
 import { addDays, MONTHS, todayAt, type PlainDate } from '../setup/dates';
 import { periodContaining } from '../setup/period';
-import { periodSetting, setupStatus, startDate } from '../setup/store';
+import { periodSetting, setupStatus, startDate, type DocumentType } from '../setup/store';
+import { reentry } from '../reentry';
 
 import { ADJUSTMENT_SOURCE } from './adjustments';
 
@@ -53,19 +54,32 @@ export type ReviewAction =
   | { kind: 'apply-credit'; label: string; customerId: string }
   | { kind: 'delete-draft'; label: string; draftId: string }
   /** Opens a screen where the User acts; the item goes once the facts change. */
-  | { kind: 'open'; label: string; sub: Sub };
+  | { kind: 'open'; label: string; sub: Sub }
+  /**
+   * Enter again a number issued after the Backup: opens its Draft
+   * (`draftId`), or starts one (an Invoice or Quotation) or the Payment or
+   * Refund for it. For a Lost number, Lost is undone first.
+   */
+  | { kind: 'enter-again'; label: string; type: DocumentType; number: number; printed: string; draftId: string | null; lost: boolean }
+  /** Asks for a reason, then marks the number Lost. */
+  | { kind: 'mark-lost'; label: string; type: DocumentType; number: number; printed: string };
+
+/** One number in a Review item after a Restore, with what can be done with it. */
+export type ReviewNumber = { label: string; note: string; actions: ReviewAction[] };
 
 export type ReviewItem = {
   /** Stable for the same thing across periods. */
   key: string;
   sentence: string;
   actions: ReviewAction[];
+  /** After a Restore: each number issued after the Backup, with its own buttons. */
+  numbers?: ReviewNumber[];
 };
 
 export type ReviewCard = { title: string; periodName: string; count: number };
 
 export type OpenReview = Period & {
-  /** "October", "October to December", "January to December 2026". */
+  /** "October", "October to December", "January to December 2026"; empty when no period has ended and only numbers after a Restore are asked about. */
   name: string;
   items: ReviewItem[];
   finishedOn: PlainDate | null;
@@ -95,6 +109,30 @@ export function review(db: Db, clock: () => number) {
   const docs = documents(db, clock);
   const pay = payments(db, clock);
   const folk = people(db, today);
+  const again = reentry(db, clock);
+
+  /** One item per type with numbers issued after the Backup not yet entered again or Lost. Never answered: they go once each number is dealt with. */
+  function restoreItems(): ReviewItem[] {
+    return again.open().map((g) => ({
+      key: `restore:${g.type}`,
+      sentence: g.sentence,
+      actions: [],
+      numbers: g.numbers.map((n): ReviewNumber => {
+        const base = { type: n.type, number: n.number, printed: n.printed };
+        const enter = (label: string, draftId: string | null, lost: boolean): ReviewAction => ({ kind: 'enter-again', label, ...base, draftId, lost });
+        switch (n.state.kind) {
+          case 'missing':
+            return { label: n.printed, note: 'Not entered yet', actions: [enter('Enter again', null, false), { kind: 'mark-lost', label: 'Mark as lost', ...base }] };
+          case 'draft':
+            return { label: n.printed, note: 'Draft started', actions: [enter('Finish', n.state.draftId, false)] };
+          case 'entered':
+            return { label: n.printed, note: 'Entered again', actions: [{ kind: 'open', label: 'Open', sub: { screen: 'document', id: n.state.documentId } }] };
+          case 'lost':
+            return { label: n.printed, note: `Lost: ${n.state.reason}`, actions: [enter('Enter again', null, true)] };
+        }
+      }),
+    }));
+  }
 
   const periodAt = (date: PlainDate): Period => periodContaining(date, periodSetting(db, date));
 
@@ -421,7 +459,10 @@ export function review(db: Db, clock: () => number) {
     sweep(): ReviewCard | null {
       const ended = endedPeriods();
       const last = ended.at(-1);
-      if (!last) return null;
+      const restore = restoreItems().length;
+      const onlyRestore = (): ReviewCard | null =>
+        restore === 0 ? null : { title: `Numbers issued after your last Backup: ${plural(restore)}`, periodName: '', count: restore };
+      if (!last) return onlyRestore();
       const items = findItems(last);
       finishIfDone(last, items);
       const now = today();
@@ -436,17 +477,25 @@ export function review(db: Db, clock: () => number) {
           });
         } else if (r.finishedOn) syncAdjustments(p);
       }
-      if (row(last).finishedOn || items.length === 0) return null;
+      if (row(last).finishedOn || items.length === 0) return onlyRestore();
       const name = periodName(last);
-      return { title: `Your ${name} review is ready: ${plural(items.length)}`, periodName: name, count: items.length };
+      const count = restore + items.length;
+      return { title: `Your ${name} review is ready: ${plural(count)}`, periodName: name, count };
     },
 
     /** The Review of the latest period that has ended, with what is left to answer; null before the first ends. */
     current(): OpenReview | null {
       const p = latest();
-      if (!p) return null;
-      return { ...p, name: periodName(p), items: findItems(p), finishedOn: row(p).finishedOn };
+      const restore = restoreItems();
+      if (!p) {
+        if (restore.length === 0) return null;
+        return { ...periodAt(today()), name: '', items: restore, finishedOn: null };
+      }
+      return { ...p, name: periodName(p), items: [...restore, ...findItems(p)], finishedOn: row(p).finishedOn };
     },
+
+    /** Numbers marked Lost after a Restore; each can be undone to enter it again. */
+    lost: () => again.lost(),
 
     /** When the first Review will be ready: the day after the first period ends. */
     firstReady(): PlainDate | null {

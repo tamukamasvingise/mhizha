@@ -31,7 +31,8 @@ import { cancellationOf, writtenOff, type Cancelled } from '../corrections/recor
 import { appliedTo } from './allocations';
 import { applyCredit, appliesCredit, creditFrom, creditHeld } from './credit';
 import { appliedFrom, depositHeld, moveDepositToCredit } from './deposits';
-import { issueReceipt, listed, receiptCounter } from './receipts';
+import { issueReceipt, listed, receiptCounter, type Reentry } from './receipts';
+import { reentryProblems } from '../reentry/records';
 import { refunds, type RefundInput } from './refunds';
 
 export { appliedTo } from './allocations';
@@ -99,6 +100,8 @@ export type PaymentInput = {
    * the User has confirmed it. The parts and this make the amount.
    */
   toCredit?: Cents;
+  /** Entered again after a Restore: one Receipt, under the number it was first issued, on that day. */
+  reentry?: Reentry;
 };
 
 export type Method = { code: PaymentMethod; name: string; hidden: boolean; needsDescription: boolean };
@@ -135,6 +138,8 @@ export type Receipt = {
   pdfFileId: string | null;
   /** A Cancelled Receipt: for a money Receipt, its Payment is Cancelled with it. */
   cancelled: Cancelled | null;
+  /** Entered again after a Restore: the day it was. */
+  reenteredOn: string | null;
 };
 
 const isDeposit = (part: PaymentPart): part is { quotationId: string; amount: Cents } => 'quotationId' in part;
@@ -270,7 +275,7 @@ export function payments(db: Db, clock: () => number) {
 
   /** The Payments a save makes: one, or one per part; Credit kept goes with the last. */
   function groups(input: PaymentInput): { parts: readonly PaymentPart[]; credit: Cents }[] {
-    const all = input.separate && input.parts.length > 1 ? input.parts.map((part) => [part]) : [input.parts];
+    const all = input.separate && input.parts.length > 1 && !input.reentry ? input.parts.map((part) => [part]) : [input.parts];
     return all.map((parts, i) => ({ parts, credit: i === all.length - 1 ? (input.toCredit ?? 0) : 0 }));
   }
 
@@ -346,6 +351,14 @@ export function payments(db: Db, clock: () => number) {
             ? `The amounts on the Invoices and Credit add up to ${formatUsd(spread + toCredit)}, more than the ${formatUsd(input.amount)} received.`
             : `The amounts on the Invoices add up to ${formatUsd(spread)}, more than the ${formatUsd(input.amount)} received.`;
     }
+    if (input.reentry) {
+      const { number, issueDate } = input.reentry;
+      Object.assign(problems, reentryProblems(db, 'REC', number, issueDate));
+      if (!problems.number && !problems.issueDate && !problems.dateReceived && input.dateReceived > issueDate) {
+        const printed = formatNumber(receiptCounter(db).prefix, number);
+        problems.dateReceived = `The money was received after ${printed} was issued, ${shortDate(issueDate)}. Pick that day or an earlier one.`;
+      }
+    }
     if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
     return { problems, warnings };
   }
@@ -373,6 +386,7 @@ export function payments(db: Db, clock: () => number) {
       jobTitles: [...owing.map((o) => o.invoice.jobTitle), ...deposits.map((x) => x.due.jobTitle)],
       amount,
       at,
+      ...(input.reentry ? { reentry: input.reentry } : {}),
     }).id;
 
     // Money received before an Invoice's date is held for the Customer as
@@ -543,6 +557,7 @@ export function payments(db: Db, clock: () => number) {
     check(input: PaymentInput): { problems: Record<string, string>; warnings: string[]; receipts: string[] } {
       const { problems, warnings } = problemsOf(input);
       const c = receiptCounter(db);
+      if (input.reentry) return { problems, warnings, receipts: [formatNumber(c.prefix, input.reentry.number)] };
       return { problems, warnings, receipts: groups(input).map((_, i) => formatNumber(c.prefix, c.next + i)) };
     },
 
@@ -590,6 +605,7 @@ export function payments(db: Db, clock: () => number) {
         frozen,
         pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
         cancelled: cancellationOf(db, id),
+        reenteredOn: r.reentry_number == null ? null : todayAt(Date.parse(String(r.issued_at))),
       };
     },
 
@@ -611,6 +627,7 @@ export function payments(db: Db, clock: () => number) {
         lines: x.lines,
         applied: x.kind === 'money' ? null : { title: appliedTitle(x), notice: appliedNotice(x) },
         ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
+        ...(x.reenteredOn ? { reentered: x.reenteredOn } : {}),
       };
     },
 
