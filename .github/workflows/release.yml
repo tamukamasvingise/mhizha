@@ -1,0 +1,130 @@
+# A `v*` tag on main makes a draft GitHub release with the signed mhizha.apk
+# and its checksum (spec sections 2 and 14, ticket 23). docs/releasing.md has
+# the owner's steps.
+#
+# 1. check: the tag is on main, matches package.json, has notes in
+#    src/release/changes.ts and its saved sample database.
+# 2. ci: the whole of ci.yml on the tag's commit: every-push tests, the .test
+#    APK and both emulator runs.
+# 3. release: only after 1 and 2 pass, in the `release` environment, which
+#    waits for the owner's approval and alone holds the release key:
+#      MHIZHA_RELEASE_KEYSTORE_BASE64   the release keystore, base64-encoded
+#      MHIZHA_RELEASE_KEYSTORE_PASSWORD its store password
+#      MHIZHA_RELEASE_KEY_ALIAS         the key alias inside it
+#      MHIZHA_RELEASE_KEY_PASSWORD      the key password (defaults to the store password)
+#    Optional repo variable MHIZHA_RELEASE_CERT_SHA256: the release
+#    certificate's SHA-256; a release signed by any other key fails.
+#
+# The version code is this workflow's run number, so it rises with every
+# release. Never rename this file: the run number would start again at 1.
+# The draft is published by the owner once the release checklist in its notes
+# is ticked on the phone; pages.yml then moves the site to it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_SCRIPT: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: The tag is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main. Only a v* tag on main makes a release."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches package.json
+        id: version
+        run: echo "version=$($NODE_SCRIPT scripts/release.mjs version "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
+      - name: What changed has notes for this version
+        run: $NODE_SCRIPT scripts/release.mjs notes "${{ steps.version.outputs.version }}" "$(printf '0%.0s' $(seq 64))" > /dev/null
+      - name: The sample database for this version is saved
+        run: pnpm vitest run src/release/samples.test.ts
+        env:
+          MHIZHA_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  release:
+    needs: [check, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: echo "OUT=$RUNNER_TEMP/release" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: pnpm
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - run: pnpm install --frozen-lockfile
+      - name: Build the release APK (arm64-v8a and armeabi-v7a)
+        run: bash scripts/ci/build-apk.sh "$OUT"
+        env:
+          CI: '1'
+          MHIZHA_RELEASE: '1'
+          MHIZHA_BUILD: ${{ github.run_number }}
+          MHIZHA_ABIS: arm64-v8a,armeabi-v7a
+      - name: Sign it with the release key
+        run: bash scripts/ci/sign-apk.sh "$OUT/unsigned.apk" "$OUT/mhizha.apk"
+        env:
+          MHIZHA_KEY: release
+          MHIZHA_RELEASE_KEYSTORE_BASE64: ${{ secrets.MHIZHA_RELEASE_KEYSTORE_BASE64 }}
+          MHIZHA_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.MHIZHA_RELEASE_KEYSTORE_PASSWORD }}
+          MHIZHA_RELEASE_KEY_ALIAS: ${{ secrets.MHIZHA_RELEASE_KEY_ALIAS }}
+          MHIZHA_RELEASE_KEY_PASSWORD: ${{ secrets.MHIZHA_RELEASE_KEY_PASSWORD }}
+      - name: Check the package, version, ABIs, key and version code
+        run: bash scripts/ci/check-release-apk.sh "$OUT/mhizha.apk" "$VERSION"
+        env:
+          MHIZHA_RELEASE_CERT_SHA256: ${{ vars.MHIZHA_RELEASE_CERT_SHA256 }}
+          MHIZHA_ALLOW_NEW_KEY: ${{ vars.MHIZHA_ALLOW_NEW_KEY }}
+      - name: Checksum and notes
+        run: |
+          cd "$OUT"
+          sha256sum mhizha.apk > mhizha.apk.sha256
+          cat mhizha.apk.sha256
+          $NODE_SCRIPT "$GITHUB_WORKSPACE/scripts/release.mjs" notes "$VERSION" "$(cut -d' ' -f1 mhizha.apk.sha256)" > notes.md
+      - name: Make the draft release
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$OUT/mhizha.apk" "$OUT/mhizha.apk.sha256" \
+            --draft --verify-tag --title "Mhizha $GITHUB_REF_NAME" --notes-file "$OUT/notes.md"

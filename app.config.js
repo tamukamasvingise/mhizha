@@ -2,21 +2,27 @@
 // dynamic config (spec section 2, known build facts).
 // MHIZHA_BUILD is the build number (CI passes the run number), so the version
 // code rises with every build.
+// MHIZHA_RELEASE=1 is set only by the release workflow (ticket 23): the build
+// under the permanent package, signed with the release key. Every other build
+// is a `.test` build that installs beside it.
 const build = Number(process.env.MHIZHA_BUILD || 1);
+const release = process.env.MHIZHA_RELEASE === '1';
+// One version for the app, package.json and the `v*` tag.
+const { version } = require('./package.json');
 
 module.exports = {
   expo: {
-    name: 'Mhizha test',
+    name: release ? 'Mhizha' : 'Mhizha test',
     slug: 'mhizha',
-    version: '1.0.0',
+    version,
     orientation: 'portrait',
     // Test builds answer mhizha-test://self-test/... links from the emulator job.
-    scheme: 'mhizha-test',
+    scheme: release ? 'mhizha' : 'mhizha-test',
     icon: './assets/icon.png',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#F6F7F7',
     android: {
-      package: 'io.github.tamukamasvingise.mhizha.test',
+      package: release ? 'io.github.tamukamasvingise.mhizha' : 'io.github.tamukamasvingise.mhizha.test',
       versionCode: build,
       allowBackup: false,
       adaptiveIcon: {
@@ -36,7 +42,7 @@ module.exports = {
         'android.permission.WRITE_CONTACTS',
       ],
     },
-    extra: { build, selfTest: true },
+    extra: { build, selfTest: !release, release },
     plugins: [
       'expo-sqlite',
       'expo-contacts',
