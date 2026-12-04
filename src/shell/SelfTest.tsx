@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runDbSelfTest, type SelfTestResult } from '../db/selfTest';
-import { printHtml } from '../pdf/files';
+import { printWithRetries } from '../pdf/files';
 import { invoiceHtml } from '../pdf/invoice';
 import { pdfFacts, sampleInvoice } from '../pdf/selfTest';
 import { styles as parts } from '../ui/parts';
@@ -51,7 +51,7 @@ async function runPdfChecks(): Promise<PdfCheck[]> {
     const name = `${font}, ${n} lines`;
     try {
       const { html, pages } = invoiceHtml(sampleInvoice(n, font), { logo: null, signature: null, fonts: true });
-      const file = new File(await printHtml(html));
+      const file = new File(await printWithRetries(html));
       const bytes = await file.bytes();
       file.delete();
       let text = '';

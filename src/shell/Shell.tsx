@@ -21,6 +21,8 @@ import { SettingsPageScreen, SetupSettings } from '../setup/SettingsPages';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
 import { UpdateBanner, UpdateSettings } from '../updates/UpdateParts';
+import { shortVersion } from '../updates/site';
+import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
 import { useKeepRemindersSet } from '../reminders/screens/Reminders';
 import {
@@ -331,8 +333,20 @@ function Settings({
               <Text style={[local.itemTitle, { color: c.fg }]}>
                 Mhizha {version} (build {build})
               </Text>
-              <Text style={[parts.small, { color: c.label }]}>Test build. Light and dark follow your phone.</Text>
+              <Text style={[parts.small, { color: c.label }]}>
+                {Constants.expoConfig?.extra?.release === true ? '' : 'Test build. '}Light and dark follow your phone.
+              </Text>
             </View>
+            {changesIn(version).length > 0 && (
+              <View accessible style={[local.item, { borderTopWidth: size.hairline, borderTopColor: c.line }]}>
+                <Text style={[local.itemTitle, { color: c.fg }]}>What changed in {shortVersion(version)}</Text>
+                {changesIn(version).map((note) => (
+                  <Text key={note} style={[parts.small, { color: c.label }]}>
+                    {note}
+                  </Text>
+                ))}
+              </View>
+            )}
           </View>
         </View>
         <UpdateSettings />

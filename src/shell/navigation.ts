@@ -65,16 +65,16 @@ export type Sub =
   | { screen: 'site-form'; customerId: string; id?: string }
   | { screen: 'job-form'; customerId: string; id?: string }
   | { screen: 'job'; id: string }
-  /** One step of making an Invoice, or a Quotation (`type: 'QUO'`). `id` is the Draft, once there is one; its own type then wins. */
-  | { screen: 'invoice-step'; step: InvoiceStep; id?: string; type?: 'QUO' | 'INV' }
+  /** One step of making an Invoice, or a Quotation (`type: 'QUO'`). `id` is the Draft, once there is one; its own type then wins. `reentry`: entering again that number after a Restore. */
+  | { screen: 'invoice-step'; step: InvoiceStep; id?: string; type?: 'QUO' | 'INV'; reentry?: number }
   /** An Issued Document, or a Draft opened from a list. */
   | { screen: 'document'; id: string }
   /** A Draft's pages as they would print, marked DRAFT. */
   | { screen: 'preview'; id: string }
-  /** Recording a Payment; it asks who paid when `customerId` is not given. */
-  | { screen: 'payment'; customerId?: string; quotationId?: string }
-  /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. */
-  | { screen: 'refund'; customerId: string; quotationId?: string }
+  /** Recording a Payment; it asks who paid when `customerId` is not given. `reentry`: entering again that Receipt number after a Restore. */
+  | { screen: 'payment'; customerId?: string; quotationId?: string; reentry?: number }
+  /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. `reentry`: entering again that Refund number after a Restore, asking who first when `customerId` is not given. */
+  | { screen: 'refund'; customerId?: string; quotationId?: string; reentry?: number }
   /** The Review of the latest Accounting period that has ended. */
   | { screen: 'review' };
 

@@ -1,0 +1,80 @@
+# The GitHub Pages site (ticket 23): install guide, Download Mhizha button with
+# the checksum, tutorials, the version file the app's update check reads, and
+# what to do if the key ever changes. Built by scripts/site.mjs from the app's
+# own Help text and tokens.
+#
+# Runs when the owner publishes a release, when the site's sources change on
+# main, and by hand. It moves the site and version.json to the latest
+# published release only once every box of its release checklist is ticked.
+# Needs Settings > Pages > Source set to "GitHub Actions".
+name: Site
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - src/help/help.ts
+      - src/release/**
+      - src/ui/tokens.ts
+      - scripts/site.mjs
+      - scripts/release.mjs
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  NODE_SCRIPT: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The site's text comes from main, whatever started the run.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      # The scripts load only plain TypeScript files with no imports: no install needed.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - name: The latest published release, with its checklist ticked
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! tag=$(gh release view --json tagName --jq .tagName 2>/dev/null); then
+            echo "No published release yet: the site says so and has no version file."
+            exit 0
+          fi
+          gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          $NODE_SCRIPT scripts/release.mjs check "$RUNNER_TEMP/notes.md"
+          gh release download "$tag" --pattern mhizha.apk.sha256 --dir "$RUNNER_TEMP/latest"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "checksum=$(cut -d' ' -f1 "$RUNNER_TEMP/latest/mhizha.apk.sha256")" >> "$GITHUB_OUTPUT"
+      - name: Build the site
+        run: $NODE_SCRIPT scripts/site.mjs _site ${{ steps.latest.outputs.version }} ${{ steps.latest.outputs.checksum }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

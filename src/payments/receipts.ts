@@ -33,7 +33,10 @@ export function counterOf(db: Db, type: MoneyType) {
 /** The REC sequence, and the number the next Receipt gets. */
 export const receiptCounter = (db: Db) => counterOf(db, 'REC');
 
-type Issue = { customerId: string; jobIds: readonly string[]; jobTitles: readonly string[]; amount: Cents; at: number };
+/** Entered again after a Restore: the number it was first issued under, and the day. */
+export type Reentry = { number: number; issueDate: string };
+
+type Issue = { customerId: string; jobIds: readonly string[]; jobTitles: readonly string[]; amount: Cents; at: number; reentry?: Reentry };
 
 /** Issues a Receipt Document of `amount` for the Customer, at `at`. Returns its id and number. */
 export const issueReceipt = (db: Db, r: Issue) => issueMoneyDocument(db, 'REC', r);
@@ -41,10 +44,12 @@ export const issueReceipt = (db: Db, r: Issue) => issueMoneyDocument(db, 'REC', 
 /** Issues a Receipt or a Refund Document of `amount` for the Customer, at `at`. Returns its id and number. */
 export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: string; number: string } {
   const issuedAt = new Date(r.at).toISOString();
-  const issueDate = todayAt(r.at);
+  const issueDate = r.reentry?.issueDate ?? todayAt(r.at);
   const c = counterOf(db, type);
-  const number = formatNumber(c.prefix, c.next);
-  db.update('document_counter', String(db.get('SELECT id FROM document_counter WHERE type = ?', [type])!.id), { last_number: c.next });
+  // Entered again: its own number; the Restore already moved the counter past it.
+  const n = r.reentry?.number ?? c.next;
+  const number = formatNumber(c.prefix, n);
+  if (!r.reentry) db.update('document_counter', String(db.get('SELECT id FROM document_counter WHERE type = ?', [type])!.id), { last_number: c.next });
   const cust = people(db, () => issueDate).customer(r.customerId);
   const jobs = [...new Set(r.jobIds)];
   const frozen: FrozenCopy = {
@@ -59,8 +64,9 @@ export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: str
     type,
     customer_id: r.customerId,
     job_id: jobs.length === 1 ? jobs[0]! : null,
-    number: c.next,
+    number: n,
     printed_number: number,
+    reentry_number: r.reentry?.number ?? null,
     issued_at: issuedAt,
     time_zone: TIME_ZONE,
     issue_date: issueDate,

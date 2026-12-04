@@ -10,7 +10,7 @@ import { PAYMENT_METHOD_NAMES, PAYMENT_METHODS, type Cents, type PaymentMethod }
 import { shortDate } from '../dates';
 import type { RefundPrint } from '../payments/refunds';
 import type { BusinessDetails } from '../setup/store';
-import { cancelledStamp, css, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
+import { cancelledStamp, css, reenteredLine, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
 import { lineCount } from './measure';
 
 /** What a Receipt prints, from its frozen copy. */
@@ -35,6 +35,8 @@ export type ReceiptPrint = {
   refund?: { refundOf: string; reason: string } | null;
   /** On the CANCELLED copy of a Cancelled one. */
   cancelled?: CancelledMark | null;
+  /** Entered again after a Restore: the day it was, for one small line under the title. */
+  reentered?: string | null;
 };
 
 const { W, H, SLACK, ROW_LH, ROW_PAD, RULE, CELL_X, TABLE_HEAD, CONTINUED, SHORT_HEAD } = LAYOUT;
@@ -62,10 +64,10 @@ function titleBlock(p: ReceiptPrint): Block {
     ['Date', shortDate(p.issueDate)],
   ];
   if (p.dateReceived !== p.issueDate) meta.push([p.refund ? 'Date paid' : 'Date received', shortDate(p.dateReceived)]);
-  const sub = p.applied?.title ?? '';
-  const inner = Math.max(34 + (sub ? SUB_H : 0), meta.length * 17);
+  const subs = [p.applied?.title ?? '', p.reentered ? reenteredLine(p.reentered) : ''].filter(Boolean);
+  const inner = Math.max(34 + subs.length * SUB_H, meta.length * 17);
   const html =
-    `<div class="title" data-h="${inner}"><h1>${word(p)}${sub ? `<small>${esc(sub)}</small>` : ''}</h1>` +
+    `<div class="title" data-h="${inner}"><h1>${word(p)}${subs.length ? `<small>${subs.map(esc).join('<br>')}</small>` : ''}</h1>` +
     `<table class="meta">${meta.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
   return { html, height: 16 + inner + 14 };
 }
@@ -236,6 +238,7 @@ export function refundHtml(p: RefundPrint, a: PrintAssets): { html: string; page
       applied: null,
       refund: { refundOf: p.refundOf, reason: p.reason },
       cancelled: p.cancelled ?? null,
+      reentered: p.reentered ?? null,
     },
     a,
   );

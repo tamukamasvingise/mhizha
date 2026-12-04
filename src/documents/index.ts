@@ -36,6 +36,7 @@ import { shortDate } from '../dates';
 import type { PriceItem } from '../prices/priceList';
 import { addDays, daysBetween, longDate, longDateTime, TIME_ZONE, todayAt } from '../setup/dates';
 import { businessDetails, documentCounters, emptyBusiness, formatNumber, type BusinessDetails, type DocumentType } from '../setup/store';
+import { DETAILS_LOST, missingNumber, reentryProblems } from '../reentry/records';
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -71,6 +72,8 @@ export type Draft = {
   quotationId: string | null;
   /** For a replacement made by Cancel and replace: the Cancelled Invoice. */
   replacesId: string | null;
+  /** For a Document entered again after a Restore: its number, the day it was first issued (once entered), and the days it can be. */
+  reentry: { number: number; printed: string; issueDate: string | null; from: string; to: string } | null;
   /** Worked out from the lines; `error` says why the Discount does not fit. */
   totals: Totals & { error?: string };
 };
@@ -117,6 +120,8 @@ export type Issued = {
   cancelled: Cancelled | null;
   /** For a replacement made by Cancel and replace: the Cancelled Invoice. */
   replacesId: string | null;
+  /** For a Document entered again after a Restore: the day it was entered again (its issue date is when it was first issued). */
+  reenteredOn: string | null;
 };
 
 export type QuotationAnswer = { kind: 'accepted' | 'declined'; date: string };
@@ -412,7 +417,56 @@ export function documents(db: Db, clock: () => number) {
     return { customer: { kind: c.kind, name: c.name, phones: c.phones, whatsapp: c.whatsapp, email: c.email, address: c.address, taxNumber: c.taxNumber } };
   }
 
+  function reentryOf(r: Row): Draft['reentry'] {
+    if (r.reentry_number == null) return null;
+    const m = missingNumber(db, r.type as DocumentType, Number(r.reentry_number));
+    const printed = m?.printed ?? formatNumber(counter(r.type as DocumentType).prefix, Number(r.reentry_number));
+    return {
+      number: Number(r.reentry_number),
+      printed,
+      issueDate: r.reentry_date == null ? null : String(r.reentry_date),
+      from: m?.from ?? '',
+      to: m?.to ?? '',
+    };
+  }
+
   return {
+    /**
+     * Enter again after a Restore: a new Draft Quotation or Invoice for a
+     * Customer, set to a number issued after the Backup. It issues under that
+     * number on the day it was first issued (setReentryDate).
+     */
+    newReentry(type: 'INV' | 'QUO', number: number, customerId: string): string {
+      return db.transaction(() => {
+        const problems = reentryProblems(db, type, number, null);
+        if (problems.number) throw new InputError({ number: problems.number });
+        if (db.get('SELECT 1 AS x FROM document WHERE type = ? AND reentry_number = ? AND number IS NULL AND deleted_at IS NULL', [type, number]))
+          throw new InputError({ number: `A Draft for ${missingNumber(db, type, number)!.printed} is started already.` });
+        p.customer(customerId);
+        return db.insert('document', { type, customer_id: customerId, reentry_number: number });
+      });
+    },
+
+    /** The day a Document entered again was first issued: between the Backup and the Restore. */
+    setReentryDate(id: string, date: string) {
+      const r = draftRow(id);
+      if (r.reentry_number == null) throw new Error('Only a Document entered again has a first issue date');
+      const problems = reentryProblems(db, r.type as DocumentType, Number(r.reentry_number), date);
+      if (problems.issueDate || problems.number) throw new InputError(problems);
+      touch(id, { reentry_date: date });
+    },
+
+    /** No copy survives: the Draft becomes one line, "Details lost after a restore", at the real total. */
+    detailsLost(id: string, total: Cents) {
+      const r = draftRow(id);
+      if (r.reentry_number == null) throw new Error('Only a Document entered again can have its details lost');
+      if (!Number.isSafeInteger(total) || total <= 0) throw new InputError({ total: 'Enter the real total, more than US$0.00.' });
+      db.transaction(() => {
+        this.setLines(id, [{ priceListItemId: null, description: DETAILS_LOST, unit: '', quantity: 1000, unitPrice: total }]);
+        touch(id, { discount_kind: null, discount_value: null });
+      });
+    },
+
     /** A new Draft Invoice for a Customer. */
     newInvoice(customerId: string): string {
       p.customer(customerId);
@@ -444,6 +498,7 @@ export function documents(db: Db, clock: () => number) {
         revisesId: r.revises_id == null ? null : String(r.revises_id),
         quotationId: r.quotation_id == null ? null : String(r.quotation_id),
         replacesId: r.replaces_id == null ? null : String(r.replaces_id),
+        reentry: reentryOf(r),
         totals: totalsOf(ls, discount),
       };
     },
@@ -563,9 +618,15 @@ export function documents(db: Db, clock: () => number) {
     /** The number this Draft gets when issued: a Revision keeps its Quotation's number with the next Rev. */
     numberFor(id: string): string {
       const r = draftRow(id);
+      if (r.reentry_number != null) return reentryOf(r)!.printed;
       if (r.revises_id == null) return this.nextNumber(r.type as DocumentType);
       const o = row(String(r.revises_id));
       return `${String(o.printed_number).replace(/ Rev \d+$/, '')} Rev ${Number(o.revision) + 1}`;
+    },
+
+    /** How a number of this type prints: "INV-0045". */
+    printedNumber(type: DocumentType, n: number): string {
+      return formatNumber(counter(type).prefix, n);
     },
 
     /** The number the next Document of this type gets. */
@@ -590,8 +651,11 @@ export function documents(db: Db, clock: () => number) {
         const name = TYPE_NAMES[draft.type];
         const at = clock();
         const issuedAt = new Date(at).toISOString();
-        const issueDate = todayAt(at);
-        const problems: Record<string, string> = {};
+        // Entered again after a Restore: dated the day it was first issued, under its own number.
+        const reentry = draft.reentry;
+        const problems: Record<string, string> = reentry ? reentryProblems(db, draft.type, reentry.number, reentry.issueDate) : {};
+        const issueDate = reentry?.issueDate ?? todayAt(at);
+        const onIssue = reentry ? `the issue date, ${shortDate(issueDate)}` : 'today';
         const last = lastRecordedAt(db);
         if (last !== null && issuedAt < last)
           problems.clock = `The phone's clock is earlier than your last record (${longDateTime(last)}). Set the phone's date and time right, then issue.`;
@@ -609,9 +673,11 @@ export function documents(db: Db, clock: () => number) {
         }
         const quotation = draft.type === 'QUO';
         const dueDate = quotation ? null : (draft.dueDate ?? issueDate);
-        if (dueDate !== null && dueDate < issueDate) problems.dueDate = 'The due date is before today. Pick today or a later day.';
+        if (dueDate !== null && dueDate < issueDate)
+          problems.dueDate = reentry ? `The due date is before ${onIssue}. Pick that day or a later one.` : 'The due date is before today. Pick today or a later day.';
         const validUntil = quotation ? (draft.validUntil ?? addDays(issueDate, VALID_DAYS)) : null;
-        if (validUntil !== null && validUntil < issueDate) problems.validUntil = 'Valid until is before today. Pick today or a later day.';
+        if (validUntil !== null && validUntil < issueDate)
+          problems.validUntil = reentry ? `Valid until is before ${onIssue}. Pick that day or a later one.` : 'Valid until is before today. Pick today or a later day.';
         if (quotation && totals && draft.depositAsked !== null && draft.depositAsked > totals.total)
           problems.depositAsked = `The Deposit asked can't be more than the Total, ${formatUsd(totals.total)}.`;
 
@@ -657,6 +723,10 @@ export function documents(db: Db, clock: () => number) {
           number = Number(revisionOf.number);
           revision = Number(revisionOf.revision) + 1;
           printed = `${String(revisionOf.printed_number).replace(/ Rev \d+$/, '')} Rev ${revision}`;
+        } else if (reentry) {
+          // The counter already stands past it: the Restore moved it.
+          number = reentry.number;
+          printed = reentry.printed;
         } else {
           const c = counter(draft.type);
           number = c.next;
@@ -731,6 +801,7 @@ export function documents(db: Db, clock: () => number) {
         writtenOff: off,
         cancelled,
         replacesId: r.replaces_id == null ? null : String(r.replaces_id),
+        reenteredOn: r.reentry_number == null ? null : todayAt(Date.parse(String(r.issued_at))),
       };
     },
 
@@ -936,7 +1007,8 @@ export function documents(db: Db, clock: () => number) {
               ? depositsAppliedTo(db, id, releasedSince).map((x) => ({ label: x.label, amount: x.amount }))
               : [],
         });
-        return mark ? { ...printed, cancelled: mark } : printed;
+        const withReentry = inv.reenteredOn ? { ...printed, reentered: inv.reenteredOn } : printed;
+        return mark ? { ...withReentry, cancelled: mark } : withReentry;
       }
       const draft = this.draft(id);
       const today = todayAt(clock());

@@ -10,12 +10,17 @@
 #   MHIZHA_TEST_KEY_PASSWORD      the key password (defaults to the store password)
 # Without them the run makes a throwaway key, so its APK cannot install over a
 # `.test` build from another run. The release key is never used here.
+#
+# A `v*` tag does not start this workflow on its own: release.yml calls it on
+# the tag's commit and signs a release only once every job here has passed.
 name: CI
 
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

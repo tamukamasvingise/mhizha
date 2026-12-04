@@ -12,6 +12,7 @@ import { openingBalances } from '../opening';
 import { payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew, documentCounters, nextNumber } from '../setup/store';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
+import { reentry } from '../reentry';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
 
@@ -591,6 +592,41 @@ dbChecks.push({
       const copy = platform.open(BEFORE_RESTORE);
       same(copy.get('SELECT count(*) AS n FROM customer')?.n, 2, 'the safety copy of the records replaced');
       copy.close();
+      done.db.close();
+    } finally {
+      [STAGED_DATABASE, `${STAGED_DATABASE}.before-upgrade`, BEFORE_RESTORE].forEach((n) => platform.remove(n));
+    }
+  },
+});
+
+dbChecks.push({
+  name: 'upgrade step 17: a number issued after the Backup is entered again under its own number and first date, or marked Lost, and neither can be changed',
+  run(platform) {
+    const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
+    try {
+      const { db } = open(platform, appSteps);
+      startNew(db, '2026-11-27');
+      saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+      const p = people(db, () => '2026-11-27');
+      const c = p.addCustomer({ kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
+      const job = p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id });
+      platform.remove(STAGED_DATABASE);
+      db.run('VACUUM INTO ?', [platform.pathOf(STAGED_DATABASE)]);
+      const info = { app: 'Mhizha' as const, format: 1, appVersion: '1.0.0', dbVersion: db.version, madeAt: new Date(clock()).toISOString(), installId: db.installId };
+      const io = { platform, appVersion: '1.0.0', random: countingBytes, clock };
+      const done = replaceRecords({ unpacked: { info, ...openStaged(io, info) }, lastIssued: { INV: 2 }, current: db, io });
+      if (!done.ok) throw new CheckFailed(`restore failed: ${done.message}`);
+      const d = documents(done.db, clock);
+      const id = d.newReentry('INV', 1, c);
+      d.setJob(id, job);
+      d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1000, unitPrice: 5000 }]);
+      d.setReentryDate(id, '2026-11-27');
+      same([d.issue(id), d.issued(id).issueDate, documentCounters(done.db).map(nextNumber)[1]], ['INV-0001', '2026-11-27', 'INV-0003'], 'entered again');
+      throws(() => done.db.run('UPDATE document SET reentry_number = NULL WHERE id = ?', [id]), 'a changed number entered again');
+      reentry(done.db, clock).markLost('INV', 2, 'No copy survives');
+      throws(() => done.db.run("UPDATE lost_number SET reason = 'x'"), 'a changed Lost number');
+      throws(() => done.db.run('DELETE FROM lost_number'), 'a deleted Lost number');
+      same(missingNumbers(done.db).length, 1, 'the numbers issued after the Backup');
       done.db.close();
     } finally {
       [STAGED_DATABASE, `${STAGED_DATABASE}.before-upgrade`, BEFORE_RESTORE].forEach((n) => platform.remove(n));

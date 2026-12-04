@@ -45,7 +45,7 @@ export async function printHtml(html: string): Promise<string> {
  * Prints, trying again twice: the phone's WebView now and then fails a print
  * (Android 10's WebView mishandles the file it writes to), and the next try works.
  */
-async function printWithRetries(html: string): Promise<string> {
+export async function printWithRetries(html: string): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
       const uri = await withTimeout(printHtml(html), PRINT_TIMEOUT_MS);

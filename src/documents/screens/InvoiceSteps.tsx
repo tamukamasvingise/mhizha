@@ -42,10 +42,12 @@ const QUESTIONS: Record<'QUO' | 'INV', Record<InvoiceStep, string>> = {
 type Kind = 'QUO' | 'INV';
 const NAME: Record<Kind, string> = { QUO: 'Quotation', INV: 'Invoice' };
 
-type Props = { step: InvoiceStep; id?: string; type?: Kind; nav: Nav };
+type Props = { step: InvoiceStep; id?: string; type?: Kind; reentry?: number; nav: Nav };
 
-/** "Draft Quotation", "Revision 2 of QUO-0012", "New Invoice". */
-function titleFor(d: Documents, draft: Draft | null, kind: Kind): string {
+/** "Draft Quotation", "Revision 2 of QUO-0012", "New Invoice", "Enter again INV-0045". */
+function titleFor(d: Documents, draft: Draft | null, kind: Kind, reentry?: number): string {
+  if (draft?.reentry) return `Enter again ${draft.reentry.printed}`;
+  if (!draft && reentry !== undefined) return `Enter again ${d.printedNumber(kind, reentry)}`;
   if (!draft) return `New ${NAME[kind]}`;
   if (draft.revisesId) {
     const [base, rev] = d.numberFor(draft.id).split(' Rev ');
@@ -54,7 +56,7 @@ function titleFor(d: Documents, draft: Draft | null, kind: Kind): string {
   return `Draft ${NAME[kind]}`;
 }
 
-export function InvoiceStepScreen({ step, id, type, nav }: Props) {
+export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const d = useDocuments();
   const p = usePeople();
@@ -70,8 +72,12 @@ export function InvoiceStepScreen({ step, id, type, nav }: Props) {
   let lead: string | undefined;
   switch (step) {
     case 'who':
-      lead = fixed ? `It is for the Customer of its Quotation.` : `Pick the Customer. The ${name} is saved as a Draft as you go.`;
-      body = fixed ? <FixedChoice title={p.customer(draft!.customerId).name} /> : <WhoStep draft={draft} kind={kind} nav={nav} />;
+      lead = fixed
+        ? `It is for the Customer of its Quotation.`
+        : draft?.reentry || reentry !== undefined
+          ? `Pick the Customer named on their copy of ${draft?.reentry?.printed ?? d.printedNumber(kind, reentry!)}. It is saved as a Draft as you go.`
+          : `Pick the Customer. The ${name} is saved as a Draft as you go.`;
+      body = fixed ? <FixedChoice title={p.customer(draft!.customerId).name} /> : <WhoStep draft={draft} kind={kind} reentry={reentry} nav={nav} />;
       if (draft) next = { label: 'Next', onPress: () => goTo('job', draft.id) };
       break;
     case 'job':
@@ -82,7 +88,9 @@ export function InvoiceStepScreen({ step, id, type, nav }: Props) {
     case 'lines':
       lead = draft!.quotationId
         ? 'Copied from the Quotation. Change the lines if the work changed, or keep only the part you are invoicing now.'
-        : `Add lines from your Price list or type them. Prices can be changed for this ${name} only.`;
+        : draft!.reentry
+          ? `Type the lines as they are on the Customer's copy. If no copy survives, tap Details lost and enter the real total.`
+          : `Add lines from your Price list or type them. Prices can be changed for this ${name} only.`;
       body = <LinesStep draft={draft!} onChange={refresh} />;
       next = { label: 'Next', onPress: () => goTo('check', draft!.id) };
       break;
@@ -97,7 +105,7 @@ export function InvoiceStepScreen({ step, id, type, nav }: Props) {
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title={titleFor(d, draft, kind)} onBack={nav.back} />
+      <SubTopBar title={titleFor(d, draft, kind, reentry)} onBack={nav.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <StepHead n={n} of={invoiceSteps.length} question={QUESTIONS[kind][step]} lead={lead} />
@@ -123,14 +131,26 @@ function FixedJob({ jobId }: { jobId: string }) {
   return <FixedChoice title={j.title} subtitle={`${j.siteName} · ${jobStatusWord(j)}`} />;
 }
 
-function WhoStep({ draft, kind, nav }: { draft: Draft | null; kind: Kind; nav: Nav }) {
+function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kind; reentry?: number; nav: Nav }) {
   const c = useColours();
   const p = usePeople();
   const d = useDocuments();
   const [search, setSearch] = useState('');
   const all = p.customers();
   const shown = p.customers({ search });
+  const [problem, setProblem] = useState<string | null>(null);
   const choose = (customerId: string) => {
+    if (!draft && reentry !== undefined) {
+      try {
+        const id = d.newReentry(kind, reentry, customerId);
+        nav.replace({ screen: 'invoice-step', step: 'who', id });
+        nav.open({ screen: 'invoice-step', step: 'job', id });
+      } catch (e) {
+        if (!(e instanceof InputError)) throw e;
+        setProblem(e.message);
+      }
+      return;
+    }
     if (draft) {
       d.setCustomer(draft.id, customerId);
       nav.open({ screen: 'invoice-step', step: 'job', id: draft.id });
@@ -149,6 +169,7 @@ function WhoStep({ draft, kind, nav }: { draft: Draft | null; kind: Kind; nav: N
     );
   return (
     <View style={styles.group}>
+      {problem ? <ProblemText text={problem} /> : null}
       {all.length > 5 ? <TextField label="Find a Customer" hint="Part of a name, or a phone number" value={search} onChange={setSearch} /> : null}
       {shown.length > 0 ? (
         <List>
@@ -249,6 +270,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   const d = useDocuments();
   const [editing, setEditing] = useState<Editing>(null);
   const [picking, setPicking] = useState(false);
+  const [lostDetails, setLostDetails] = useState(false);
   const items = priceItems(db);
   const save = (lines: LineInput[]) => {
     d.setLines(draft.id, lines);
@@ -281,6 +303,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
       <View style={styles.buttons}>
         <SmallButton icon="plus" label="Add from Price list" onPress={() => setPicking(true)} />
         <SmallButton icon="plus" label="Type a line" onPress={() => setEditing({ index: null, line: blankLine })} />
+        {draft.reentry ? <SmallButton label="Details lost" onPress={() => setLostDetails(true)} /> : null}
       </View>
       {draft.quotationId ? <ShareField draft={draft} onChange={onChange} /> : <DiscountField draft={draft} onChange={onChange} />}
       <Totals draft={draft} />
@@ -308,6 +331,16 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
           </Text>
         )}
       </Sheet>
+      {lostDetails ? (
+        <DetailsLostSheet
+          onClose={() => setLostDetails(false)}
+          onSave={(cents) => {
+            d.detailsLost(draft.id, cents);
+            setLostDetails(false);
+            onChange();
+          }}
+        />
+      ) : null}
       <LineSheet
         editing={editing}
         onClose={() => setEditing(null)}
@@ -324,6 +357,37 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
         }}
       />
     </View>
+  );
+}
+
+/** No copy survives: the Document becomes one line, "Details lost after a restore", at the real total. */
+function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (cents: number) => void }) {
+  const c = useColours();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const save = () => {
+    const parsed = parseUsd(text);
+    if (!parsed.ok) return setError(parsed.message);
+    if (parsed.cents <= 0) return setError('Enter the real total, more than US$0.00.');
+    onSave(parsed.cents);
+  };
+  return (
+    <Sheet visible title="Details lost" onClose={onClose}>
+      <Text style={[parts.body, { color: c.fg }]}>
+        No copy survives, but you know the Customer and the total. The lines become one line, "Details lost after a restore", at that total, so balances stay right.
+      </Text>
+      <TextField
+        label="Real total (US$)"
+        value={text}
+        onChange={(t) => {
+          setText(t);
+          setError(undefined);
+        }}
+        error={error}
+        keyboardType="decimal-pad"
+      />
+      <Button primary label="Use one line" onPress={save} />
+    </Sheet>
   );
 }
 
@@ -564,13 +628,16 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [deposit, setDeposit] = useState(draft.depositAsked ? (draft.depositAsked / 100).toFixed(2) : '');
   const [leadTime, setLeadTime] = useState(draft.leadTime);
   const today = todayAt(Date.now());
+  const re = draft.reentry;
+  // Entered again: everything is dated from the day it was first issued.
+  const issueDay = re?.issueDate ?? today;
   const customer = p.customer(draft.customerId);
   const job = draft.jobId ? p.job(draft.jobId) : null;
   const quotation = draft.type === 'QUO';
   const name = NAME[draft.type as Kind];
   const number = d.numberFor(draft.id);
   const fixed = draft.revisesId !== null || draft.quotationId !== null;
-  const validUntil = draft.validUntil ?? addDays(today, VALID_DAYS);
+  const validUntil = draft.validUntil ?? addDays(issueDay, VALID_DAYS);
   // An Invoice from a Quotation applies the Deposit held on it, up to its Total; the User may apply less.
   const from = d.fromQuotation(draft.id);
   const depositMost = from ? Math.min(from.depositHeld, Math.max(0, draft.totals.total)) : 0;
@@ -633,8 +700,41 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
     }
   };
 
+  const setFirstDay = (date: string) => {
+    try {
+      d.setReentryDate(draft.id, date);
+      const { issueDate: _i, ...rest } = problems;
+      setProblems(rest);
+      onChange();
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+      setProblems({ ...problems, ...e.problems });
+    }
+  };
+  const dated = re ? `dated ${longDate(issueDay)}, the day it was first issued` : `dated today, ${longDate(today)}`;
+
   return (
     <View style={styles.group}>
+      {re ? (
+        <View style={styles.group}>
+          <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
+            <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Entered again as ${re.printed}`}</Text>
+            <Text style={[parts.small, { color: c.label }]}>
+              {`It keeps the number it was first issued under, and its PDF says it was re-entered after a restore.`}
+            </Text>
+          </View>
+          <DateField
+            label="Date first issued"
+            hint={re.from ? `The date on the Customer's copy, from ${longDate(re.from)} to ${longDate(re.to)}` : "The date on the Customer's copy"}
+            value={re.issueDate ?? ''}
+            empty="Pick the date"
+            min={re.from || undefined}
+            max={re.to || undefined}
+            onChange={setFirstDay}
+            error={problems.issueDate ?? problems.number}
+          />
+        </View>
+      ) : null}
       {replacing ? (
         <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
           <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Replaces ${replacing.replaces}, which is Cancelled`}</Text>
@@ -696,7 +796,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             hint="The last day the prices hold"
             value={draft.validUntil ?? ''}
             empty={`30 days after issue, ${longDate(validUntil)}`}
-            min={today}
+            min={issueDay}
             onChange={(v) => terms({ validUntil: v })}
             error={problems.validUntil}
           />
@@ -733,7 +833,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             hint="The day the Customer should pay by"
             value={draft.dueDate ?? ''}
             empty="The issue date"
-            min={today}
+            min={issueDay}
             onChange={(dueDate) => details({ dueDate })}
             error={problems.dueDate}
           />
@@ -805,8 +905,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       <Sheet visible={sheet === 'issue'} title={`Issue ${number}?`} onClose={() => setSheet(null)}>
         <Text style={[parts.body, { color: c.fg }]}>
           {quotation
-            ? `${formatUsd(draft.totals.total)} for ${customer.name}, dated today, ${longDate(today)}, valid until ${longDate(validUntil)}. Nobody owes anything until you invoice it. It can no longer be changed or deleted; its PDF is made once, ready to share.`
-            : `${customer.name} will owe you ${formatUsd(draft.totals.total)}. The Invoice is dated today, ${longDate(today)}, and can no longer be changed or deleted. Its PDF is made once, ready to share.`}
+            ? `${formatUsd(draft.totals.total)} for ${customer.name}, ${dated}, valid until ${longDate(validUntil)}. Nobody owes anything until you invoice it. It can no longer be changed or deleted; its PDF is made once, ready to share.`
+            : `${customer.name} will owe you ${formatUsd(draft.totals.total)}. The Invoice is ${dated}, and can no longer be changed or deleted. Its PDF is made once, ready to share.`}
         </Text>
         {!quotation && toApply ? (
           <Text style={[parts.body, { color: c.fg }]}>
@@ -827,7 +927,11 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       </Sheet>
       <Sheet visible={sheet === 'delete'} title="Delete this Draft?" onClose={() => setSheet(null)}>
         <Text style={[parts.body, { color: c.fg }]}>
-          {draft.revisesId ? 'The Quotation stays as it is.' : 'It has no number yet, so nothing else changes.'}
+          {draft.revisesId
+            ? 'The Quotation stays as it is.'
+            : re
+              ? `${re.printed} stays in the Review, to enter again or mark as lost.`
+              : 'It has no number yet, so nothing else changes.'}
         </Text>
         <Button
           primary
