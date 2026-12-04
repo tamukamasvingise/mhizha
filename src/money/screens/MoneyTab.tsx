@@ -133,11 +133,12 @@ function ReviewLink({ onOpen }: { onOpen: () => void }) {
   const r = useReview();
   const open = r.current();
   const first = open ? null : r.firstReady();
-  const title = open ? `${open.name} review` : 'Review';
+  // The row never repeats the section's "Review" heading on its own.
+  const title = open ? `${open.name} review` : 'Your first review';
   const subtitle = !open
     ? first
-      ? `Your first review is ready on ${longDate(first)}`
-      : 'Ready when your first Accounting period ends'
+      ? `Ready on ${longDate(first)}`
+      : 'Ready when the first Accounting period ends'
     : open.items.length > 0
       ? `${open.items.length === 1 ? '1 item' : `${open.items.length} items`} to answer`
       : open.finishedOn

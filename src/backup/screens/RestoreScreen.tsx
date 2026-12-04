@@ -174,7 +174,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
               />
               <Button
                 primary
-                label="Go on"
+                label="Confirm RESTORE"
                 onPress={() => {
                   if (confirm.trim() !== CONFIRM_WORD) {
                     const m = `Type ${CONFIRM_WORD} in capital letters to go on.`;

@@ -336,7 +336,6 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
         <SmallButton icon="plus" label="Type a line" onPress={() => setEditing({ index: null, line: blankLine })} />
         {draft.reentry ? <SmallButton label="Details lost" onPress={() => setLostDetails(true)} /> : null}
       </View>
-      {draft.quotationId ? <ShareField draft={draft} onChange={onChange} /> : <DiscountField draft={draft} onChange={onChange} />}
       <Totals draft={draft} />
       <OverNotice draft={draft} />
 
@@ -479,13 +478,14 @@ function LineSheet({
   );
 }
 
-type DiscountKind = 'none' | 'amount' | 'percent';
+type DiscountKind = Discount['kind'];
 
+/** The Discount, on Check and issue: an amount or a percentage, chosen with a US$ | % switch; empty is none. */
 function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void }) {
   const c = useColours();
   const d = useDocuments();
   const saved = draft.discount;
-  const [kind, setKind] = useState<DiscountKind>(saved?.kind ?? 'none');
+  const [kind, setKind] = useState<DiscountKind>(saved?.kind ?? 'amount');
   const [text, setText] = useState(
     saved === null ? '' : saved.kind === 'amount' ? (saved.cents / 100).toFixed(2) : String(saved.tenths / 10),
   );
@@ -493,7 +493,7 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
 
   const apply = (k: DiscountKind, t: string) => {
     let discount: Discount | null = null;
-    if (k !== 'none' && t.trim() !== '') {
+    if (t.trim() !== '') {
       if (k === 'percent') {
         const pc = parsePercent(t);
         if (!pc.ok) return setError(pc.message);
@@ -523,29 +523,26 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
       <Choice<DiscountKind>
         label="Discount"
         options={[
-          { value: 'none', label: 'None' },
           { value: 'amount', label: 'US$' },
           { value: 'percent', label: '%' },
         ]}
         value={kind}
         onChange={(k) => {
           setKind(k);
-          apply(k, k === 'none' ? '' : text);
+          apply(k, text);
         }}
       />
-      {kind !== 'none' ? (
-        <TextField
-          label={kind === 'percent' ? 'Discount in %' : 'Discount in US$'}
-          hint={kind === 'percent' ? 'From 0 to 99.9' : 'Never more than the Subtotal'}
-          value={text}
-          onChange={(t) => {
-            setText(t);
-            apply(kind, t);
-          }}
-          error={error}
-          keyboardType="decimal-pad"
-        />
-      ) : null}
+      <TextField
+        label={kind === 'percent' ? 'Discount in % (optional)' : 'Discount in US$ (optional)'}
+        hint={kind === 'percent' ? 'From 0 to 99.9' : 'Never more than the Subtotal'}
+        value={text}
+        onChange={(t) => {
+          setText(t);
+          apply(kind, t);
+        }}
+        error={error}
+        keyboardType="decimal-pad"
+      />
       {percentText ? (
         <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.fg }]}>
           {percentText}
@@ -826,6 +823,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         )}
         {problems.lines ? <ProblemText text={problems.lines} /> : null}
       </Section>
+      {draft.quotationId ? <ShareField draft={draft} onChange={onChange} /> : <DiscountField draft={draft} onChange={onChange} />}
       <Totals draft={draft} words />
       {problems.total || problems.discount ? <ProblemText text={(problems.total ?? problems.discount)!} /> : null}
       <OverNotice draft={draft} />

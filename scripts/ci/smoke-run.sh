@@ -242,7 +242,7 @@ scroll_to_tap 'Restore from a backup, [^"]*' || fail "open Restore"
 wait_for 'Type RESTORE to go on' || fail "Restore asks for RESTORE"
 tap_field 'Type RESTORE to go on' && adb shell input text 'RESTORE' || fail "type RESTORE"
 hide_keyboard
-tap 'Go on' || fail "tap Go on"
+tap 'Confirm RESTORE' || fail "tap Confirm RESTORE"
 wait_for 'Pick the backup file' && tap 'Pick the backup file' || fail "tap Pick the backup file"
 if pick_file "$PICKED"; then pass "the file picker finds the Backup in Downloads"; else fail "the file picker finds the Backup in Downloads"; fi
 capture restore-picked

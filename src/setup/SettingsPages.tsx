@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDb } from '../shell/Records';
 import type { SettingsPage } from '../shell/navigation';
 import { Toggle } from '../ui/fields';
@@ -129,14 +129,20 @@ function AppLockSwitch() {
     phoneHasLock().then(setHasLock);
   }, []);
 
+  // The note line shows only once there is something to say, so the row is no taller than its text.
+  const say = (text: string) => {
+    setNote(text);
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+
   async function change(next: boolean) {
     if (next && !(await unlockWithPhone())) {
-      setNote("Your phone's lock was not confirmed, so Mhizha is not locked.");
+      say("Your phone's lock was not confirmed, so Mhizha is not locked.");
       return;
     }
     setAppLock(db, next);
     setOn(next);
-    setNote(next ? 'Mhizha now asks for your phone’s lock when it opens.' : 'Mhizha no longer asks for your phone’s lock.');
+    say(next ? 'Mhizha now asks for your phone’s lock when it opens.' : 'Mhizha no longer asks for your phone’s lock.');
   }
 
   return (
@@ -156,9 +162,7 @@ function AppLockSwitch() {
           onChange={change}
         />
       )}
-      <Text accessibilityLiveRegion="polite" style={[parts.small, { color: c.label }]}>
-        {note}
-      </Text>
+      {note ? <Text style={[parts.small, { color: c.label }]}>{note}</Text> : null}
     </View>
   );
 }

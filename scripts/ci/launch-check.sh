@@ -79,6 +79,8 @@ walk_setup() {
   adb shell input text 'Demo%sBuilding%sServices'
   hide_keyboard
   capture "$m-setup-business"
+  has "$m-setup-business" 'Enter the name of your business' && fail "$m: the name error clears once a name is typed" ||
+    pass "$m: the name error clears once a name is typed"
   local step
   for step in contact look payment signature numbers start period opening presales; do
     tap Next || { fail "$m: tap Next towards $step"; return; }
@@ -146,6 +148,8 @@ for mode in light dark; do
   adb shell input keyevent KEYCODE_BACK
   tap "Demo Building Services" && capture "$mode-settings-business" || fail "$mode: open Your business"
   has "$mode-settings-business" 'text="Business name"' && pass "$mode: Your business opens from Settings" || fail "$mode: Your business opens from Settings"
+  to_end && tap Save && capture "$mode-settings-saved" || fail "$mode: save Your business"
+  has "$mode-settings-saved" '✓ Saved' && pass "$mode: Save says it is saved" || fail "$mode: Save says it is saved"
   adb shell input keyevent KEYCODE_BACK
   sleep 1
   tap 'Price list, No items yet' && capture "$mode-prices" || fail "$mode: open the Price list"
@@ -154,6 +158,19 @@ for mode in light dark; do
   tap 'Add to Price list' && capture "$mode-price-add-errors" || fail "$mode: tap Add to Price list"
   has "$mode-price-add-errors" "Enter the item's name" &&
     pass "$mode: an item with no name is refused, saying why" || fail "$mode: an item with no name is refused, saying why"
+  # One item: listed with its price, and tapping it opens the change or delete sheet.
+  tap_field Name && adb shell input text 'Labour' || fail "$mode: type the item's name"
+  hide_keyboard
+  tap_field 'Unit \(optional\)' && adb shell input text 'day' || fail "$mode: type the item's unit"
+  hide_keyboard
+  tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
+  hide_keyboard
+  tap 'Add to Price list' && capture "$mode-prices-item" || fail "$mode: add the item"
+  has "$mode-prices-item" 'Labour, US\$45\.00 per day' && pass "$mode: the Price list shows the item and its price" ||
+    fail "$mode: the Price list shows the item and its price"
+  tap 'Labour, US\$45\.00 per day' && capture "$mode-price-sheet" || fail "$mode: open the item"
+  has "$mode-price-sheet" 'text="Change item"' && has "$mode-price-sheet" 'text="Delete item"' &&
+    pass "$mode: an item opens to change or delete it" || fail "$mode: an item opens to change or delete it"
   # Back closes the keyboard (if it is up), then the sheet, then the Price list.
   back_until 'Documents and money' 4
   capture "$mode-settings-again"
@@ -256,7 +273,7 @@ for mode in light dark; do
   has "$mode-customers-back" 'Welcome to Mhizha' && pass "$mode: back closes the Job, the Customer, then goes Home" || fail "$mode: back closes the Job, the Customer, then goes Home"
 
   # An Invoice with no Quotation, step by step from New: who, which Job, the
-  # lines with a 10% Discount, then check and issue. Home then shows what
+  # lines, then check and issue with a 10% Discount. Home then shows what
   # Customers owe and the Documents tab lists it.
   tap 'New Quotation, Invoice, Payment or Customer' && tap 'Invoice, Invoice a Customer for a Job' || fail "$mode: New offers an Invoice"
   wait_for 'Who is it for?' && pass "$mode: New Invoice asks who it is for" || fail "$mode: New Invoice asks who it is for"
@@ -275,18 +292,20 @@ for mode in light dark; do
   capture "$mode-invoice-line"
   tap 'Add line' || fail "$mode: add the line"
   to_end
-  tap '%' || fail "$mode: pick a % Discount"
-  to_end
-  tap_field 'Discount in %' && adb shell input text '10' || fail "$mode: type the Discount"
-  hide_keyboard
-  to_end
   capture "$mode-invoice-lines"
-  has "$mode-invoice-lines" '10% = US\$4\.50' && pass "$mode: the Discount shows as it is typed" || fail "$mode: the Discount shows as it is typed"
   tap Next || fail "$mode: tap Next to Check and issue"
   wait_for 'Check and issue' && capture "$mode-invoice-check" || fail "$mode: Check and issue opens"
+  # The Discount is on Check and issue, as an amount or a percentage (US$ | %).
+  found=1
+  for _ in 1 2 3; do tap '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
+  [ $found -eq 0 ] || fail "$mode: pick a % Discount"
+  tap_field 'Discount in % \(optional\)' && adb shell input text '10' || fail "$mode: type the Discount"
+  hide_keyboard
+  capture "$mode-invoice-check-discount"
+  has "$mode-invoice-check-discount" '10% = US\$4\.50' && pass "$mode: the Discount shows as it is typed" || fail "$mode: the Discount shows as it is typed"
   to_end
   capture "$mode-invoice-check-end"
-  { has "$mode-invoice-check" 'Total US\$40\.50' || has "$mode-invoice-check-end" 'Total US\$40\.50'; } &&
+  { has "$mode-invoice-check-discount" 'Total US\$40\.50' || has "$mode-invoice-check-end" 'Total US\$40\.50'; } &&
     pass "$mode: the Total is after the Discount" || fail "$mode: the Total is after the Discount"
   # The Draft preview: its pages marked DRAFT, with nothing to share.
   tap 'Preview the Invoice' || fail "$mode: tap Preview the Invoice"
@@ -344,6 +363,7 @@ for mode in light dark; do
   back_until 'Customers owe you' 3
   capture "$mode-home-owed"
   has "$mode-home-owed" 'Customers owe you US\$20\.50' && pass "$mode: Home shows what Customers owe" || fail "$mode: Home shows what Customers owe"
+  has "$mode-home-owed" 'text="Needs you"' && pass "$mode: Home keeps the Needs you section" || fail "$mode: Home keeps the Needs you section"
   tap Documents && capture "$mode-documents-list" || fail "$mode: open Documents"
   has "$mode-documents-list" 'INV-0001' && pass "$mode: the Documents tab lists the Invoice" || fail "$mode: the Documents tab lists the Invoice"
   has "$mode-documents-list" 'REC-0001' && pass "$mode: the Documents tab lists the Receipt" || fail "$mode: the Documents tab lists the Receipt"
@@ -503,6 +523,9 @@ for mode in light dark; do
   tap Customers && tap 'Test Customer, Main site[^"]*' || fail "$mode: open the Customer for a Write-off"
   to_end
   tap 'Opening balance · invoice 1234[^"]*' && capture "$mode-opening-sheet" || fail "$mode: open the Opening balance"
+  has "$mode-opening-sheet" 'Never going to be paid' && fail "$mode: the Write-off reason waits for Write off" ||
+    pass "$mode: the Write-off reason waits for Write off"
+  tap 'Write off' && capture "$mode-opening-write-off" || fail "$mode: tap Write off"
   tap_field 'Never going to be paid\? Say why' && adb shell input text 'Business%sclosed' || fail "$mode: type why it will never be paid"
   hide_keyboard
   tap 'Write off US\$450\.00' || fail "$mode: tap Write off"
@@ -529,7 +552,7 @@ for mode in light dark; do
   has "$mode-money-end" 'Sales in the last 12 months' && pass "$mode: Money shows the VAT limit" || fail "$mode: Money shows the VAT limit"
   # The Review (spec section 9) opens from Money at any time: before the first
   # Accounting period ends it says when it will be ready; after, its items.
-  tap 'Review, [^"]*' && capture "$mode-review" || fail "$mode: open the Review from Money"
+  tap '[^"]*review, [^"]*' && capture "$mode-review" || fail "$mode: open the Review from Money"
   has "$mode-review" 'No review yet|Answer what you can now' &&
     pass "$mode: the Review opens from Money" || fail "$mode: the Review opens from Money"
   back_until 'Choose dates' 2 || fail "$mode: back from the Review to Money"
@@ -566,11 +589,12 @@ for mode in light dark; do
   wait_for_share || fail "$mode: the Share menu opens again"
   adb shell input keyevent KEYCODE_BACK
   wait_for 'Did you save the backup somewhere safe' && tap "Yes, it's saved" && capture "$mode-backup-yes" || fail "$mode: answer Yes"
-  has "$mode-backup-yes" 'Backed up on' && has "$mode-backup-yes" 'Last backup' &&
-    pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
+  has "$mode-backup-yes" 'Backed up on' && pass "$mode: Yes says when it was backed up" || fail "$mode: Yes says when it was backed up"
   to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
   has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
   back_until 'Documents and money' 2 || fail "$mode: back from Back up to Settings"
+  capture "$mode-settings-backed-up"
+  has "$mode-settings-backed-up" 'Back up, Last backup' && pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
 
   # Restore from Settings (spec section 11): replaces everything, so RESTORE is typed first.
   found=1
@@ -580,14 +604,28 @@ for mode in light dark; do
     pass "$mode: Restore from Settings asks for RESTORE and says a copy is kept" || fail "$mode: Restore from Settings asks for RESTORE and says a copy is kept"
   tap_field 'Type RESTORE to go on' && adb shell input text 'restor' || fail "$mode: type the wrong word"
   hide_keyboard
-  tap 'Go on' && capture "$mode-restore-wrong" || fail "$mode: tap Go on"
+  tap 'Confirm RESTORE' && capture "$mode-restore-wrong" || fail "$mode: tap Confirm RESTORE"
   has "$mode-restore-wrong" 'Type RESTORE in capital letters' && pass "$mode: Restore refuses anything but RESTORE" || fail "$mode: Restore refuses anything but RESTORE"
   tap_field 'Type RESTORE to go on' && adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' 1 2 3 4 5 6) && adb shell input text 'RESTORE' || fail "$mode: type RESTORE"
   hide_keyboard
-  tap 'Go on' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
+  tap 'Confirm RESTORE' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
   has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
   back_until 'Documents and money' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
+
+  # Archive Customer: the Customers tab then offers "Show archived".
+  tap Customers && tap 'Test Customer, Main site[^"]*' || fail "$mode: open the Customer to archive"
+  to_end
+  tap 'Archive Customer' || fail "$mode: tap Archive Customer"
+  sleep 1
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Show archived' && capture "$mode-customers-archived" || fail "$mode: the Customers tab offers Show archived"
+  has "$mode-customers-archived" 'Show archived' && pass "$mode: Archive Customer hides them behind Show archived" ||
+    fail "$mode: Archive Customer hides them behind Show archived"
+  tap 'Show archived' && capture "$mode-customers-show-archived" || fail "$mode: tap Show archived"
+  has "$mode-customers-show-archived" 'Test Customer' && pass "$mode: Show archived lists the archived Customer" ||
+    fail "$mode: Show archived lists the archived Customer"
+  tap Home
 
   # The problem report from Settings.
   # Help sits below the setup pages and About, so scroll to it.
@@ -636,7 +674,8 @@ adb shell cmd uimode night no
 # Android must show it.
 note ""
 note "## A local reminder fires"
-API=$(adb shell getprop ro.build.version.sdk | tr -d '')
+API=$(adb shell getprop ro.build.version.sdk | tr -d '
+')
 [ "$API" -ge 33 ] && adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 open_link 'mhizha-test://self-test/reminder'
 if wait_for 'Test reminder set for'; then
