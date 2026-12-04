@@ -13,7 +13,7 @@ import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { RefundInput, RefundSource } from '..';
-import { usePayments } from './PaymentScreen';
+import { usePayments, useReentry } from './PaymentScreen';
 
 // Paying back money held for a Customer (spec section 6): an unused Deposit
 // on one of their Quotations, or their Credit, up to what is held, with the
@@ -22,8 +22,54 @@ import { usePayments } from './PaymentScreen';
 
 const keyOf = (s: RefundSource) => (s.kind === 'credit' ? 'credit' : s.quotationId);
 
-export function RefundScreen({ customerId, quotationId, nav }: { customerId: string; quotationId?: string; nav: Nav }) {
+/** A Refund; entering one again after a Restore (`reentry`) asks who it was paid back to first. */
+export function RefundScreen({ customerId, quotationId, reentry, nav }: { customerId?: string; quotationId?: string; reentry?: number; nav: Nav }) {
+  return customerId ? <RefundForm customerId={customerId} quotationId={quotationId} reentry={reentry} nav={nav} /> : <RefundTo reentry={reentry} nav={nav} />;
+}
+
+/** Who the Refund being entered again paid back: the Customers you hold a Deposit or Credit for. */
+function RefundTo({ reentry, nav }: { reentry?: number; nav: Nav }) {
   const c = useColours();
+  const p = usePeople();
+  const pay = usePayments();
+  const again = useReentry('REF', reentry);
+  const holders = p
+    .customers()
+    .map((x) => ({ ...x, held: pay.refundSources(x.id).reduce((n, s) => n + s.held, 0) }))
+    .filter((x) => x.held > 0);
+  return (
+    <View style={styles.screen}>
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Refund'} onBack={nav.back} />
+      <ScrollView contentContainerStyle={styles.main}>
+        <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
+          Who was paid back?
+        </Text>
+        {holders.length > 0 ? (
+          <List>
+            {holders.map((x, i) => (
+              <Row
+                key={x.id}
+                first={i === 0}
+                title={x.name}
+                subtitle={`You hold ${formatUsd(x.held)} for them`}
+                onPress={() => nav.replace({ screen: 'refund', customerId: x.id, ...(reentry !== undefined ? { reentry } : {}) })}
+              />
+            ))}
+          </List>
+        ) : (
+          <Text style={[parts.body, { color: c.label }]}>
+            You hold no Deposit or Credit for anyone, so no Refund can be entered. Enter the Receipts it paid back first, or mark the number as lost.
+          </Text>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: string; quotationId?: string; reentry?: number; nav: Nav }) {
+  const c = useColours();
+  const again = useReentry('REF', reentry);
+  const [issueDate, setIssueDate] = useState('');
   const p = usePeople();
   const pay = usePayments();
   const today = todayAt(Date.now());
@@ -50,6 +96,7 @@ export function RefundScreen({ customerId, quotationId, nav }: { customerId: str
     method,
     otherDescription: other,
     reason,
+    ...(reentry !== undefined ? { reentry: { number: reentry, issueDate } } : {}),
   };
   const number = pay.checkRefund(input).number;
 
@@ -83,7 +130,7 @@ export function RefundScreen({ customerId, quotationId, nav }: { customerId: str
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title="Refund" onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Refund'} onBack={nav.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.head}>
@@ -116,7 +163,29 @@ export function RefundScreen({ customerId, quotationId, nav }: { customerId: str
                 error={problems.amount}
                 keyboardType="decimal-pad"
               />
-              <DateField label="Date paid back" hint="Today, or an earlier day" value={date} max={today} onChange={setDate} error={problems.date} />
+              {again ? (
+                <DateField
+                  label={`Date ${again.printed} was issued`}
+                  hint={`The date on the Customer's copy, from ${longDate(again.from)} to ${longDate(again.to)}. Its PDF says it was re-entered after a restore.`}
+                  value={issueDate}
+                  empty="Pick the date"
+                  min={again.from}
+                  max={again.to}
+                  onChange={(v) => {
+                    setIssueDate(v);
+                    if (date > v) setDate(v);
+                  }}
+                  error={problems.issueDate ?? problems.number}
+                />
+              ) : null}
+              <DateField
+                label="Date paid back"
+                hint={again && issueDate ? 'The day it was issued, or an earlier day' : 'Today, or an earlier day'}
+                value={date}
+                max={again && issueDate ? issueDate : today}
+                onChange={setDate}
+                error={problems.date}
+              />
               <Choice<PaymentMethod>
                 label="How you paid it back"
                 options={shownMethods.map((m) => ({ value: m.code, label: m.name }))}

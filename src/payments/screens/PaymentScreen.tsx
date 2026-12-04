@@ -13,6 +13,7 @@ import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/pa
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
+import { reentry as reentryOf } from '../../reentry';
 import { payments, type PaymentInput } from '..';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
@@ -41,12 +42,23 @@ export function usePayments() {
   return useMemo(() => payments(db, Date.now), [db]);
 }
 
-/** New Payment: picks the Customer first when none is given. From a Quotation, its Deposit is ticked. */
-export function PaymentScreen({ customerId, quotationId, nav }: { customerId?: string; quotationId?: string; nav: Nav }) {
-  return customerId ? <PaymentForm customerId={customerId} quotationId={quotationId} nav={nav} /> : <PickCustomer nav={nav} />;
+/** New Payment: picks the Customer first when none is given. From a Quotation, its Deposit is ticked. `reentry` enters again that Receipt number after a Restore. */
+export function PaymentScreen({ customerId, quotationId, reentry, nav }: { customerId?: string; quotationId?: string; reentry?: number; nav: Nav }) {
+  return customerId ? (
+    <PaymentForm customerId={customerId} quotationId={quotationId} reentry={reentry} nav={nav} />
+  ) : (
+    <PickCustomer reentry={reentry} nav={nav} />
+  );
 }
 
-function PickCustomer({ nav }: { nav: Nav }) {
+/** The Receipt number being entered again after a Restore, with the days it can be dated. */
+export function useReentry(type: 'REC' | 'REF', n: number | undefined) {
+  const db = useDb();
+  return useMemo(() => (n === undefined ? null : reentryOf(db, Date.now).number(type, n)), [db, type, n]);
+}
+
+function PickCustomer({ reentry, nav }: { reentry?: number; nav: Nav }) {
+  const again = useReentry('REC', reentry);
   const c = useColours();
   const db = useDb();
   const p = usePeople();
@@ -55,7 +67,7 @@ function PickCustomer({ nav }: { nav: Nav }) {
   const shown = p.customers({ search });
   return (
     <View style={styles.screen}>
-      <SubTopBar title="Payment from" onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Payment from'} onBack={nav.back} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
         <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
           Who paid you?
@@ -78,7 +90,7 @@ function PickCustomer({ nav }: { nav: Nav }) {
                       first={i === 0}
                       title={x.name}
                       subtitle={owes > 0 ? `Owes you ${formatUsd(owes)}` : 'Owes nothing'}
-                      onPress={() => nav.replace({ screen: 'payment', customerId: x.id })}
+                      onPress={() => nav.replace({ screen: 'payment', customerId: x.id, ...(reentry !== undefined ? { reentry } : {}) })}
                     />
                   );
                 })}
@@ -93,7 +105,9 @@ function PickCustomer({ nav }: { nav: Nav }) {
   );
 }
 
-function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quotationId?: string; nav: Nav }) {
+function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: string; quotationId?: string; reentry?: number; nav: Nav }) {
+  const again = useReentry('REC', reentry);
+  const [issueDate, setIssueDate] = useState('');
   const c = useColours();
   const p = usePeople();
   const pay = usePayments();
@@ -168,6 +182,7 @@ function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quo
     separate,
     // Shown on the form, and confirmed on Check Payment before it is saved.
     toCredit: split.left,
+    ...(reentry !== undefined ? { reentry: { number: reentry, issueDate } } : {}),
   };
 
   // While checking, the phone's Back goes back to the form, not out of the Payment.
@@ -205,7 +220,7 @@ function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quo
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title="Record Payment" onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={nav.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.head}>
@@ -214,6 +229,29 @@ function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quo
               {customer.name}
             </Text>
           </View>
+          {again ? (
+            <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
+              <Text style={[parts.body, styles.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
+              <Text style={[parts.small, { color: c.label }]}>
+                Type it as it is on the Customer's copy. It keeps its number, and its PDF says it was re-entered after a restore.
+              </Text>
+            </View>
+          ) : null}
+          {again ? (
+            <DateField
+              label={`Date ${again.printed} was issued`}
+              hint={`The date on the Customer's copy, from ${longDate(again.from)} to ${longDate(again.to)}`}
+              value={issueDate}
+              empty="Pick the date"
+              min={again.from}
+              max={again.to}
+              onChange={(v) => {
+                setIssueDate(v);
+                if (dateReceived > v) setDateReceived(v);
+              }}
+              error={problems.issueDate ?? problems.number}
+            />
+          ) : null}
           {payables.length === 0 ? (
             <Text style={[parts.body, { color: c.label }]}>
               {`${customer.name} owes nothing now and has no Accepted Quotation. The whole Payment is kept as Credit for them, and suggested when you next invoice them.`}
@@ -232,9 +270,9 @@ function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quo
               />
               <DateField
                 label="Date received"
-                hint="Today, or an earlier day"
+                hint={again && issueDate ? 'The day it was issued, or an earlier day' : 'Today, or an earlier day'}
                 value={dateReceived}
-                max={today}
+                max={again && issueDate ? issueDate : today}
                 onChange={setDateReceived}
                 error={problems.dateReceived}
               />
@@ -293,7 +331,7 @@ function PaymentForm({ customerId, quotationId, nav }: { customerId: string; quo
                   </Text>
                 </View>
               ) : null}
-              {split.parts.length > 1 ? (
+              {split.parts.length > 1 && !again ? (
                 <Toggle
                   label="Separate receipts"
                   hint="One Receipt for each Invoice or Deposit instead of one for all"
@@ -462,6 +500,9 @@ function CheckPayment({
           <Text style={[parts.body, { color: c.label }]}>{`${name} paid`}</Text>
           <Text style={[styles.big, { color: c.fg }]}>{formatUsd(input.amount)}</Text>
           <Text style={[parts.body, { color: c.label }]}>{`${how} · received ${longDate(input.dateReceived)}`}</Text>
+          {input.reentry ? (
+            <Text style={[parts.body, { color: c.label }]}>{`Entered again, dated ${longDate(input.reentry.issueDate)}, the day it was first issued`}</Text>
+          ) : null}
         </View>
         <List>
           {input.parts.map((x, i) => {

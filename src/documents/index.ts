@@ -624,6 +624,11 @@ export function documents(db: Db, clock: () => number) {
       return `${String(o.printed_number).replace(/ Rev \d+$/, '')} Rev ${Number(o.revision) + 1}`;
     },
 
+    /** How a number of this type prints: "INV-0045". */
+    printedNumber(type: DocumentType, n: number): string {
+      return formatNumber(counter(type).prefix, n);
+    },
+
     /** The number the next Document of this type gets. */
     nextNumber(type: DocumentType): string {
       const c = counter(type);

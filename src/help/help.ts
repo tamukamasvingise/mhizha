@@ -60,6 +60,7 @@ export const tutorials: readonly HelpTopic[] = [
       'Pick the backup file and enter its password.',
       'Check the Business name, the backup date and the counts, then continue.',
       'Enter the last number of each Document you issued after the Backup, so no number is used twice. Mhizha then lists those Documents in the Review for you to enter again.',
+      'In the Review, tap Enter again for each number and type it from the copy the Customer has, dated the day it was first issued. Invoices first, then Receipts. If no copy survives, use Details lost with the real total, or Mark as lost with a reason.',
     ],
   },
 ];

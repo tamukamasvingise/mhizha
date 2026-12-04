@@ -26,15 +26,15 @@ export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
     case 'job':
       return <JobScreen id={sub.id} nav={nav} />;
     case 'invoice-step':
-      return <InvoiceStepScreen step={sub.step} id={sub.id} type={sub.type} nav={nav} />;
+      return <InvoiceStepScreen step={sub.step} id={sub.id} type={sub.type} reentry={sub.reentry} nav={nav} />;
     case 'document':
       return <DocumentScreen id={sub.id} nav={nav} />;
     case 'preview':
       return <PreviewScreen id={sub.id} nav={nav} />;
     case 'payment':
-      return <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />;
+      return <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} reentry={sub.reentry} nav={nav} />;
     case 'refund':
-      return <RefundScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />;
+      return <RefundScreen customerId={sub.customerId} quotationId={sub.quotationId} reentry={sub.reentry} nav={nav} />;
     case 'review':
       return <ReviewScreen nav={nav} />;
   }
