@@ -325,3 +325,64 @@ describe('Mark as lost', () => {
     expect(() => db.run("UPDATE lost_number SET undone_on = '2026-12-05'")).toThrow();
   });
 });
+
+describe('Enter again an Invoice that applied a Deposit or Credit', () => {
+  const receiptOf = (inv: string, label: 'Deposit' | 'Credit') => {
+    const applied = (d.printable(inv).depositsApplied ?? []).find((x) => x.label.startsWith(label))!;
+    const number = /\((REC-\d+)\)/.exec(applied.label)![1]!;
+    const id = String(db.get('SELECT id FROM document WHERE printed_number = ?', [number])!.id);
+    return { number, rec: pay.receipt(id), entry: readJournal(db).find((e) => e.source.kind === 'receipt' && e.source.id === id)! };
+  };
+
+  it('issues its "Deposit applied" Receipt under that Receipt\'s own number and date', () => {
+    on('2026-11-21');
+    const q = d.newQuotation(tendai);
+    d.setJob(q, kitchen);
+    d.setLines(q, labour(10_000));
+    d.issue(q);
+    d.accept(q, '2026-11-21');
+    on('2026-11-22');
+    pay.record(paid(4_000, [{ quotationId: q, amount: 4_000 }], { dateReceived: '2026-11-22' }));
+    restored({ INV: [3, 3], REC: [2, 2] });
+    const id = d.newReentry('INV', 3, tendai);
+    expect(d.acceptedQuotations(tendai)).toEqual([{ id: q, number: 'QUO-0001', jobTitle: 'Kitchen rewiring', depositHeld: 4_000 }]);
+    d.setQuotation(id, q);
+    expect(d.fromQuotation(id)).toMatchObject({ number: 'QUO-0001', depositHeld: 4_000 });
+    expect(d.draft(id).jobId).toBe(kitchen);
+    d.setReentryDate(id, '2026-11-28');
+    expect(problemsOf(() => d.issue(id)).depositReceipt).toBe(
+      'Enter the number of its "Deposit applied" Receipt, as printed on the Customer\'s copy of INV-0003.',
+    );
+    expect(problemsOf(() => d.issue(id, { depositReceipt: 1 })).depositReceipt).toBe('That number was not issued after your last Backup.');
+    expect(d.issue(id, { depositReceipt: 2 })).toBe('INV-0003');
+    const { number, rec, entry } = receiptOf(id, 'Deposit');
+    expect([number, rec.issueDate, rec.reenteredOn, entry.accountingDate]).toEqual(['REC-0002', '2026-11-28', '2026-12-03', '2026-11-28']);
+    expect(counters()[2]).toBe('REC-0003');
+    expect(restoreItems()).toEqual([]);
+  });
+
+  it('issues its "Credit applied" Receipt under its own number, posted on the day first issued', () => {
+    on('2026-11-22');
+    pay.record(paid(3_000, [], { toCredit: 3_000, dateReceived: '2026-11-22' }));
+    restored({ INV: [3, 3], REC: [2, 3] });
+    const id = enterAgain('INV', 3, 5_000, '2026-11-28');
+    expect(problemsOf(() => d.issue(id, { credit: 3_000 })).creditReceipt).toMatch(/"Credit applied" Receipt/);
+    expect(problemsOf(() => d.issue(id, { credit: 3_000, creditReceipt: 9 })).creditReceipt).toBe('That number was not issued after your last Backup.');
+    d.issue(id, { credit: 3_000, creditReceipt: 3 });
+    const { number, rec, entry } = receiptOf(id, 'Credit');
+    expect([number, rec.issueDate, rec.reenteredOn, entry.accountingDate]).toEqual(['REC-0003', '2026-11-28', '2026-12-03', '2026-11-28']);
+    expect(counters()[2]).toBe('REC-0004');
+    expect(customerOwes(db, tendai)).toBe(30_000 + 2_000);
+  });
+
+  it('refuses a Quotation of another Customer, or a Draft not entered again', () => {
+    on('2026-11-21');
+    const q = d.newQuotation(tendai);
+    d.setJob(q, kitchen);
+    d.setLines(q, labour(10_000));
+    d.issue(q);
+    d.accept(q, '2026-11-21');
+    restored({ INV: [3, 3] });
+    expect(() => d.setQuotation(d.newInvoice(tendai), q)).toThrow();
+  });
+});

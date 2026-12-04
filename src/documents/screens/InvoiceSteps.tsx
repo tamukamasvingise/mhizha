@@ -12,6 +12,7 @@ import {
 } from '../../core';
 import { longDate } from '../../dates';
 import { corrections } from '../../corrections';
+import { reentry } from '../../reentry';
 import { InputError } from '../../people';
 import { useProblems, usePeople, type Nav } from '../../people/screens/common';
 import { jobStatusWord } from '../../people/screens/JobScreen';
@@ -205,6 +206,18 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
     d.setJob(draft.id, jobId);
     onChosen();
   };
+  // An Invoice entered again may have been made from a Quotation: then it applied its Deposit.
+  const fromQuotations = draft.reentry && draft.type === 'INV' ? d.acceptedQuotations(draft.customerId) : [];
+  const [problem, setProblem] = useState<string | null>(null);
+  const fromQuotation = (quotationId: string) => {
+    try {
+      d.setQuotation(draft.id, quotationId);
+      onChosen();
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+      setProblem(e.message);
+    }
+  };
   return (
     <View style={styles.group}>
       <Section title={`Jobs for ${customer.name}`} action={<SmallButton icon="plus" label="New Job" onPress={() => setAdding(true)} />}>
@@ -230,6 +243,25 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
           </Text>
         )}
       </Section>
+      {fromQuotations.length > 0 ? (
+        <Section title="Or from an Accepted Quotation">
+          <Text style={[parts.small, { color: c.label }]}>
+            {`If ${draft.reentry!.printed} was made from a Quotation, pick it. Its Job and lines are copied, and its Deposit is applied again.`}
+          </Text>
+          <List>
+            {fromQuotations.map((q, i) => (
+              <Row
+                key={q.id}
+                first={i === 0}
+                title={q.number}
+                subtitle={`${q.jobTitle}${q.depositHeld > 0 ? ` · ${formatUsd(q.depositHeld)} Deposit held` : ''}`}
+                onPress={() => fromQuotation(q.id)}
+              />
+            ))}
+          </List>
+          {problem ? <ProblemText text={problem} /> : null}
+        </Section>
+      ) : null}
       <NewJobSheet visible={adding} customerId={draft.customerId} onClose={() => setAdding(false)} onAdded={(jobId) => (setAdding(false), choose(jobId))} />
     </View>
   );
@@ -652,6 +684,15 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [creditText, setCreditText] = useState<string | null>(null);
   const creditParsed = creditText === null ? null : creditText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(creditText);
   const creditToApply = creditParsed === null ? creditSuggested : creditParsed.ok ? creditParsed.cents : null;
+  // Entered again: a "Deposit applied" or "Credit applied" Receipt issued with it is entered again under its own number.
+  const openReceipts = re && !quotation ? (reentry(db, Date.now).open().find((g) => g.type === 'REC')?.numbers ?? []).filter((x) => x.state.kind === 'missing') : [];
+  const needsDepositReceipt = re !== null && !quotation && (toApply ?? 0) > 0;
+  const needsCreditReceipt = re !== null && !quotation && (creditToApply ?? 0) > 0;
+  const [depositReceipt, setDepositReceipt] = useState<string | null>(null);
+  const [creditReceipt, setCreditReceipt] = useState<string | null>(null);
+  const depositReceiptText = depositReceipt ?? (openReceipts[0] ? String(openReceipts[0].number) : '');
+  const creditReceiptText = creditReceipt ?? (openReceipts[needsDepositReceipt ? 1 : 0] ? String(openReceipts[needsDepositReceipt ? 1 : 0]!.number) : '');
+  const receiptNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined);
 
   const terms = (next: { validUntil?: string | null; deposit?: string; leadTime?: string }) => {
     const t = { validUntil: draft.validUntil, deposit, leadTime, ...next };
@@ -687,6 +728,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       d.issue(draft.id, {
         ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
         ...(creditToApply > 0 ? { credit: creditToApply } : {}),
+        ...(needsDepositReceipt && receiptNumber(depositReceiptText) !== undefined ? { depositReceipt: receiptNumber(depositReceiptText) } : {}),
+        ...(needsCreditReceipt && receiptNumber(creditReceiptText) !== undefined ? { creditReceipt: receiptNumber(creditReceiptText) } : {}),
       });
       // A Revision or an Invoice from a Quotation opened over the Quotation's screen: show the new Document in its place.
       if (draft.revisesId) nav.leave(draft.id);
@@ -892,6 +935,34 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                 </View>
               ) : null}
             </View>
+          ) : null}
+          {needsDepositReceipt ? (
+            <TextField
+              label={'"Deposit applied" Receipt number'}
+              hint={`The REC number in "Deposit applied (REC-…)" on the Customer's copy of ${re!.printed}`}
+              value={depositReceiptText}
+              onChange={(t) => {
+                setDepositReceipt(t);
+                const { depositReceipt: _x, ...rest } = problems;
+                setProblems(rest);
+              }}
+              error={problems.depositReceipt}
+              keyboardType="number-pad"
+            />
+          ) : null}
+          {needsCreditReceipt ? (
+            <TextField
+              label={'"Credit applied" Receipt number'}
+              hint={`The REC number in "Credit applied (REC-…)" on the Customer's copy of ${re!.printed}`}
+              value={creditReceiptText}
+              onChange={(t) => {
+                setCreditReceipt(t);
+                const { creditReceipt: _x, ...rest } = problems;
+                setProblems(rest);
+              }}
+              error={problems.creditReceipt}
+              keyboardType="number-pad"
+            />
           ) : null}
         </>
       )}

@@ -16,7 +16,7 @@ import { postEntry } from '../ledger';
 import { todayAt } from '../setup/dates';
 import { appliedTo } from './allocations';
 import { LIVE } from './deposits';
-import { issueReceipt } from './receipts';
+import { issueReceipt, type Reentry } from './receipts';
 
 export type CreditLot = {
   /** The allocation that brought the Credit in, or the Opening balance item. */
@@ -139,9 +139,11 @@ export function useCredit(
 /**
  * Applies `amount` of the Customer's Credit to an Issued Invoice, dated today:
  * a "Credit applied" Receipt (no new money), its line, the allocations and the
- * entry Credit held / Customers owe. Call inside a save. Returns the Receipt id.
+ * entry Credit held / Customers owe. Call inside a save. An Invoice entered
+ * again gives `reentry`: the Receipt's own number and the day it was first
+ * issued, which the Receipt and its entry are dated. Returns the Receipt id.
  */
-export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: number }): string {
+export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: number; reentry?: Reentry }): string {
   const inv = db.get('SELECT * FROM document WHERE id = ?', [a.invoiceId])!;
   const customerId = String(inv.customer_id);
   const jobTitle = (JSON.parse(String(inv.frozen)) as { job: { title: string } }).job.title;
@@ -151,9 +153,10 @@ export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: n
     jobTitles: [jobTitle],
     amount: a.amount,
     at: a.at,
+    ...(a.reentry ? { reentry: a.reentry } : {}),
   });
   const entryId = postEntry(db, {
-    accountingDate: todayAt(a.at),
+    accountingDate: a.reentry?.issueDate ?? todayAt(a.at),
     recordedAt: new Date(a.at).toISOString(),
     source: { kind: 'receipt', id: receipt.id },
     lines: postings.applied({ customerId, from: 'credit', amount: a.amount }),

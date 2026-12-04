@@ -29,6 +29,7 @@ import { lastRecordedAt, postEntry } from '../ledger';
 import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
 import { appliedTo } from '../payments/allocations';
 import { applyCredit, creditHeld } from '../payments/credit';
+import type { Reentry } from '../payments/receipts';
 import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from '../payments/deposits';
 import { addressLine, InputError, people, type Address, type CustomerKind } from '../people';
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
@@ -467,6 +468,47 @@ export function documents(db: Db, clock: () => number) {
       });
     },
 
+    /**
+     * An Invoice entered again that was made from an Accepted Quotation of the
+     * same Customer: its Job, lines and Discount share come from the
+     * Quotation, as for invoiceFrom, so issuing it applies the Deposit held.
+     */
+    setQuotation(id: string, quotationId: string) {
+      const r = draftRow(id);
+      if (r.type !== 'INV' || r.reentry_number == null) throw new Error('Only an Invoice entered again can be set to a Quotation');
+      const q = quotationRow(quotationId);
+      if (String(q.customer_id) !== String(r.customer_id)) throw new InputError({ quotation: `${String(q.printed_number)} is for another Customer.` });
+      if (statusOf(q, todayAt(clock())) !== 'accepted')
+        throw new InputError({ quotation: `Mark ${String(q.printed_number)} Accepted first, then make the Invoice.` });
+      db.transaction(() => {
+        touch(id, { quotation_id: quotationId, job_id: String(q.job_id), discount_kind: null, discount_value: null });
+        this.setLines(
+          id,
+          lines(quotationId).map((l) => ({ priceListItemId: l.priceListItemId, description: l.description, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice })),
+        );
+        if (Number(q.discount_cents) > 0) touch(id, { discount_kind: 'amount', discount_value: share(q, Number(q.subtotal)).suggested });
+      });
+    },
+
+    /** A Customer's Accepted Quotations (the latest version of each), oldest first: what an Invoice entered again may be from. */
+    acceptedQuotations(customerId: string): { id: string; number: string; jobTitle: string; depositHeld: Cents }[] {
+      const today = todayAt(clock());
+      return db
+        .all(
+          `SELECT d.* FROM document d WHERE d.customer_id = ? AND d.type = 'QUO' AND d.number IS NOT NULL
+           AND d.revision = (SELECT max(x.revision) FROM document x WHERE x.type = 'QUO' AND x.number = d.number)
+           ORDER BY d.number`,
+          [customerId],
+        )
+        .filter((r) => statusOf(r, today) === 'accepted')
+        .map((r) => ({
+          id: String(r.id),
+          number: String(r.printed_number),
+          jobTitle: p.job(String(r.job_id)).title,
+          depositHeld: depositHeld(db, String(r.id)),
+        }));
+    },
+
     /** A new Draft Invoice for a Customer. */
     newInvoice(customerId: string): string {
       p.customer(customerId);
@@ -643,9 +685,12 @@ export function documents(db: Db, clock: () => number) {
      * Total, with a "Deposit applied" Receipt in the same save; `deposit`
      * applies less (0: none), and the rest waits. `credit` applies that much
      * of the Customer's Credit, once the User agrees, with a "Credit applied"
-     * Receipt in the same save. Returns the printed number.
+     * Receipt in the same save. An Invoice entered again issues those
+     * Receipts under their own numbers (`depositReceipt`, `creditReceipt`,
+     * each a REC number issued after the Backup) on its first issue date.
+     * Returns the printed number.
      */
-    issue(id: string, options: { deposit?: Cents; credit?: Cents } = {}): string {
+    issue(id: string, options: { deposit?: Cents; credit?: Cents; depositReceipt?: number; creditReceipt?: number } = {}): string {
       return db.transaction(() => {
         const draft = this.draft(id);
         const name = TYPE_NAMES[draft.type];
@@ -712,6 +757,22 @@ export function documents(db: Db, clock: () => number) {
           const most = Math.min(creditHeld(db, draft.customerId), totals.total - deposit);
           if (!Number.isSafeInteger(credit) || credit < 0 || credit > most) problems.credit = `Apply at most ${formatUsd(Math.max(0, most))} of Credit.`;
         }
+        // Entered again: a Receipt it applied was issued with it, so it is entered again under its own number.
+        const applied = (kind: 'deposit' | 'credit', amount: Cents, n: number | undefined): Reentry | undefined => {
+          if (!reentry || amount <= 0) return undefined;
+          const field = kind === 'deposit' ? 'depositReceipt' : 'creditReceipt';
+          if (n === undefined) {
+            problems[field] = `Enter the number of its "${kind === 'deposit' ? 'Deposit' : 'Credit'} applied" Receipt, as printed on the Customer's copy of ${reentry.printed}.`;
+            return undefined;
+          }
+          const p = reentryProblems(db, 'REC', n, reentry.issueDate);
+          if (p.number) problems[field] = p.number;
+          return { number: n, issueDate };
+        };
+        const depositReceipt = applied('deposit', deposit, options.depositReceipt);
+        const creditReceipt = applied('credit', credit, options.creditReceipt);
+        if (depositReceipt && creditReceipt && depositReceipt.number === creditReceipt.number)
+          problems.creditReceipt = 'The two Receipts have different numbers.';
         const frozen = draft.jobId && !problems.job ? frozenCopy(draft.customerId, draft.jobId, issueDate) : null;
         if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
         if (Object.keys(problems).length > 0 || !totals) throw new InputError(problems);
@@ -758,8 +819,8 @@ export function documents(db: Db, clock: () => number) {
             source: { kind: 'invoice', id },
             lines: postings.invoiceIssued({ customerId: draft.customerId, total: totals.total }),
           });
-        if (draft.quotationId && deposit > 0) applyDeposit(db, { quotationId: draft.quotationId, invoiceId: id, amount: deposit, at });
-        if (draft.type === 'INV' && credit > 0) applyCredit(db, { invoiceId: id, amount: credit, at });
+        if (draft.quotationId && deposit > 0) applyDeposit(db, { quotationId: draft.quotationId, invoiceId: id, amount: deposit, at, reentry: depositReceipt });
+        if (draft.type === 'INV' && credit > 0) applyCredit(db, { invoiceId: id, amount: credit, at, reentry: creditReceipt });
         return printed;
       });
     },

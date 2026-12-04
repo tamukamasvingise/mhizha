@@ -13,7 +13,7 @@ import { postings, type Cents } from '../core';
 import type { Db } from '../db';
 import { postEntry } from '../ledger';
 import { appliedTo } from './allocations';
-import { issueReceipt } from './receipts';
+import { issueReceipt, type Reentry } from './receipts';
 
 export type DepositLot = {
   /** The allocation that brought the Deposit in. */
@@ -101,11 +101,13 @@ export function useLots(
  * Applies `amount` of the Deposit on a Quotation to an Invoice just issued
  * from it: a "Deposit applied" Receipt (no new money), its line, the
  * allocations and the entry Deposits held / Customers owe. Call inside the
- * issuing save, after the Invoice has posted. Returns the Receipt id.
+ * issuing save, after the Invoice has posted. An Invoice entered again
+ * gives `reentry`: the Receipt's own number, and the Invoice's issue date.
+ * Returns the Receipt id.
  */
 export function applyDeposit(
   db: Db,
-  a: { quotationId: string; invoiceId: string; amount: Cents; at: number },
+  a: { quotationId: string; invoiceId: string; amount: Cents; at: number; reentry?: Reentry },
 ): string {
   const inv = db.get('SELECT * FROM document WHERE id = ?', [a.invoiceId])!;
   const customerId = String(inv.customer_id);
@@ -116,6 +118,7 @@ export function applyDeposit(
     jobTitles: [jobTitle],
     amount: a.amount,
     at: a.at,
+    ...(a.reentry ? { reentry: a.reentry } : {}),
   });
   const entryId = postEntry(db, {
     accountingDate: String(inv.issue_date),
