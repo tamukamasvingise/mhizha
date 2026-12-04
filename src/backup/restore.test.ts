@@ -194,7 +194,7 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     if (!done.ok) throw new Error(done.message);
     const db = done.db;
 
-    for (const t of ['customer', 'document', 'document_line', 'journal_entry', 'journal_line', 'payment', 'allocation', 'business_details', 'file'])
+    for (const t of ['customer', 'document', 'document_line', 'journal_entry', 'journal_line', 'payment', 'allocation', 'business_details', 'file', 'review_period', 'review_answer', 'period_adjustment'])
       expect(everyRow(db, t), t).toEqual(everyRow(oldDb, t));
     expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
 

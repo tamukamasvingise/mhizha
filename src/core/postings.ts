@@ -77,6 +77,16 @@ export const postings = {
     return [debit(ACCOUNT.customersOwe, amount, customerId), credit(ACCOUNT.openingBalances, amount)];
   },
 
+  /** Period-end adjustment, invoiced but not finished: debit Sales, credit Unearned income. Hidden from the User. */
+  unearned({ amount }: { amount: Cents }): EntryLine[] {
+    return [debit(ACCOUNT.sales, amount), credit(ACCOUNT.unearnedIncome, amount)];
+  },
+
+  /** Period-end adjustment, finished but not invoiced: debit Unbilled work, credit Sales. Hidden from the User. */
+  unbilled({ amount }: { amount: Cents }): EntryLine[] {
+    return [debit(ACCOUNT.unbilledWork, amount), credit(ACCOUNT.sales, amount)];
+  },
+
   /** Opening balance of Credit held: debit Opening balances, credit Credit held. */
   openingCredit({ customerId, amount }: { customerId: string; amount: Cents }): EntryLine[] {
     return [debit(ACCOUNT.openingBalances, amount), credit(ACCOUNT.creditHeld, amount, customerId)];

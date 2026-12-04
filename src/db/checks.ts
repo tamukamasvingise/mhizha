@@ -551,7 +551,7 @@ dbChecks.push({
 });
 
 dbChecks.push({
-  name: "upgrade step 15: a Restore puts the Backup's records in place after a safety copy, and numbering continues after the numbers issued since",
+  name: "upgrade step 16: a Restore puts the Backup's records in place after a safety copy, and numbering continues after the numbers issued since",
   run(platform) {
     const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
     try {

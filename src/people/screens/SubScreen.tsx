@@ -3,6 +3,7 @@ import { InvoiceStepScreen } from '../../documents/screens/InvoiceSteps';
 import { PreviewScreen } from '../../documents/screens/PreviewScreen';
 import { PaymentScreen } from '../../payments/screens/PaymentScreen';
 import { RefundScreen } from '../../payments/screens/RefundScreen';
+import { ReviewScreen } from '../../review/screens/ReviewScreen';
 import type { Sub } from '../../shell/navigation';
 import type { Nav } from './common';
 import { CustomerForm } from './CustomerForm';
@@ -34,5 +35,7 @@ export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
       return <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />;
     case 'refund':
       return <RefundScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />;
+    case 'review':
+      return <ReviewScreen nav={nav} />;
   }
 }

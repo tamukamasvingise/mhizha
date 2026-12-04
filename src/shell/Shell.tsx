@@ -142,7 +142,7 @@ export function Shell() {
           ) : tab.id === 'documents' ? (
             <DocumentsTab nav={nav} />
           ) : (
-            <MoneyTab />
+            <MoneyTab onReview={() => nav.open({ screen: 'review' })} />
           )}
         </ScrollView>
         <NewButton onPress={() => setNewOpen(true)} />

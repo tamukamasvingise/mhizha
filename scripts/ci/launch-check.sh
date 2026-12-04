@@ -596,6 +596,12 @@ for mode in light dark; do
   has "$mode-money-end" 'Deposits you hold' && has "$mode-money-end" 'Credit you hold' &&
     pass "$mode: Money shows Deposits and Credit held" || fail "$mode: Money shows Deposits and Credit held"
   has "$mode-money-end" 'Sales in the last 12 months' && pass "$mode: Money shows the VAT limit" || fail "$mode: Money shows the VAT limit"
+  # The Review (spec section 9) opens from Money at any time: before the first
+  # Accounting period ends it says when it will be ready; after, its items.
+  tap 'Review, [^"]*' && capture "$mode-review" || fail "$mode: open the Review from Money"
+  has "$mode-review" 'No review yet|Answer what you can now' &&
+    pass "$mode: the Review opens from Money" || fail "$mode: the Review opens from Money"
+  back_until 'Choose dates' 2 || fail "$mode: back from the Review to Money"
   to_top; tap 'Choose dates' && capture "$mode-money-choose" || fail "$mode: tap Choose dates"
   has "$mode-money-choose" 'From, [0-9]' && pass "$mode: Choose dates shows From and To" || fail "$mode: Choose dates shows From and To"
   tap Home || fail "$mode: back to Home from Money"
