@@ -91,12 +91,12 @@ export function DocumentsTab({ nav }: { nav: Nav }) {
   const c = useColours();
   const d = useDocuments();
   const [filter, setFilter] = useState<ListFilter>('all');
-  const all = d.list();
+  const all = d.list({ withLost: true });
   if (all.length === 0) {
     const t = tabs.find((x) => x.id === 'documents')!;
     return <EmptyState title={t.empty.title} body={t.empty.body} />;
   }
-  const items = filter === 'all' ? all : d.list({ filter });
+  const items = filter === 'all' ? all : d.list({ filter, withLost: true });
   return (
     <View style={styles.group}>
       <Choice label="Show" options={FILTERS} value={filter} onChange={setFilter} />

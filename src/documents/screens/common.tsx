@@ -18,7 +18,7 @@ export function useDocuments(): Documents {
   return useMemo(() => documents(db, Date.now), [db]);
 }
 
-/** A status in words. Red only for Overdue, Declined and Cancelled, and then with "! ". */
+/** A status in words. Red only for Overdue, Declined, Cancelled and Lost, and then with "! ". */
 export const STATUS_WORDS: Record<ListItem['status'], string> = {
   draft: 'Draft',
   unpaid: 'Unpaid',
@@ -35,14 +35,16 @@ export const STATUS_WORDS: Record<ListItem['status'], string> = {
   expired: 'Expired',
   superseded: 'Superseded',
   cancelled: '! Cancelled',
+  lost: '! Lost',
 };
 
 /** Whether a status is shown in red. */
 export const isBad = (status: ListItem['status']) => STATUS_WORDS[status].startsWith('! ');
 
-/** Opens a Document: a Draft at its last step, with the earlier steps behind it; an Issued one on its own screen. */
-export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'>) {
-  if (item.draft) for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: item.id });
+/** Opens a Document: a Draft at its last step, with the earlier steps behind it; an Issued one on its own screen; a Lost number in the Review, where it can be entered again. */
+export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { status?: ListItem['status'] }) {
+  if (item.status === 'lost') nav.open({ screen: 'review' });
+  else if (item.draft) for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: item.id });
   else nav.open({ screen: 'document', id: item.id });
 }
 

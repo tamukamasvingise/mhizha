@@ -292,6 +292,18 @@ describe('Mark as lost', () => {
     expect(counters()[1]).toBe('INV-0005');
   });
 
+  it('shows in the Documents list like a Cancelled number, carrying no money', () => {
+    on('2026-12-04');
+    re.markLost('INV', 3, 'No copy survives');
+    const items = d.list({ withLost: true });
+    expect(items[0]).toMatchObject({ id: 'lost:INV:3', type: 'INV', draft: false, title: 'INV-0003', customerName: '', jobTitle: 'Lost: No copy survives', date: '2026-12-04', total: 0, status: 'lost' });
+    expect(d.list({ filter: 'invoices', withLost: true }).map((x) => x.title)).toEqual(['INV-0003', 'INV-0002', 'INV-0001']);
+    expect(d.list({ filter: 'receipts', withLost: true })).toEqual([]);
+    expect(d.list().map((x) => x.title)).toEqual(['INV-0002', 'INV-0001']);
+    re.undoLost('INV', 3);
+    expect(d.list({ withLost: true }).map((x) => x.title)).toEqual(['INV-0002', 'INV-0001']);
+  });
+
   it('shows as Lost in the Review item until the item closes', () => {
     re.markLost('INV', 3, 'No copy survives');
     expect(numberNotes(restoreItems()[0]!)[0]).toBe('INV-0003: Lost: No copy survives [Enter again]');

@@ -37,7 +37,7 @@ import { shortDate } from '../dates';
 import type { PriceItem } from '../prices/priceList';
 import { addDays, daysBetween, longDate, longDateTime, TIME_ZONE, todayAt } from '../setup/dates';
 import { businessDetails, documentCounters, emptyBusiness, formatNumber, type BusinessDetails, type DocumentType } from '../setup/store';
-import { DETAILS_LOST, missingNumber, reentryProblems } from '../reentry/records';
+import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -181,7 +181,7 @@ export type ListItem = {
   date: string;
   total: Cents;
   /** Worked out: an Invoice's or Quotation's status; 'received' for a money Receipt, 'applied' for a "Deposit applied" or "Credit applied" one, 'refunded' for a Refund. */
-  status: InvoiceStatus | QuotationStatus | 'draft' | 'received' | 'applied' | 'refunded';
+  status: InvoiceStatus | QuotationStatus | 'draft' | 'received' | 'applied' | 'refunded' | 'lost';
 };
 
 const TYPE_NAMES: Record<DocumentType, string> = { QUO: 'Quotation', INV: 'Invoice', REC: 'Receipt', REF: 'Refund' };
@@ -1121,8 +1121,37 @@ export function documents(db: Db, clock: () => number) {
       db.update('document', id, { pdf_file_id: fileId });
     },
 
-    /** Drafts first, newest changed first; then Issued, newest first, same day higher number first. */
-    list({
+    /**
+     * Drafts first, newest changed first; then Issued, newest first, same day
+     * higher number first. `withLost` (the Documents tab) also lists each
+     * number marked Lost after a Restore on the day it was marked, like a
+     * Cancelled number but carrying no money (id "lost:INV:45").
+     */
+    list(options: { filter?: ListFilter; customerId?: string; jobId?: string; quotationId?: string; withLost?: boolean } = {}): ListItem[] {
+      const items = this.listDocuments(options);
+      const { filter = 'all', customerId, jobId, quotationId, withLost = false } = options;
+      if (!withLost || filter === 'drafts' || customerId !== undefined || jobId !== undefined || quotationId !== undefined) return items;
+      const types: readonly DocumentType[] | null = filter === 'all' ? null : FILTER_TYPES[filter];
+      for (const x of lostRecords(db)) {
+        if (types && !types.includes(x.type)) continue;
+        const item: ListItem = {
+          id: `lost:${x.type}:${x.number}`,
+          type: x.type,
+          draft: false,
+          title: x.printed,
+          customerName: '',
+          jobTitle: `Lost: ${x.reason}`,
+          date: x.lostOn,
+          total: 0,
+          status: 'lost',
+        };
+        const at = items.findIndex((y) => !y.draft && y.date <= x.lostOn);
+        items.splice(at === -1 ? items.length : at, 0, item);
+      }
+      return items;
+    },
+
+    listDocuments({
       filter = 'all',
       customerId,
       jobId,
