@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, StyleSheet, Text, View } from 'react-native';
-import { longDate, todayAt } from '../setup/dates';
+import { longDate, todayAt } from '../dates';
 import { useDb } from '../shell/Records';
 import { Toggle } from '../ui/fields';
 import { List, Row, Section } from '../ui/forms';

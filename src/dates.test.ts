@@ -1,8 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { dateOf, longDate, plainDate, shortDate } from './dates';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dateOf, longDate, plainDate, shortDate, today } from './dates';
 
 describe('plain dates', () => {
-  it('is the day on the phone, not in UTC', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is today in Harare, the Business's day, whatever the phone's own time zone", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.UTC(2026, 10, 27, 22, 30)));
+    expect(today()).toBe('2026-11-28');
+    vi.setSystemTime(new Date(Date.UTC(2026, 10, 27, 21, 59)));
+    expect(today()).toBe('2026-11-27');
+  });
+
+  it('reads a day picked on the calendar as that day, not in UTC', () => {
     expect(plainDate(new Date(2026, 10, 27, 23, 30))).toBe('2026-11-27');
     expect(plainDate(new Date(2026, 0, 5, 0, 10))).toBe('2026-01-05');
   });

@@ -10,7 +10,7 @@ import {
   sumInWords,
   type Discount,
 } from '../../core';
-import { longDate } from '../../dates';
+import { addDays, longDate, todayAt } from '../../dates';
 import { corrections } from '../../corrections';
 import { reentry } from '../../reentry';
 import { InputError } from '../../people';
@@ -19,7 +19,6 @@ import { jobStatusWord } from '../../people/screens/JobScreen';
 import { priceItems } from '../../prices/priceList';
 import { useDb } from '../../shell/Records';
 import { invoiceSteps, type InvoiceStep } from '../../shell/navigation';
-import { addDays, todayAt } from '../../setup/dates';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';

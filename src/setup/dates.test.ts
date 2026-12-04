@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, dateFromParts, longDate, longDateTime, todayAt } from './dates';
+import { addMonths, dateFromParts, longDate, longDateTime, todayAt } from '../dates';
 import { nextPeriodStart, periodContaining, periodLabel, type PeriodSetting } from './period';
 
 describe('plain dates', () => {

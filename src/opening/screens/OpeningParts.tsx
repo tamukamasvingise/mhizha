@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd } from '../../core';
-import { shortDate } from '../../dates';
+import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
 import { InputError } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { longDate } from '../../setup/dates';
 import { startDate } from '../../setup/store';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row, SmallButton } from '../../ui/forms';

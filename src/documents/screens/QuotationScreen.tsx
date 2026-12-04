@@ -4,7 +4,7 @@ import { formatUsd } from '../../core';
 import { InputError } from '../../people';
 import type { Nav } from '../../people/screens/common';
 import { invoiceSteps } from '../../shell/navigation';
-import { longDate, longDateTime, todayAt } from '../../setup/dates';
+import { longDate, longDateTime, todayAt } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';

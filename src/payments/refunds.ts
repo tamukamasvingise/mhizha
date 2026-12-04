@@ -4,14 +4,13 @@
 // date, method, reason), the allocations from the Deposit or Credit it used,
 // and the entry Deposits or Credit held / the money account, all in one save.
 import { formatUsd, isAccountingDate, PAYMENT_METHODS, postings, type Cents, type PaymentMethod } from '../core';
-import { shortDate } from '../dates';
+import { longDate, longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
 import { cancellationOf, type Cancelled } from '../corrections/records';
 import { lastRecordedAt, postEntry } from '../ledger';
 import type { CancelledMark } from '../pdf/invoice';
 import { addressLine, InputError } from '../people';
-import { longDate, longDateTime, todayAt } from '../setup/dates';
 import { businessDetails, formatNumber, type BusinessDetails } from '../setup/store';
 import { creditLots, creditTaken, useCredit } from './credit';
 import { depositLots, useLots } from './deposits';

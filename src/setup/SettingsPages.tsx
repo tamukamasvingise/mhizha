@@ -7,7 +7,7 @@ import { Icon } from '../ui/Icon';
 import { Button, SubTopBar, Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { lineHeight, radius, size, space, type } from '../ui/tokens';
-import { longDate } from './dates';
+import { longDate } from '../dates';
 import { fileUri } from './files';
 import {
   ContactForm,

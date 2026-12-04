@@ -7,7 +7,7 @@ import { Button, Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { lineHeight, radius, size, space, type } from '../ui/tokens';
 import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from './colour';
-import { dateFromParts, longDate, MONTHS, todayAt, type PlainDate } from './dates';
+import { dateFromParts, longDate, MONTHS, todayAt, type PlainDate } from '../dates';
 import { fileText, fileUri, keepSignature, pickPicture } from './files';
 import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from './period';
 import { SalesBeforeStartForm, saveSalesTexts, salesTexts } from '../opening/screens/OpeningParts';

@@ -1,12 +1,11 @@
 import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { today } from '../../dates';
+import { longDate, today } from '../../dates';
 import { useDocuments } from '../../documents/screens/common';
 import { WriteOffSheet } from '../../corrections/screens/CorrectionParts';
 import { InputError } from '../../people';
 import { callLink } from '../../people/contact';
 import { openLink, useProblems, type Nav } from '../../people/screens/common';
-import { longDate } from '../../setup/dates';
 import { useDb } from '../../shell/Records';
 import { reentry } from '../../reentry';
 import { TextField } from '../../ui/fields';

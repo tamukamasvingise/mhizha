@@ -19,13 +19,12 @@
 import { formatUsd, PAYMENT_METHOD_NAMES, postings, type Cents, type EntryLine, type PaymentMethod } from '../core';
 import { writtenOff } from '../corrections/records';
 import type { Db } from '../db';
-import { shortDate } from '../dates';
+import { addDays, MONTHS, type PlainDate, shortDate, todayAt } from '../dates';
 import { documents } from '../documents';
 import { customerOwes, postEntry, reverseEntry } from '../ledger';
 import { people } from '../people';
 import { appliedTo, payments } from '../payments';
 import type { Sub } from '../shell/navigation';
-import { addDays, MONTHS, todayAt, type PlainDate } from '../setup/dates';
 import { periodContaining } from '../setup/period';
 import { periodSetting, setupStatus, startDate, type DocumentType } from '../setup/store';
 import { reentry } from '../reentry';

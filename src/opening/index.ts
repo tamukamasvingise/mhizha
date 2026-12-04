@@ -18,7 +18,7 @@ import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
 import { undoWriteOffsOn, writtenOff } from '../corrections/records';
 import { appliedTo } from '../payments/allocations';
 import { InputError } from '../people';
-import { addMonths, longDate, longDateTime, todayAt } from '../setup/dates';
+import { addMonths, longDate, longDateTime, todayAt } from '../dates';
 import { startDate } from '../setup/store';
 
 export type OpeningKind = 'owed' | 'credit';

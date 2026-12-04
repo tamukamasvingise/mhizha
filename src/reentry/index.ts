@@ -8,7 +8,7 @@
 // The Review shows one item per type until every number is dealt with.
 import type { Db } from '../db';
 import { InputError } from '../people';
-import { todayAt } from '../setup/dates';
+import { todayAt } from '../dates';
 import type { DocumentType } from '../setup/store';
 import {
   draftFor,

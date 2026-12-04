@@ -13,7 +13,7 @@
 import { postings, type Cents, type PaymentMethod } from '../core';
 import type { Db } from '../db';
 import { postEntry } from '../ledger';
-import { todayAt } from '../setup/dates';
+import { todayAt } from '../dates';
 import { appliedTo } from './allocations';
 import { LIVE } from './deposits';
 import { issueReceipt, type Reentry } from './receipts';

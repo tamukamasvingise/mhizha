@@ -5,7 +5,7 @@ import { InputError } from '../../people';
 import { useDocuments } from '../../documents/screens/common';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { longDate } from '../../setup/dates';
+import { longDate } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';

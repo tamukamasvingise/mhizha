@@ -1,6 +1,6 @@
 // The Accounting period: how often the records are reviewed, counted from the
 // month the year starts.
-import { addMonths, dayBefore, MONTHS, monthStart, type PlainDate } from './dates';
+import { addMonths, dayBefore, MONTHS, monthStart, type PlainDate } from '../dates';
 
 /** `every` is the length in months; `yearStarts` is 1 (January) to 12. */
 export type PeriodSetting = { every: 1 | 3 | 12; yearStarts: number };

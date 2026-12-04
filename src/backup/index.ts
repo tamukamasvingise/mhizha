@@ -13,7 +13,7 @@
 // its path.
 import type { Db } from '../db';
 import type { SqlPlatform } from '../db/sql';
-import { longDate, todayAt, type PlainDate } from '../setup/dates';
+import { longDate, todayAt, type PlainDate } from '../dates';
 import { FORMAT, writeBackupFile, type Aes, type BackupKey, type RandomBytes, type Sink } from './format';
 import { utf8 } from './kdf';
 

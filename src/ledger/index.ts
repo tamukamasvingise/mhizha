@@ -4,7 +4,7 @@
 // changed or deleted; the database refuses both.
 import { ACCOUNT, post, reverse, type AccountCode, type Cents, type Entry, type EntryInput, type Journal } from '../core';
 import type { Db } from '../db';
-import { TIME_ZONE } from '../setup/dates';
+import { TIME_ZONE } from '../dates';
 
 /** Every entry ever posted, oldest first, as the core reads them. */
 export function readJournal(db: Db): Journal {

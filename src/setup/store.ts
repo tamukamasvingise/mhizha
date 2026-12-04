@@ -3,7 +3,7 @@
 // wizard and Settings both use these.
 import type { Db, Row } from '../db';
 import { BRAND_COLOURS, parseColour } from './colour';
-import { TIME_ZONE, type PlainDate } from './dates';
+import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
 
 /** A setup rule was broken. The message is plain words for the User. */

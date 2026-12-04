@@ -3,7 +3,7 @@
 // Plain TypeScript over `Db`; the network is passed in. Only the version file
 // is asked for: nothing about the User is sent.
 import type { Db, Row } from '../db';
-import type { PlainDate } from '../setup/dates';
+import type { PlainDate } from '../dates';
 import { isNewer, parseVersionFile, VERSION_FILE_URL } from './site';
 
 /** The part of `fetch` the check uses. It is called with the address alone. */

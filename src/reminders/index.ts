@@ -2,7 +2,7 @@
 // show. Plain TypeScript over `Db`, worked out from the records every time;
 // nothing is stored. expo.ts hands the plan to Android.
 import type { Db } from '../db';
-import { addDays, longDate, todayAt, type PlainDate } from '../setup/dates';
+import { addDays, longDate, todayAt, type PlainDate } from '../dates';
 
 export type ReminderKind = 'follow-up' | 'backup';
 

@@ -34,7 +34,7 @@ import { InputError } from '../people';
 import { appliedTo } from '../payments/allocations';
 import { creditHeld } from '../payments/credit';
 import { LIVE, moveDepositToCredit, quotationFamily } from '../payments/deposits';
-import { longDateTime, todayAt } from '../setup/dates';
+import { longDateTime, todayAt } from '../dates';
 import { isCancelled, undoWriteOffRecord, undoWriteOffsOn, writeOffsOf, writtenOff } from './records';
 
 export { cancellationOf, replacementOf, writeOffsOf, writtenOff, type Cancelled, type WriteOff } from './records';

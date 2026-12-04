@@ -7,7 +7,7 @@
 import { ACCOUNT, ACCOUNTS, MONEY_ACCOUNTS, type AccountCode, type Cents } from '../core';
 import type { Db } from '../db';
 import { salesBeforeStart } from '../opening';
-import { addDays, addMonths, dayBefore, monthStart, todayAt } from '../setup/dates';
+import { addDays, addMonths, dayBefore, monthStart, todayAt } from '../dates';
 
 /** From and to, both counted, as YYYY-MM-DD. */
 export type DateRange = { from: string; to: string };

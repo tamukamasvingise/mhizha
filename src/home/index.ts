@@ -4,11 +4,10 @@
 // comes last, opening the Back up screen.
 import { formatUsd } from '../core';
 import type { Db } from '../db';
-import { shortDate } from '../dates';
+import { shortDate, todayAt } from '../dates';
 import { documents } from '../documents';
 import { appliedTo } from '../payments';
 import { writtenOff } from '../corrections/records';
-import { todayAt } from '../setup/dates';
 import { backupReminder } from '../reminders';
 
 export type NeedsYouItem = {

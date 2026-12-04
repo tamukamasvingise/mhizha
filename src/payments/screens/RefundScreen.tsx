@@ -5,7 +5,7 @@ import { CancelledNotice, CancelSheet } from '../../corrections/screens/Correcti
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import { InputError } from '../../people';
 import { usePeople, type Nav } from '../../people/screens/common';
-import { longDate, longDateTime, todayAt } from '../../setup/dates';
+import { longDate, longDateTime, todayAt } from '../../dates';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';

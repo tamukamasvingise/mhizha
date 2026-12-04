@@ -20,7 +20,7 @@ import { DATABASE_NAME, openDatabase, steps as appSteps, type Db, type OpenResul
 import type { SqlPlatform } from '../db/sql';
 import type { RandomBytes } from '../db/uuid';
 import { checkOnOpen, type CheckRun } from '../health/checks';
-import { todayAt, type PlainDate } from '../setup/dates';
+import { todayAt, type PlainDate } from '../dates';
 import { businessDetails, DOCUMENT_TYPE_NAMES, documentCounters, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../setup/store';
 import { BackupError, type Aes, type BackupFile } from './format';
 import { fromUtf8 } from './kdf';

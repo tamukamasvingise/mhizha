@@ -18,14 +18,13 @@ import {
   type InvoiceStatus,
   type PaymentMethod,
 } from '../core';
-import { shortDate } from '../dates';
+import { longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
 import { documents, type FrozenCopy } from '../documents';
 import { lastRecordedAt, postEntry } from '../ledger';
 import { addressLine, InputError } from '../people';
 import type { ReceiptPrint } from '../pdf/receipt';
 import { receiptName } from '../opening';
-import { longDateTime, todayAt } from '../setup/dates';
 import { businessDetails, formatNumber, startDate } from '../setup/store';
 import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
 import { appliedTo } from './allocations';

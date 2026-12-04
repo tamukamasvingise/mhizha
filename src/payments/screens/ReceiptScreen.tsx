@@ -4,7 +4,7 @@ import { formatUsd } from '../../core';
 import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import type { Nav } from '../../people/screens/common';
-import { longDate, longDateTime } from '../../setup/dates';
+import { longDate, longDateTime } from '../../dates';
 import { List, Row, Section } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';

@@ -11,7 +11,7 @@ import { CancelledNotice, CancelSheet, WriteOffNotice, WriteOffSheet } from '../
 import { cancelledPdf, documentPdf, shareDocumentPdf } from '../../pdf/files';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { longDate, longDateTime } from '../../setup/dates';
+import { longDate, longDateTime } from '../../dates';
 import { List, Row, Section } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';

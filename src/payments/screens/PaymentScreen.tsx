@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { fillOldestFirst, formatUsd, parseUsd, type Cents, type PaymentMethod } from '../../core';
-import { shortDate } from '../../dates';
+import { longDate, shortDate, todayAt } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { InputError } from '../../people';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { longDate, todayAt } from '../../setup/dates';
 import { Choice, TextField, Toggle } from '../../ui/fields';
 import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';

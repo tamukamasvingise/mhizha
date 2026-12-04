@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
-import { shortDate } from '../../dates';
+import { longDate, shortDate, todayAt } from '../../dates';
 import { lastRecordedAt } from '../../ledger';
-import { longDate, todayAt } from '../../setup/dates';
 import { useReview } from '../../review/screens/ReviewScreen';
 import { useDb } from '../../shell/Records';
 import { tabs } from '../../shell/navigation';

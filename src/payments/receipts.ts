@@ -7,7 +7,7 @@ import { sumInWords, type Cents } from '../core';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
 import { people } from '../people';
-import { TIME_ZONE, todayAt } from '../setup/dates';
+import { TIME_ZONE, todayAt } from '../dates';
 import { businessDetails, documentCounters, formatNumber } from '../setup/store';
 
 const NO_SITE: FrozenCopy['site'] = {
