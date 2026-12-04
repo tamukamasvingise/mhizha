@@ -4,6 +4,7 @@ import { formatUsd } from '../../core';
 import { needsYou } from '../../home';
 import { totalOwed } from '../../ledger';
 import { useMoney, VatNotice } from '../../money/screens/MoneyTab';
+import { ReviewCard, useReview } from '../../review/screens/ReviewScreen';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { tabs } from '../../shell/navigation';
@@ -19,7 +20,8 @@ import { DocumentList, useDocuments } from './common';
 
 /**
  * Home: "Customers owe you" is the one big figure, with the VAT threshold
- * notice (until Got it) and the "Needs you" list under it. Until anything is
+ * notice (until Got it), the Open review card while a Review waits, and the
+ * "Needs you" list under it. Until anything is
  * issued, it says what to do first.
  */
 export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
@@ -32,6 +34,9 @@ export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
   const home = tabs.find((t) => t.id === 'home')!;
   const vat = m.vat();
   const items = needsYou(db, Date.now);
+  // Finishes the Review once nothing is left and posts the hidden adjustments due; once per visit to Home.
+  const r = useReview();
+  const [card] = useState(() => r.sweep());
   const gotIt = () => {
     m.gotIt();
     AccessibilityInfo.announceForAccessibility('The VAT notice is now only on the Money tab.');
@@ -44,6 +49,7 @@ export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
         <Text style={[styles.big, { color: c.fg }]}>{formatUsd(owed)}</Text>
       </View>
       {vat.onHome ? <VatNotice vat={vat} onGotIt={gotIt} onSeeSales={onMoney} /> : null}
+      {card ? <ReviewCard card={card} onOpen={() => nav.open({ screen: 'review' })} /> : null}
       {items.length > 0 ? (
         <Section title="Needs you">
           <List>

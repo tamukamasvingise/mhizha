@@ -17,7 +17,6 @@
 // again. They use their own source, so the sales shown, Documents, balances
 // and the VAT total never see them.
 import { formatUsd, PAYMENT_METHOD_NAMES, postings, type Cents, type EntryLine, type PaymentMethod } from '../core';
-import { corrections } from '../corrections';
 import { writtenOff } from '../corrections/records';
 import type { Db } from '../db';
 import { shortDate } from '../dates';
@@ -96,7 +95,6 @@ export function review(db: Db, clock: () => number) {
   const docs = documents(db, clock);
   const pay = payments(db, clock);
   const folk = people(db, today);
-  const fix = corrections(db, clock);
 
   const periodAt = (date: PlainDate): Period => periodContaining(date, periodSetting(db, date));
 
@@ -470,7 +468,7 @@ export function review(db: Db, clock: () => number) {
     /**
      * Does what a button says with the app's own actions, then keeps the
      * answer. Buttons that open a screen (kind 'open', 'make-invoice', 'call',
-     * 'write-off') are done by the screen; call `answer` after a Write-off.
+     * 'write-off') are done by the screen; it calls `answer` after a Write-off.
      */
     act(item: ReviewItem, action: ReviewAction, more: { finishedOn?: PlainDate } = {}) {
       db.transaction(() => {
@@ -504,14 +502,6 @@ export function review(db: Db, clock: () => number) {
       return db
         .all('SELECT period_start, item_key, answer, answered_on FROM review_answer ORDER BY rowid')
         .map((r) => ({ periodStart: String(r.period_start), key: String(r.item_key), answer: String(r.answer), answeredOn: String(r.answered_on) }));
-    },
-
-    /** Writes off an overdue Invoice from the Review ("Never going to pay"), then keeps the answer. */
-    writeOff(item: ReviewItem, invoiceId: string, reason: string) {
-      db.transaction(() => {
-        fix.writeOff(invoiceId, reason);
-        this.answer(item.key, 'Never going to pay');
-      });
     },
   };
 }
