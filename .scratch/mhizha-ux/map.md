@@ -25,6 +25,7 @@ Settled while charting:
 ## Decisions so far
 
 - [UX audit of the current app](issues/01-ux-audit-of-the-current-app.md): about 22 taps and 60 fields before the first Invoice is shared, where 4 fields are needed; findings in audit/ux-audit-build-v1.md.
+- [How addresses work in Zimbabwe](issues/02-how-addresses-work-in-zimbabwe.md): Number (free text, stand numbers too), Street (optional), Suburb, Town or city; Building or complex optional; no province or postcode.
 
 ## Not yet specified
 
