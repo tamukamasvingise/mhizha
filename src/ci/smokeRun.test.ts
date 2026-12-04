@@ -1,0 +1,55 @@
+// The emulator smoke run (spec section 14): which runs start it, on which
+// emulators, and that it needs no tool beyond adb. The run itself only runs
+// in GitHub Actions; these checks keep its wiring from drifting.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = join(__dirname, '..', '..');
+const read = (path: string) => readFileSync(join(root, path), 'utf8');
+
+/** The lines of one top-level job in ci.yml, up to the next job. */
+function job(name: string): string {
+  const lines = read('.github/workflows/ci.yml').split('\n');
+  const start = lines.indexOf(`  ${name}:`);
+  if (start < 0) return '';
+  const end = lines.findIndex((l, i) => i > start && /^ {2}[a-z][\w-]*:\s*$/.test(l));
+  return lines.slice(start, end < 0 ? undefined : end).join('\n');
+}
+
+describe('the emulator smoke run', () => {
+  const smoke = job('smoke');
+
+  it('runs on pull requests to main, release tags and a manual run, not on every push', () => {
+    const when = smoke.match(/^ {4}if: (.*)$/m)?.[1] ?? '';
+    expect(when).toContain("github.event_name == 'pull_request' && github.base_ref == 'main'");
+    expect(when).toContain("startsWith(github.ref, 'refs/tags/v')");
+    expect(when).toContain("github.event_name == 'workflow_dispatch'");
+    expect(when).not.toContain("'push'");
+  });
+
+  it('runs on Android 10 with 2 GB and on the current Android', () => {
+    expect(smoke).toMatch(/api: 29\s+ram: 2048M/);
+    expect(smoke).toMatch(/api: 36\s+ram: \d+M/);
+  });
+
+  it('starts the smoke script on the test APK', () => {
+    expect(smoke).toContain('needs: apk');
+    expect(smoke).toContain('bash scripts/ci/smoke-run.sh apk/mhizha-test.apk');
+  });
+
+  it('installs no tool: every step is checkout, the APK, the emulator or uploading results', () => {
+    const uses = [...smoke.matchAll(/uses: ([\w./-]+)@/g)].map((m) => m[1]);
+    expect(new Set(uses)).toEqual(
+      new Set(['actions/checkout', 'actions/download-artifact', 'reactivecircus/android-emulator-runner', 'actions/upload-artifact']),
+    );
+    expect(smoke).not.toMatch(/apt-get|pip |pnpm|npm |curl |wget /);
+  });
+
+  it('walks the main flow with adb alone', () => {
+    const script = read('scripts/ci/smoke-run.sh');
+    for (const step of ['setup', 'Customer', 'Quotation', 'Invoice', 'Payment', 'PDF', 'Backup', 'Restore'])
+      expect(script).toContain(`step "${step}`);
+    expect(script).not.toMatch(/maestro|appium|espresso|detox|uiautomator2|monkeyrunner|python/i);
+  });
+});
