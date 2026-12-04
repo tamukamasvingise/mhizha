@@ -75,10 +75,13 @@ walk_setup() {
   capture "$m-setup-name-missing"
   has "$m-setup-name-missing" 'Enter the name of your business' &&
     pass "$m: setup asks for the business name before moving on" || fail "$m: setup asks for the business name before moving on"
-  tap_first_field
-  adb shell input text 'Demo%sBuilding%sServices'
-  hide_keyboard
-  capture "$m-setup-business"
+  # A busy emulator now and then drops the tap or the typing; try again until the name is in.
+  for _ in 1 2 3; do
+    tap_first_field && sleep 1 && adb shell input text 'Demo%sBuilding%sServices'
+    hide_keyboard
+    capture "$m-setup-business"
+    has "$m-setup-business" 'Demo Building Services' && break
+  done
   has "$m-setup-business" 'Enter the name of your business' && fail "$m: the name error clears once a name is typed" ||
     pass "$m: the name error clears once a name is typed"
   local step
