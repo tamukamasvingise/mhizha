@@ -31,11 +31,11 @@ const invoice: InvoicePrint = {
   number: 'INV-0009',
   issueDate: '2026-11-26',
   dueDate: '2026-12-10',
-  quoteRef: '',
+  quotationRef: '',
   orderNo: '',
   business,
   customer: { name: 'Tendai Moyo', address: '4 Acacia Close, Borrowdale, Harare', phones: ['+263 77 123 4567'], email: '' },
-  site: { location: 'House, 4 Acacia Close, Borrowdale', contact: '' },
+  site: { nameAndAddress: 'House, 4 Acacia Close, Borrowdale', contact: '' },
   job: 'Electric fence and sliding gate motor',
   lines: [
     line('Electric fence energiser, 8 joule, with battery backup', 1_000, 'each', 28_500, 28_500),
@@ -75,7 +75,7 @@ describe('the Invoice page', () => {
     expect(text).toContain('Invoice No. INV-0009');
     expect(text).toContain('Date 26 Nov 2026');
     expect(text).toContain('Due date 10 Dec 2026');
-    expect(text).toContain('Bill to Name Tendai Moyo');
+    expect(text).toContain('Invoice to Name Tendai Moyo');
     expect(text).toContain('Job Electric fence and sliding gate motor');
     expect(text).toContain('2 Labour: installation, earthing and testing 3 day 135.00 405.00');
     expect(text).toContain('2.5 100m roll 41.99 104.98');
@@ -96,17 +96,17 @@ describe('the Invoice page', () => {
 
   it('leaves empty optional fields off instead of printing blank lines', () => {
     const [text] = pageTexts(invoiceHtml(invoice, noAssets).html);
-    for (const label of ['Quote ref.', 'Order No.', 'Contact', 'Email', 'Branch']) expect(text).not.toContain(label);
+    for (const label of ['Quotation ref.', 'Order No.', 'Contact', 'Email', 'Branch']) expect(text).not.toContain(label);
     expect(text).toContain(
       'Payment details Bank Example Bank Account name Demo Building Services Account No. 1234 5678 90 Mobile money EcoCash 077 000 0000',
     );
 
     const full = invoiceHtml(
-      { ...invoice, quoteRef: 'QUO-0012', orderNo: 'PO 4471', site: { ...invoice.site, contact: 'Mrs R. Moyo, 077 765 4321' } },
+      { ...invoice, quotationRef: 'QUO-0012', orderNo: 'PO 4471', site: { ...invoice.site, contact: 'Mrs R. Moyo, 077 765 4321' } },
       noAssets,
     );
     const [all] = pageTexts(full.html);
-    expect(all).toContain('Quote ref. QUO-0012');
+    expect(all).toContain('Quotation ref. QUO-0012');
     expect(all).toContain('Order No. PO 4471');
     expect(all).toContain('Contact Mrs R. Moyo, 077 765 4321');
 

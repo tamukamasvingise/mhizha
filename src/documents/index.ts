@@ -220,17 +220,17 @@ type PrintedNumbers = Pick<
 function printOf(
   f: FrozenCopy,
   n: PrintedNumbers,
-  more: { quoteRef?: string; quotation?: QuotationTerms; depositsApplied?: InvoicePrint['depositsApplied'] } = {},
+  more: { quotationRef?: string; quotation?: QuotationTerms; depositsApplied?: InvoicePrint['depositsApplied'] } = {},
 ): InvoicePrint {
   return {
     ...n,
     depositsApplied: more.depositsApplied ?? [],
-    quoteRef: more.quoteRef ?? '',
+    quotationRef: more.quotationRef ?? '',
     ...(more.quotation ? { quotation: more.quotation } : {}),
     business: f.business,
     customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones, email: f.customer.email },
     site: {
-      location: [f.site.name, addressLine(f.site.address)].filter(Boolean).join(', '),
+      nameAndAddress: [f.site.name, addressLine(f.site.address)].filter(Boolean).join(', '),
       contact: [f.site.contactName, f.site.contactPhone].filter(Boolean).join(', '),
     },
     job: f.job.title,
@@ -1043,7 +1043,7 @@ export function documents(db: Db, clock: () => number) {
      */
     printable(id: string, { asCancelled = false } = {}): InvoicePrint {
       const r = row(id);
-      const quoteRef = r.quotation_id == null ? '' : String(row(String(r.quotation_id)).printed_number);
+      const quotationRef = r.quotation_id == null ? '' : String(row(String(r.quotation_id)).printed_number);
       if (r.number != null) {
         const inv = this.issued(id);
         const quotation = inv.type === 'QUO' ? quotationTerms({ ...inv, validUntil: inv.validUntil! }) : undefined;
@@ -1061,7 +1061,7 @@ export function documents(db: Db, clock: () => number) {
           total: inv.total,
           sumInWords: inv.sumInWords,
         }, {
-          quoteRef,
+          quotationRef,
           quotation,
           depositsApplied:
             inv.type === 'INV'
@@ -1093,7 +1093,7 @@ export function documents(db: Db, clock: () => number) {
         total: draft.totals.total,
         sumInWords: draft.totals.total > 0 ? sumInWords(draft.totals.total) : 'Zero US dollars only',
       }, {
-        quoteRef,
+        quotationRef,
         quotation:
           draft.type === 'QUO'
             ? quotationTerms({

@@ -207,14 +207,14 @@ describe('an Invoice from a Quotation', () => {
     expect(problems(() => d.invoiceFrom(q))).toEqual({ accept: 'Mark QUO-0001 Accepted first, then make the Invoice.' });
   });
 
-  it('copies its Customer, Job and lines to a Draft, and prints its number as the Quote ref.', () => {
+  it('copies its Customer, Job and lines to a Draft, and prints its number as the Quotation ref.', () => {
     const q = issuedQuotation();
     d.accept(q, '2026-11-27');
     const inv = d.invoiceFrom(q);
     expect(d.draft(inv)).toMatchObject({ type: 'INV', customerId: tendai, jobId: kitchen, quotationId: q, discount: null });
     expect(d.draft(inv).lines.map((l) => [l.description, l.amount])).toEqual([['Labour', 18_000], ['Cable 2.5mm', 20_000]]);
     d.issue(inv);
-    expect(d.printable(inv).quoteRef).toBe('QUO-0001');
+    expect(d.printable(inv).quotationRef).toBe('QUO-0001');
     expect(customerOwes(db, tendai)).toBe(38_000);
     expect(d.quotation(q)).toMatchObject({ invoiced: 38_000, remaining: 0 });
   });

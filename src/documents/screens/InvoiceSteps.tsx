@@ -797,8 +797,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         <Row
           first
           title={customer.name}
-          subtitle={quotation ? 'Quotation for' : 'Bill to'}
-          label={`${quotation ? 'Quotation for' : 'Bill to'} ${customer.name}`}
+          subtitle={quotation ? 'Quotation for' : 'Invoice to'}
+          label={`${quotation ? 'Quotation for' : 'Invoice to'} ${customer.name}`}
           onPress={fixed ? undefined : () => nav.open({ screen: 'invoice-step', step: 'who', id: draft.id })}
         />
         <Row

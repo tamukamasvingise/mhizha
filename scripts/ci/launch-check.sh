@@ -377,7 +377,7 @@ for mode in light dark; do
   # An Invoice with no Quotation, step by step from New: who, which Job, the
   # lines with a 10% Discount, then check and issue. Home then shows what
   # Customers owe and the Documents tab lists it.
-  tap 'New Quotation, Invoice, Payment or Customer' && tap 'Invoice, Bill a Customer for a Job' || fail "$mode: New offers an Invoice"
+  tap 'New Quotation, Invoice, Payment or Customer' && tap 'Invoice, Invoice a Customer for a Job' || fail "$mode: New offers an Invoice"
   wait_for 'Who is it for?' && pass "$mode: New Invoice asks who it is for" || fail "$mode: New Invoice asks who it is for"
   capture "$mode-invoice-who"
   tap 'Test Customer' || fail "$mode: pick the Customer"

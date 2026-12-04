@@ -44,11 +44,11 @@ export type InvoicePrint = {
   issueDate: string;
   dueDate: string;
   /** The Quotation's number, when the Invoice came from one. */
-  quoteRef: string;
+  quotationRef: string;
   orderNo: string;
   business: BusinessDetails;
   customer: { name: string; address: string; phones: readonly string[]; email: string };
-  site: { location: string; contact: string };
+  site: { nameAndAddress: string; contact: string };
   job: string;
   lines: readonly { description: string; quantity: Thousandths; unit: string; unitPrice: Cents; amount: Cents }[];
   subtotal: Cents;
@@ -167,7 +167,7 @@ function titleBlock(p: InvoicePrint): Block {
           ['Invoice No.', p.number ?? ''],
           ['Date', shortDate(p.issueDate)],
           ['Due date', shortDate(p.dueDate)],
-          ['Quote ref.', p.quoteRef],
+          ['Quotation ref.', p.quotationRef],
         ],
   );
   const subs = [p.number === null ? 'Draft, not issued' : '', q?.revisionLine ?? '', p.reentered ? reenteredLine(p.reentered) : ''].filter(Boolean);
@@ -198,7 +198,7 @@ function parties(p: InvoicePrint): Block {
     ['Email', p.customer.email],
   ]);
   const where = filled([
-    ['Location', p.site.location],
+    ['Site', p.site.nameAndAddress],
     ['Job', p.job],
     ['Contact', p.site.contact],
     ['Order No.', p.orderNo],
@@ -207,7 +207,7 @@ function parties(p: InvoicePrint): Block {
   const inner = 19 + Math.max(kvHeight(who, valueW, f), kvHeight(where, valueW, f));
   const html =
     `<div class="parties" data-h="${inner}">` +
-    `<div><h2>${p.quotation ? 'Quotation for' : 'Bill to'}</h2>${kv(who)}</div><div><h2>${p.quotation ? 'Site / Job' : 'Job / Site'}</h2>${kv(where)}</div></div>`;
+    `<div><h2>${p.quotation ? 'Quotation for' : 'Invoice to'}</h2>${kv(who)}</div><div><h2>${p.quotation ? 'Site / Job' : 'Job / Site'}</h2>${kv(where)}</div></div>`;
   return { html, height: inner + 14 };
 }
 

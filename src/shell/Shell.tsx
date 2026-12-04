@@ -250,7 +250,7 @@ function NewSheet({
           ) : choice === 'Quotation' ? (
             <Row key={choice} first={i === 0} title="Quotation" subtitle="Offer a price for a Job" onPress={onQuotation} />
           ) : choice === 'Invoice' ? (
-            <Row key={choice} first={i === 0} title="Invoice" subtitle="Bill a Customer for a Job" onPress={onInvoice} />
+            <Row key={choice} first={i === 0} title="Invoice" subtitle="Invoice a Customer for a Job" onPress={onInvoice} />
           ) : (
             <View
               key={choice}
@@ -355,7 +355,7 @@ function Settings({
             Help
           </Text>
           <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>
-            <Row first title="Help and guides" subtitle="How to quote, invoice, take payments, back up and restore" onPress={onHelp} />
+            <Row first title="Help and guides" subtitle="How to make Quotations and Invoices, take Payments, back up and restore" onPress={onHelp} />
             <Tappable
               accessibilityRole="button"
               onPress={onReport}

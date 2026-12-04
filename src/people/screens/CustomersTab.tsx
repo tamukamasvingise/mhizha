@@ -24,7 +24,7 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
       <View style={local.gap}>
         <EmptyState
           title="No Customers yet"
-          body="Add the people and organisations you quote or bill. You can call or WhatsApp them from here."
+          body="Add the people and organisations you make Quotations and Invoices for. You can call or WhatsApp them from here."
         />
         <Button primary label="Add a Customer" onPress={() => nav.open({ screen: 'customer-form' })} />
       </View>

@@ -18,7 +18,7 @@ export function sampleInvoice(n: number, font: FontName): InvoicePrint {
     number: 'INV-0001',
     issueDate: '2026-11-27',
     dueDate: '2026-12-11',
-    quoteRef: '',
+    quotationRef: '',
     orderNo: '',
     business: {
       ...emptyBusiness(),
@@ -29,7 +29,7 @@ export function sampleInvoice(n: number, font: FontName): InvoicePrint {
       bankName: 'Example Bank',
     },
     customer: { name: 'Test Customer', address: 'Harare', phones: [], email: '' },
-    site: { location: 'Main site', contact: '' },
+    site: { nameAndAddress: 'Main site', contact: '' },
     job: 'Fence',
     lines,
     subtotal: 3_700 * n,

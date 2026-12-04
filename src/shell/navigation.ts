@@ -28,7 +28,7 @@ export const tabs: readonly Tab[] = [
     icon: 'people',
     empty: {
       title: 'No Customers yet',
-      body: 'The people and organisations you quote or bill are listed here. Tap New to add one.',
+      body: 'The people and organisations you make Quotations and Invoices for are listed here. Tap New to add one.',
     },
   },
   {
