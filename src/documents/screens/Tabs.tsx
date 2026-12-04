@@ -24,7 +24,7 @@ import { DocumentList, useDocuments } from './common';
  * "Needs you" list under it. Until anything is
  * issued, it says what to do first.
  */
-export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
+export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => void; onBackup: () => void }) {
   const c = useColours();
   const db = useDb();
   const d = useDocuments();
@@ -60,7 +60,7 @@ export function HomeTab({ nav, onMoney }: { nav: Nav; onMoney: () => void }) {
                 title={x.title}
                 subtitle={x.detail}
                 right={x.overdue ? <Text style={[parts.small, styles.strong, { color: c.bad }]}>! Overdue</Text> : undefined}
-                onPress={() => nav.open(x.opens)}
+                onPress={() => (x.opens.screen === 'backup' ? onBackup() : nav.open(x.opens))}
               />
             ))}
           </List>

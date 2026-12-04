@@ -1,4 +1,4 @@
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
@@ -17,6 +17,8 @@ import { addressLine, type Customer, type Note } from '..';
 import { callLink, whatsappFor, whatsappLink } from '../contact';
 import { openLink, styles, useProblems, usePeople, type Nav } from './common';
 import { jobStatusWord } from './JobScreen';
+import { syncReminders } from '../../reminders/expo';
+import { useReminderPermission } from '../../reminders/screens/Reminders';
 
 // One Customer: Call and WhatsApp first, the money held for them (Deposits
 // and Credit, apart from what they owe), then the follow-up date, Jobs,
@@ -28,7 +30,12 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const db = useDb();
   const d = useDocuments();
   const toast = useToast();
-  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [changes, refresh] = useReducer((n: number) => n + 1, 0);
+  const reminders = useReminderPermission();
+  // A follow-up set, done or undone, or the Customer archived: the phone's reminders follow.
+  useEffect(() => {
+    if (changes > 0) syncReminders(db);
+  }, [changes, db]);
   const [showArchivedJobs, setShowArchivedJobs] = useState(false);
   const [noteOpen, setNoteOpen] = useState<Note | 'new' | null>(null);
   const [addingOpening, setAddingOpening] = useState(false);
@@ -55,6 +62,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
     p.setFollowUp(id, date);
     refresh();
     toast.show(`Follow-up set for ${longDate(date)}.`);
+    reminders.remindersChanged();
   };
   const followUpDone = () => {
     const was = followUp!.dueDate;
@@ -141,8 +149,8 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
               followUp
                 ? followUp.dueDate <= today()
                   ? 'Due now. Mark it done once you have been in touch.'
-                  : 'The day to get back to this Customer.'
-                : 'Pick a day to get back to this Customer.'
+                  : 'Your phone reminds you at 8 in the morning that day.'
+                : 'Pick a day to get back to this Customer. Your phone reminds you that morning.'
             }
           />
           {followUp ? (
@@ -302,6 +310,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           nav.open({ screen: 'payment', customerId: id });
         }}
       />
+      {reminders.sheet}
       {toast.view}
     </View>
   );

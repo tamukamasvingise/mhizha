@@ -10,6 +10,7 @@ import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { backupLine, backupStatus, BackupFailure, BACKUP_FAILED, PASSWORD_MIN, passwordProblem, recordBackupAnswer } from '..';
+import { useReminderPermission } from '../../reminders/screens/Reminders';
 import { RestoreRow } from './RestoreScreen';
 import { backupPassword, deleteBackupFile, hasBackupPassword, setBackupPassword, shareBackup } from '../expo';
 
@@ -43,6 +44,7 @@ export function BackupSettings({ onOpen, onRestore }: { onOpen: () => void; onRe
 }
 
 export function BackupScreen({ onBack }: { onBack: () => void }) {
+  const reminders = useReminderPermission();
   const c = useColours();
   const db = useDb();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -98,6 +100,8 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
 
   function answer(saved: boolean, madeAt: number) {
     recordBackupAnswer(db, saved, madeAt);
+    // The weekly Backup reminder now counts from this Backup.
+    reminders.remindersChanged();
     deleteBackupFile(db);
     setStatus(backupStatus(db));
     setPhase(saved ? { kind: 'saved', madeAt } : { kind: 'not-saved' });
@@ -189,6 +193,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
           {hasPassword && phase.kind !== 'working' ? <PasswordSection /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      {reminders.sheet}
     </>
   );
 }

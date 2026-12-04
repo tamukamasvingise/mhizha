@@ -22,6 +22,7 @@ import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
 import { UpdateBanner, UpdateSettings } from '../updates/UpdateParts';
 import { useCheckFailed, useDb } from './Records';
+import { useKeepRemindersSet } from '../reminders/screens/Reminders';
 import {
   back,
   current,
@@ -54,6 +55,7 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const [place, setPlace] = useState<Place>(start);
   const [newOpen, setNewOpen] = useState(false);
+  useKeepRemindersSet();
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -138,7 +140,7 @@ export function Shell() {
           {tab.id === 'customers' ? (
             <CustomersTab nav={nav} />
           ) : tab.id === 'home' ? (
-            <HomeTab nav={nav} onMoney={() => setPlace(selectTab(place, 'money'))} />
+            <HomeTab nav={nav} onMoney={() => setPlace(selectTab(place, 'money'))} onBackup={() => setPlace(openBackup(place))} />
           ) : tab.id === 'documents' ? (
             <DocumentsTab nav={nav} />
           ) : (

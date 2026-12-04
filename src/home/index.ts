@@ -1,7 +1,7 @@
 // Home's "Needs you" list (spec section 3): what the User should act on now,
 // each opening the Customer or Document to act on. Worked out from the
 // records every time; nothing is stored. The Backup reminder (spec section 11)
-// joins this list with the Backup tickets.
+// comes last, opening the Back up screen.
 import { formatUsd } from '../core';
 import type { Db } from '../db';
 import { shortDate } from '../dates';
@@ -9,18 +9,19 @@ import { documents } from '../documents';
 import { appliedTo } from '../payments';
 import { writtenOff } from '../corrections/records';
 import { todayAt } from '../setup/dates';
+import { backupReminder } from '../reminders';
 
 export type NeedsYouItem = {
   /** Stable for the same thing, for list keys. */
   key: string;
   title: string;
   detail: string;
-  opens: { screen: 'customer'; id: string } | { screen: 'document'; id: string };
+  opens: { screen: 'customer'; id: string } | { screen: 'document'; id: string } | { screen: 'backup' };
   /** Shown with the red overdue cue. */
   overdue: boolean;
 };
 
-/** Follow-ups due, then overdue Invoices, then Quotations expired with no answer, then Quotations waiting for one. */
+/** Follow-ups due, then overdue Invoices, then Quotations expired with no answer, then Quotations waiting for one, then Make a Backup. */
 export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
   const today = todayAt(clock());
   const docs = documents(db, clock);
@@ -69,5 +70,18 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
         overdue: false,
       }));
 
-  return [...followUps, ...overdue, ...quotation(true), ...quotation(false)];
+  const reminder = backupReminder(db, clock);
+  const backup: NeedsYouItem[] = reminder.due
+    ? [{
+        key: 'backup',
+        title: 'Make a Backup',
+        detail: reminder.lastBackup
+          ? `Your records changed since your last Backup on ${shortDate(reminder.lastBackup)}`
+          : 'Your records changed and you have no Backup yet',
+        opens: { screen: 'backup' },
+        overdue: false,
+      }]
+    : [];
+
+  return [...followUps, ...overdue, ...quotation(true), ...quotation(false), ...backup];
 }

@@ -10,6 +10,7 @@ import { payments } from '../payments';
 import { noAddress, people } from '../people';
 import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, saveFile, startNew } from '../setup/store';
 import { countingBytes } from '../testing';
+import { backupReminder } from '../reminders';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
 import { BackupError, backupKey, openBackupFile, writeBackupFile } from './format';
 import { utf8 } from './kdf';
@@ -29,6 +30,7 @@ import {
 const MADE = Date.UTC(2026, 10, 26, 12, 30); // 26 November 2026, 14:30 in Harare
 const RESTORED = Date.UTC(2026, 11, 3, 8, 0); // 3 December 2026
 const PASSWORD = 'a good password';
+const DAY = 24 * 60 * 60 * 1000;
 let clock = MADE;
 
 /** One phone: its database folder and its document folder. */
@@ -207,8 +209,19 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     expect(done.checks.failed).toBe(false);
     expect(done.checks.results.some((r) => r.outcome === 'passed')).toBe(true);
     expect(db.get('SELECT count(*) AS n FROM check_log')!.n).toBeGreaterThan(0);
+    // Numbers issued after the Backup are not in it: the Backup reminder counts from the Backup restored.
+    expect(backupReminder(db, () => RESTORED + 8 * DAY)).toEqual({ due: true, lastBackup: '2026-11-26' });
     // Nothing is left over beside the records.
     expect(existsSync(join(fresh.dbDir, STAGED_DATABASE))).toBe(false);
+  });
+
+  it('a Restore alone is no change for the Backup reminder', async () => {
+    const bytes = await backUp(old, oldDb);
+    clock = RESTORED;
+    const fresh = phone();
+    const done = await finishRestore({ unpacked: await unpack(bytes, fresh), lastIssued: {}, current: open(fresh), io: io(fresh) });
+    if (!done.ok) throw new Error(done.message);
+    expect(backupReminder(done.db, () => RESTORED + 8 * DAY)).toEqual({ due: false, lastBackup: '2026-11-26' });
   });
 
   it('upgrades an older Backup with the normal steps', async () => {
