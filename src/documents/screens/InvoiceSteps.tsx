@@ -26,6 +26,7 @@ import { StepFoot, StepHead } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { VALID_DAYS, type Documents, type Draft, type LineInput } from '..';
+import { DOCUMENT_TYPES } from '../../setup/store';
 import { useDocuments } from './common';
 
 // Making a Quotation or an Invoice, one question per screen: who, which Job,
@@ -40,7 +41,6 @@ const QUESTIONS: Record<'QUO' | 'INV', Record<InvoiceStep, string>> = {
 };
 
 type Kind = 'QUO' | 'INV';
-const NAME: Record<Kind, string> = { QUO: 'Quotation', INV: 'Invoice' };
 
 type Props = { step: InvoiceStep; id?: string; type?: Kind; reentry?: number; nav: Nav };
 
@@ -48,12 +48,12 @@ type Props = { step: InvoiceStep; id?: string; type?: Kind; reentry?: number; na
 function titleFor(d: Documents, draft: Draft | null, kind: Kind, reentry?: number): string {
   if (draft?.reentry) return `Enter again ${draft.reentry.printed}`;
   if (!draft && reentry !== undefined) return `Enter again ${d.printedNumber(kind, reentry)}`;
-  if (!draft) return `New ${NAME[kind]}`;
+  if (!draft) return `New ${DOCUMENT_TYPES[kind].name}`;
   if (draft.revisesId) {
     const [base, rev] = d.numberFor(draft.id).split(' Rev ');
     return `Revision ${rev} of ${base}`;
   }
-  return `Draft ${NAME[kind]}`;
+  return `Draft ${DOCUMENT_TYPES[kind].name}`;
 }
 
 export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
@@ -62,7 +62,7 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
   const p = usePeople();
   const draft = id ? d.draft(id) : null;
   const kind: Kind = draft ? (draft.type as Kind) : (type ?? 'INV');
-  const name = NAME[kind];
+  const name = DOCUMENT_TYPES[kind].name;
   const fixed = draft !== null && (draft.revisesId !== null || draft.quotationId !== null);
   const n = invoiceSteps.indexOf(step) + 1;
   const goTo = (next: InvoiceStep, draftId: string) => nav.open({ screen: 'invoice-step', step: next, id: draftId });
@@ -163,7 +163,7 @@ function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kin
   if (all.length === 0)
     return (
       <View style={styles.group}>
-        <Text style={[parts.body, { color: c.label }]}>{`No Customers yet. Add the Customer first, then make the ${NAME[kind]}.`}</Text>
+        <Text style={[parts.body, { color: c.label }]}>{`No Customers yet. Add the Customer first, then make the ${DOCUMENT_TYPES[kind].name}.`}</Text>
         <Button label="Add a Customer" onPress={() => nav.replace({ screen: 'customer-form' })} />
       </View>
     );
@@ -238,7 +238,7 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
           </List>
         ) : (
           <Text style={[parts.body, { color: c.label }]}>
-            {`No Jobs yet for ${customer.name}. Tap New Job to add the work this ${NAME[draft.type as Kind]} is for.`}
+            {`No Jobs yet for ${customer.name}. Tap New Job to add the work this ${DOCUMENT_TYPES[draft.type as Kind].name} is for.`}
           </Text>
         )}
       </Section>
@@ -665,7 +665,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const customer = p.customer(draft.customerId);
   const job = draft.jobId ? p.job(draft.jobId) : null;
   const quotation = draft.type === 'QUO';
-  const name = NAME[draft.type as Kind];
+  const name = DOCUMENT_TYPES[draft.type as Kind].name;
   const number = d.numberFor(draft.id);
   const fixed = draft.revisesId !== null || draft.quotationId !== null;
   const validUntil = draft.validUntil ?? addDays(issueDay, VALID_DAYS);

@@ -35,6 +35,7 @@ import { appliedTo } from '../payments/allocations';
 import { creditHeld } from '../payments/credit';
 import { LIVE, moveDepositToCredit, quotationFamily } from '../payments/deposits';
 import { longDateTime, todayAt } from '../dates';
+import { DOCUMENT_TYPES, type DocumentType } from '../setup/store';
 import { isCancelled, undoWriteOffRecord, undoWriteOffsOn, writeOffsOf, writtenOff } from './records';
 
 export { cancellationOf, replacementOf, writeOffsOf, writtenOff, type Cancelled, type WriteOff } from './records';
@@ -146,9 +147,7 @@ export function corrections(db: Db, clock: () => number) {
   }
 
   function kindOf(r: Row): CancelCheck['kind'] {
-    if (r.type === 'INV') return 'invoice';
-    if (r.type === 'QUO') return 'quotation';
-    if (r.type === 'REF') return 'refund';
+    if (r.type !== 'REC') return DOCUMENT_TYPES[r.type as DocumentType].name.toLowerCase() as 'invoice' | 'quotation' | 'refund';
     return db.get('SELECT 1 AS x FROM payment WHERE receipt_id = ?', [String(r.id)]) ? 'money-receipt' : 'applied-receipt';
   }
 

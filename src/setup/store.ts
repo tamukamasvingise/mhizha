@@ -215,11 +215,12 @@ export type DocumentCounter = {
   locked: boolean;
 };
 
-export const DOCUMENT_TYPE_NAMES: Record<DocumentType, string> = {
-  QUO: 'Quotations',
-  INV: 'Invoices',
-  REC: 'Receipts',
-  REF: 'Refunds',
+/** The one map from a type's code to its glossary name: "Invoice", "Invoices". */
+export const DOCUMENT_TYPES: Record<DocumentType, { name: string; plural: string }> = {
+  QUO: { name: 'Quotation', plural: 'Quotations' },
+  INV: { name: 'Invoice', plural: 'Invoices' },
+  REC: { name: 'Receipt', plural: 'Receipts' },
+  REF: { name: 'Refund', plural: 'Refunds' },
 };
 
 const ORDER: readonly DocumentType[] = ['QUO', 'INV', 'REC', 'REF'];
@@ -258,7 +259,7 @@ export function setStartingNumber(db: Db, type: DocumentType, n: number): void {
     throw new SetupError(`Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.`);
   const c = documentCounters(db).find((x) => x.type === type);
   if (!c) throw new SetupError('No such Document type.');
-  if (c.locked) throw new SetupError(`${DOCUMENT_TYPE_NAMES[type]} have been Issued, so their numbers can no longer change.`);
+  if (c.locked) throw new SetupError(`${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.`);
   const row = db.get('SELECT id FROM document_counter WHERE type = ?', [type])!;
   db.update('document_counter', String(row.id), { starting_number: n });
 }

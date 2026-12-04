@@ -8,6 +8,7 @@ import { useDb } from '../../shell/Records';
 import { SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { size, space } from '../../ui/tokens';
+import { DOCUMENT_TYPES } from '../../setup/store';
 import { useDocuments } from './common';
 
 // A Draft's pages as they would print, marked DRAFT. Rebuilt each time it is
@@ -19,7 +20,7 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
   const db = useDb();
   const d = useDocuments();
   const { width } = useWindowDimensions();
-  const name = d.draft(id).type === 'QUO' ? 'Quotation' : 'Invoice';
+  const name = DOCUMENT_TYPES[d.draft(id).type].name;
   const page = useMemo(() => {
     try {
       const printed = d.printable(id);

@@ -26,7 +26,7 @@ import { people } from '../people';
 import { appliedTo, payments } from '../payments';
 import type { Sub } from '../shell/navigation';
 import { periodContaining } from '../setup/period';
-import { periodSetting, setupStatus, startDate, type DocumentType } from '../setup/store';
+import { DOCUMENT_TYPES, periodSetting, setupStatus, startDate, type DocumentType } from '../setup/store';
 import { reentry } from '../reentry';
 
 import { ADJUSTMENT_SOURCE } from './adjustments';
@@ -425,7 +425,7 @@ export function review(db: Db, clock: () => number) {
       const id = String(x.id);
       add({
         key: `draft:${id}`,
-        sentence: `A Draft ${x.type === 'QUO' ? 'Quotation' : 'Invoice'} for ${String(x.name)} was never issued.`,
+        sentence: `A Draft ${DOCUMENT_TYPES[x.type as DocumentType].name} for ${String(x.name)} was never issued.`,
         actions: [
           { kind: 'open', label: 'Finish', sub: { screen: 'document', id } },
           { kind: 'delete-draft', label: 'Delete', draftId: id },

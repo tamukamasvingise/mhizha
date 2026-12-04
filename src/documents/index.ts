@@ -35,7 +35,7 @@ import { addressLine, InputError, people, type Address, type CustomerKind } from
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
 import type { PriceItem } from '../prices/priceList';
-import { businessDetails, documentCounters, emptyBusiness, formatNumber, type BusinessDetails, type DocumentType } from '../setup/store';
+import { businessDetails, DOCUMENT_TYPES, documentCounters, emptyBusiness, formatNumber, type BusinessDetails, type DocumentType } from '../setup/store';
 import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
 
 export type LineInput = {
@@ -183,7 +183,6 @@ export type ListItem = {
   status: InvoiceStatus | QuotationStatus | 'draft' | 'received' | 'applied' | 'refunded' | 'lost';
 };
 
-const TYPE_NAMES: Record<DocumentType, string> = { QUO: 'Quotation', INV: 'Invoice', REC: 'Receipt', REF: 'Refund' };
 const FILTER_TYPES: Record<Exclude<ListFilter, 'all' | 'drafts'>, DocumentType[]> = {
   quotations: ['QUO'],
   invoices: ['INV'],
@@ -692,7 +691,7 @@ export function documents(db: Db, clock: () => number) {
     issue(id: string, options: { deposit?: Cents; credit?: Cents; depositReceipt?: number; creditReceipt?: number } = {}): string {
       return db.transaction(() => {
         const draft = this.draft(id);
-        const name = TYPE_NAMES[draft.type];
+        const name = DOCUMENT_TYPES[draft.type].name;
         const at = clock();
         const issuedAt = new Date(at).toISOString();
         // Entered again after a Restore: dated the day it was first issued, under its own number.
@@ -1185,7 +1184,7 @@ export function documents(db: Db, clock: () => number) {
               id: String(r.id),
               type,
               draft: true,
-              title: `Draft ${TYPE_NAMES[type]}`,
+              title: `Draft ${DOCUMENT_TYPES[type].name}`,
               customerName: String(r.customer_name),
               jobTitle: r.job_title == null ? '' : String(r.job_title),
               date: todayAt(Date.parse(String(r.changed_at))),

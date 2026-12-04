@@ -15,7 +15,7 @@ import { SignaturePad } from './SignaturePad';
 import {
   businessDetails,
   choosePeriod,
-  DOCUMENT_TYPE_NAMES,
+  DOCUMENT_TYPES,
   documentCounters,
   emptyBusiness,
   FONTS,
@@ -398,7 +398,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
   return (
     <>
       {documentCounters(db).map((counter) => {
-        const name = DOCUMENT_TYPE_NAMES[counter.type];
+        const name = DOCUMENT_TYPES[counter.type].plural;
         if (counter.locked)
           return (
             <View key={counter.type} accessible style={local.field}>

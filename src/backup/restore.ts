@@ -21,7 +21,7 @@ import type { SqlPlatform } from '../db/sql';
 import type { RandomBytes } from '../db/uuid';
 import { checkOnOpen, type CheckRun } from '../health/checks';
 import { todayAt, type PlainDate } from '../dates';
-import { businessDetails, DOCUMENT_TYPE_NAMES, documentCounters, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../setup/store';
+import { businessDetails, DOCUMENT_TYPES, documentCounters, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../setup/store';
 import { BackupError, type Aes, type BackupFile } from './format';
 import { fromUtf8 } from './kdf';
 import { recordBackupAnswer, type BackupInfo } from '.';
@@ -181,7 +181,7 @@ function previewOf(db: Db, info: BackupInfo): RestorePreview {
     documents: Number(db.get('SELECT count(*) AS n FROM (SELECT DISTINCT type, number FROM document WHERE number IS NOT NULL)')?.n ?? 0),
     lastNumbers: documentCounters(db).map((c) => ({
       type: c.type,
-      name: DOCUMENT_TYPE_NAMES[c.type],
+      name: DOCUMENT_TYPES[c.type].plural,
       prefix: c.prefix,
       last: c.lastNumber,
       shown: c.lastNumber == null ? 'None yet' : formatNumber(c.prefix, c.lastNumber),
