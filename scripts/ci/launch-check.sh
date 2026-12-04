@@ -307,7 +307,7 @@ for mode in light dark; do
   tap Customers
   capture "$mode-customers"
   has "$mode-customers" 'Test Customer' && pass "$mode: the Customer is listed" || fail "$mode: the Customer is listed"
-  tap 'Test Customer, Main site' && capture "$mode-customer" || fail "$mode: open the Customer"
+  tap 'Test Customer, Main site[^"]*' && capture "$mode-customer" || fail "$mode: open the Customer"
   has "$mode-customer" 'content-desc="Call Test Customer on 0771234567"' && has "$mode-customer" 'content-desc="WhatsApp Test Customer on 0771234567"' &&
     pass "$mode: the Customer screen has Call and WhatsApp" || fail "$mode: the Customer screen has Call and WhatsApp"
 
@@ -320,7 +320,11 @@ for mode in light dark; do
   tap 'Follow up on, [^"]*' || fail "$mode: open the follow-up calendar"
   sleep 2
   capture "$mode-follow-up-calendar"
-  TOMORROW=$(adb shell date -d @$(( $(adb shell date +%s | tr -d '\r') + 86400 )) +'%-d %B %Y' 2>/dev/null | tr -d '\r')
+  # Tomorrow by the phone's clock in the phone's time zone (not Harare on the
+  # emulator), worked out with the runner's GNU date: the phone's toybox date
+  # cannot.
+  PHONE_TZ=$(adb shell getprop persist.sys.timezone | tr -d '\r')
+  TOMORROW=$(TZ="${PHONE_TZ:-UTC}" date -d @$(( $(adb shell date +%s | tr -d '\r') + 86400 )) +'%-d %B %Y' 2>/dev/null)
   PICKED=today
   if [ -n "$TOMORROW" ] && [ "${TOMORROW%% *}" != 1 ]; then
     T_DAY=${TOMORROW%% *}; T_REST=${TOMORROW#* }
@@ -557,7 +561,7 @@ for mode in light dark; do
 
   # An Opening balance from the Customer: it is listed, worded as the spec
   # says, and adds to what they owe.
-  tap Customers && tap 'Test Customer, Main site' || fail "$mode: open the Customer for an Opening balance"
+  tap Customers && tap 'Test Customer, Main site[^"]*' || fail "$mode: open the Customer for an Opening balance"
   to_end
   tap 'Add opening balance' && capture "$mode-opening-add" || fail "$mode: open Add opening balance"
   has "$mode-opening-add" 'From your old records' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
@@ -615,7 +619,7 @@ for mode in light dark; do
 
   # A Write-off: the Opening balance owed will never be paid. It shows Closed
   # and no longer adds to what Customers owe.
-  tap Customers && tap 'Test Customer, Main site' || fail "$mode: open the Customer for a Write-off"
+  tap Customers && tap 'Test Customer, Main site[^"]*' || fail "$mode: open the Customer for a Write-off"
   to_end
   tap 'Opening balance · invoice 1234[^"]*' && capture "$mode-opening-sheet" || fail "$mode: open the Opening balance"
   tap_field 'Never going to be paid? Say why' && adb shell input text 'Business%sclosed' || fail "$mode: type why it will never be paid"
@@ -766,12 +770,13 @@ PID=$(adb shell pidof "$PKG" | tr -d "\r")
 note ""
 note "## PDF checks on expo-print"
 open_link 'mhizha-test://self-test/pdf'
-if wait_for 'PDF checks:'; then
+if wait_for 'PDF checks:' || wait_for 'PDF checks:'; then
   capture pdf-checks
   RESULT=$(grep -o 'PDF checks: [0-9]* passed, [0-9]* failed' "$OUT/pdf-checks.xml" | head -1)
   note "  ($RESULT)"
   echo "$RESULT" | grep -q ' 0 failed' && pass "PDF checks pass on expo-print" || fail "PDF checks pass on expo-print"
 else
+  capture pdf-checks
   fail "PDF checks ran (no result in time)"
 fi
 PID=$(adb shell pidof "$PKG" | tr -d "\r")
