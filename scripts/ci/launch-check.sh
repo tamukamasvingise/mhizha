@@ -7,7 +7,8 @@
 # on it and turns it into an Invoice that applies it, keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
 # Customer, cancels and replaces an Invoice, writes off the Opening balance,
-# makes a Backup (password, Share menu, Did you save it?), opens the problem report,
+# makes a Backup (password, Share menu, Did you save it?), opens Restore from the
+# first screen and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
@@ -180,6 +181,11 @@ walk_setup() {
   if wait_for 'Start new'; then pass "$m: a new install offers Start new"; else fail "$m: a new install offers Start new"; return; fi
   capture "$m-first"
   has "$m-first" 'text="Restore from a backup"' && pass "$m: first screen offers Restore from a backup" || fail "$m: first screen offers Restore from a backup"
+  # Restore from the first screen asks for the file straight away (nothing to replace yet); Back returns.
+  tap 'Restore from a backup' && capture "$m-restore-first" || fail "$m: open Restore from the first screen"
+  has "$m-restore-first" 'text="Pick the backup file"' && ! has "$m-restore-first" 'Type RESTORE' &&
+    pass "$m: Restore from the first screen asks for the backup file" || fail "$m: Restore from the first screen asks for the backup file"
+  back_until 'Start new' 2 || fail "$m: back from Restore to the first screen"
   tap 'Start new' || { fail "$m: tap Start new"; return; }
   wait_for 'What is your business called?' && pass "$m: Start new opens setup" || fail "$m: Start new opens setup"
   hide_keyboard
@@ -640,6 +646,22 @@ for mode in light dark; do
   to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
   has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
   back_until 'Documents and money' 2 || fail "$mode: back from Back up to Settings"
+
+  # Restore from Settings (spec section 11): replaces everything, so RESTORE is typed first.
+  found=1
+  for _ in 1 2 3 4; do tap 'Restore from a backup, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
+  [ $found -eq 0 ] && capture "$mode-restore" || fail "$mode: open Restore from Settings"
+  has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'keeps a copy of the records here now' &&
+    pass "$mode: Restore from Settings asks for RESTORE and says a copy is kept" || fail "$mode: Restore from Settings asks for RESTORE and says a copy is kept"
+  tap_field 'Type RESTORE to go on' && adb shell input text 'restor' || fail "$mode: type the wrong word"
+  hide_keyboard
+  tap 'Go on' && capture "$mode-restore-wrong" || fail "$mode: tap Go on"
+  has "$mode-restore-wrong" 'Type RESTORE in capital letters' && pass "$mode: Restore refuses anything but RESTORE" || fail "$mode: Restore refuses anything but RESTORE"
+  tap_field 'Type RESTORE to go on' && adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' 1 2 3 4 5 6) && adb shell input text 'RESTORE' || fail "$mode: type RESTORE"
+  hide_keyboard
+  tap 'Go on' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
+  has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
+  back_until 'Documents and money' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
 
   # The problem report from Settings.
