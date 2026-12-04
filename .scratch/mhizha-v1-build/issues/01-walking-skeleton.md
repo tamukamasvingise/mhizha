@@ -10,7 +10,7 @@
 - [x] GitHub Actions runs Vitest and builds a `.test` APK (arm64-v8a, armeabi-v7a, x86_64) signed with the test key on every push
 - [x] The emulator job installs the APK on Android 10 (2 GB) and current, and checks it launches to Home
 - [x] The design tokens from Main screens prototype become the app's `DESIGN-SYSTEM.md`; one orange accent on greys
-- [ ] Every screen passes the ui-standards bar in light and dark at the baseline 720p size
+- [x] Every screen passes the ui-standards bar in light and dark at the baseline 720p size
 
 ## Comments
 
