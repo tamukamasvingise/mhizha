@@ -207,7 +207,7 @@ capture home
 
 step "Customer, with a Job"
 tap Customers && tap 'Add a Customer' || fail "open New Customer"
-wait_for 'Save Customer' || fail "New Customer opens"
+wait_for 'Fill in from phone contacts' || fail "New Customer opens"
 tap_field Name && adb shell input text 'Test%sCustomer' || fail "type the Customer's name"
 tap_field 'Phone \(optional\)' && adb shell input text '0771234567' || fail "type the phone"
 hide_keyboard
@@ -300,13 +300,20 @@ else
   fail "the Backup file is made"
 fi
 tap "Yes, it(.|&apos;)s saved" || fail "answer Yes"
+# The weekly Backup reminder starts with this answer. Android 13 and later
+# have not been asked to notify yet, so Mhizha says why, then Android asks.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '')" -ge 33 ]; then
+  wait_for 'Allow reminders?' && pass "the first Backup asks to allow reminders" || fail "the first Backup asks to allow reminders"
+  tap 'Allow reminders' || fail "tap Allow reminders"
+  wait_for 'permission_allow_button' && tap 'Allow' || fail "allow notifications"
+fi
 wait_for 'Backed up on' && pass "Yes records the backup date" || fail "Yes records the backup date"
 capture backup-done
 back_until 'content-desc="Settings"' 3 || fail "back to the tabs"
 
 # A Customer added after the Backup, which the Restore must drop.
 tap 'New Quotation, Invoice, Payment or Customer' && tap 'Customer, A person or organisation you work for' || fail "New offers a Customer"
-wait_for 'Save Customer' || fail "New Customer opens from New"
+wait_for 'Fill in from phone contacts' || fail "New Customer opens from New"
 tap_field Name && adb shell input text 'After%sBackup' || fail "type the second Customer's name"
 hide_keyboard
 to_end
