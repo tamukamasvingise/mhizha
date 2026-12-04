@@ -27,6 +27,7 @@ Settled while charting:
 - [UX audit of the current app](issues/01-ux-audit-of-the-current-app.md): about 22 taps and 60 fields before the first Invoice is shared, where 4 fields are needed; findings in audit/ux-audit-build-v1.md.
 - [How addresses work in Zimbabwe](issues/02-how-addresses-work-in-zimbabwe.md): Number (free text, stand numbers too), Street (optional), Suburb, Town or city; Building or complex optional; no province or postcode.
 - [The quick start screen](issues/03-the-quick-start-screen.md): Welcome → your name and number → Restore from backup → App lock → Home; the Business starts with the person's name; defaults silent, changeable in Settings.
+- [Who signs and authorises: the person behind the Business](issues/11-who-signs-and-authorises.md): no law needs a person's signature on any Document; the Business is the party and its User signs as custom (Prepared by, Authorised signature, Received by, Paid by); the owner approves Refunds, Write-offs and Cancels when there is staff.
 
 ## Not yet specified
 
