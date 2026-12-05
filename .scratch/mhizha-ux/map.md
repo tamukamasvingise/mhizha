@@ -31,6 +31,7 @@ Settled while charting:
 - [The person's role in the app](issues/12-the-persons-role-in-the-app.md): Settings › You holds name, phone, signature (required) and a free-text position; the signature moves to the User and is asked at the first Issue; signature sections print signature, name and position; no Contact line.
 - [Finishing setup later](issues/04-finishing-setup-later.md): a Home card lists Set up your business, Your profile, Logo and colours, How customers pay you, and goes when done or hidden; everything else is asked when it first matters; Settings becomes You, Your business, Documents, Records, This phone.
 - [The more-details pattern](issues/05-the-more-details-pattern.md): one "More details" row above the main button opens a sheet of the optional fields; filled ones show as a short summary on the form; in forms that are already sheets it becomes a second page; prototype on branch prototype/more-details.
+- [A built-in list of suburbs](issues/13-a-built-in-list-of-suburbs.md): OpenStreetMap and GeoNames give about 440 suburbs in about 30 towns, about 20 KB, shippable with credits (ODbL file, CC BY); too thin to rely on, so it only suggests.
 
 ## Not yet specified
 
