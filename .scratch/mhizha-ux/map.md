@@ -20,7 +20,7 @@ Settled while charting:
 - Address: Street address, Building or complex, Suburb, Town or city; Province and Country filled in from the Suburb, never asked (owner, 2026-12-05; detail in Address fields).
 - Phone: one number field with "+ Add another number"; each number may carry a tag saying what kind it is (Mobile, Business, Direct line, Home, Other); WhatsApp stays as today (owner, 2026-12-05; detail in Phone numbers and tags).
 - Optional fields are hidden on every form. Only required fields show at first; every optional field sits behind "More details" (owner, 2026-12-05; how it works: The more-details pattern).
-- App icon: keep the current drawing and recolour it in Mhizha's colours. A gradient is fine; few colours.
+- App icon: keep the current drawing (the chevron) in Mhizha's orange (detail in App icon in Mhizha colours).
 
 ## Decisions so far
 
@@ -36,6 +36,7 @@ Settled while charting:
 - [Phone numbers and tags](issues/07-phone-numbers-and-tags.md): one Phone field plus "+ Add another number" on Customer, Business and You; optional tags Mobile, Business, Direct line, Home, Other; phone lists hold number-and-tag pairs; tags print before the number; WhatsApp unchanged; contacts come in untagged.
 - [Essential fields per form](issues/08-essential-fields-per-form.md): only Name and Phone open on a new Customer; the Job step skips itself with one open Job; Unit, Due date, Order No., Discount, Quotation terms and Separate receipts go behind More details; Quotations take the Business's own validity days from Settings › Documents; Payment and Refund keep their fields, with one-choice shortcuts.
 - [Copy rules and instruction text](issues/09-copy-rules-and-instruction-text.md): natural, professional wording with no filler or over-promising; leads one sentence of 12 words at most, hints 8 words and only for an example, format or limit; loss warnings up to 20 words stay on screen; explanations move to Help behind a "How this works" link; rules go in DESIGN-SYSTEM.md with a word-count test.
+- [App icon in Mhizha colours](issues/10-app-icon-in-mhizha-colours.md): the chevron is the one Mhizha mark, launcher and in-app (the house goes); one flat orange from the tokens, no gradient; white chevron on a #C2410C plate for the launcher, `brand` on `page` for the splash; one one-colour file for themed and notification icons.
 
 ## Not yet specified
 
