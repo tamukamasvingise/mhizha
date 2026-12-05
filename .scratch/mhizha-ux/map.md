@@ -18,7 +18,7 @@ Settled while charting:
 
 - Fast start: a few short screens, then Home (detail in The quick start screen). Logo, colours and address wait on a "Finish setting up" card on Home. Everything set up later can also be changed in Settings.
 - Address: Street address, Building or complex, Suburb, Town or city; Province and Country filled in from the Suburb, never asked (owner, 2026-12-05; detail in Address fields).
-- Phone: one number field, with a small control beside it to add more numbers. Each number can carry a tag (such as WhatsApp, Business, Direct line) that tells the user which number to use.
+- Phone: one number field with "+ Add another number"; each number may carry a tag saying what kind it is (Mobile, Business, Direct line, Home, Other); WhatsApp stays as today (owner, 2026-12-05; detail in Phone numbers and tags).
 - Optional fields are hidden on every form. Only required fields show at first; every optional field sits behind "More details" (owner, 2026-12-05; how it works: The more-details pattern).
 - App icon: keep the current drawing and recolour it in Mhizha's colours. A gradient is fine; few colours.
 
@@ -33,12 +33,12 @@ Settled while charting:
 - [The more-details pattern](issues/05-the-more-details-pattern.md): one "More details" row above the main button opens a sheet of the optional fields; filled ones show as a short summary on the form; in forms that are already sheets it becomes a second page; prototype on branch prototype/more-details.
 - [Address fields](issues/06-address-fields.md): Street address, Building or complex, Suburb, Town or city; behind More details on Customers, Suburb and Town required on Sites and Business; Suburb suggests the Town from a built-in list and past entries; one new building column; prints on one line without Province or Country.
 - [A built-in list of suburbs](issues/13-a-built-in-list-of-suburbs.md): OpenStreetMap and GeoNames give about 440 suburbs in about 30 towns, about 20 KB, shippable with credits (ODbL file, CC BY); too thin to rely on, so it only suggests.
+- [Phone numbers and tags](issues/07-phone-numbers-and-tags.md): one Phone field plus "+ Add another number" on Customer, Business and You; optional tags Mobile, Business, Direct line, Home, Other; phone lists hold number-and-tag pairs; tags print before the number; WhatsApp unchanged; contacts come in untagged.
 
 ## Not yet specified
 
 - Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
 - Help: whether Help text changes.
-- Contacts import: whether a phone contact's number labels become tags.
 
 ## Out of scope
 
@@ -46,3 +46,4 @@ Settled while charting:
 - Directors' or members' names on Quotations, recording who authorised a Write-off or Cancel, and several people on one phone: new features, not shorter forms (owner, 2026-12-05; see The person's role in the app).
 - Terms and conditions to accept on Welcome ("Agree and continue"): later, once terms exist (owner, 2026-12-04).
 - Finding the location by GPS or a map: for a later version, once addresses are captured well (owner, 2026-12-04).
+- Using the internet for maps, a login, address look-up, or knowing which numbers are on WhatsApp: a later version; this pass stays offline (owner, 2026-12-05; see Phone numbers and tags).
