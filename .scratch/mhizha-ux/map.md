@@ -19,7 +19,7 @@ Settled while charting:
 - Fast start: a few short screens, then Home (detail in The quick start screen). Logo, colours and address wait on a "Finish setting up" card on Home. Everything set up later can also be changed in Settings.
 - Address: Number, Street, Suburb, Town or city; Building or complex optional. No Province or Country asked. The fields must be enough for a future location feature to find the place.
 - Phone: one number field, with a small control beside it to add more numbers. Each number can carry a tag (such as WhatsApp, Business, Direct line) that tells the user which number to use.
-- Optional fields are hidden on every form behind a link or button that reveals them.
+- Optional fields are hidden on every form behind a link or button that reveals them. Only required fields show at first; every optional field sits behind "More details" (owner, 2026-12-05).
 - App icon: keep the current drawing and recolour it in Mhizha's colours. A gradient is fine; few colours.
 
 ## Decisions so far
@@ -29,11 +29,12 @@ Settled while charting:
 - [The quick start screen](issues/03-the-quick-start-screen.md): Welcome → your name and number → Restore from backup → App lock → Home; the Business starts with the person's name; defaults silent, changeable in Settings.
 - [Who signs and authorises: the person behind the Business](issues/11-who-signs-and-authorises.md): no law needs a person's signature on any Document; the Business is the party and its User signs as custom (Prepared by, Authorised signature, Received by, Paid by); the owner approves Refunds, Write-offs and Cancels when there is staff.
 - [The person's role in the app](issues/12-the-persons-role-in-the-app.md): Settings › You holds name, phone, signature (required) and a free-text position; the signature moves to the User and is asked at the first Issue; signature sections print signature, name and position; no Contact line.
+- [Finishing setup later](issues/04-finishing-setup-later.md): a Home card lists Set up your business, Your profile, Logo and colours, How customers pay you, and goes when done or hidden; everything else is asked when it first matters; Settings becomes You, Your business, Documents, Records, This phone.
 
 ## Not yet specified
 
 - Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
-- Help and Settings: how Settings shows what is still unfinished, and whether Help text changes.
+- Help: whether Help text changes.
 - Contacts import: whether a phone contact's number labels become tags.
 
 ## Out of scope
