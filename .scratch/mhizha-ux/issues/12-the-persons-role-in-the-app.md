@@ -2,7 +2,7 @@
 
 Label: wayfinder:grilling
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 03, 11
 
 ## Question
