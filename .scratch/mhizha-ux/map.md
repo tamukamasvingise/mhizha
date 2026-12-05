@@ -34,6 +34,7 @@ Settled while charting:
 - [Address fields](issues/06-address-fields.md): Street address, Building or complex, Suburb, Town or city; behind More details on Customers, Suburb and Town required on Sites and Business; Suburb suggests the Town from a built-in list and past entries; one new building column; prints on one line without Province or Country.
 - [A built-in list of suburbs](issues/13-a-built-in-list-of-suburbs.md): OpenStreetMap and GeoNames give about 440 suburbs in about 30 towns, about 20 KB, shippable with credits (ODbL file, CC BY); too thin to rely on, so it only suggests.
 - [Phone numbers and tags](issues/07-phone-numbers-and-tags.md): one Phone field plus "+ Add another number" on Customer, Business and You; optional tags Mobile, Business, Direct line, Home, Other; phone lists hold number-and-tag pairs; tags print before the number; WhatsApp unchanged; contacts come in untagged.
+- [Essential fields per form](issues/08-essential-fields-per-form.md): only Name and Phone open on a new Customer; the Job step skips itself with one open Job; Unit, Due date, Order No., Discount, Quotation terms and Separate receipts go behind More details; Quotations take the Business's own validity days from Settings › Documents; Payment and Refund keep their fields, with one-choice shortcuts.
 
 ## Not yet specified
 
