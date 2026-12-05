@@ -40,7 +40,7 @@ Settled while charting:
 
 ## Not yet specified
 
-- Assembling the spec: how the decisions become one spec with build tickets, what the launch check and smoke run must prove afresh, and the before-and-after table of shortened lines; the Help tutorials must be brought in line with the new flows (the Job step, More details) and gain the topics "How this works" links to.
+- (none: Assembling the spec graduated into The spec and its build tickets and Shortened lines and Help topics)
 
 ## Out of scope
 
