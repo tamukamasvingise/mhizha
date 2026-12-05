@@ -1,0 +1,45 @@
+# Mhizha fast start and short forms
+
+Label: wayfinder:map
+
+## Destination
+
+A reviewed spec and tickets for a "fast start and short forms" pass on Mhizha, ready to build with implement-spec on a branch from build/v1. The v1.0.0 tag waits until this pass is merged (owner, 2026-12-04).
+
+## Notes
+
+- Skills: grilling, domain-modeling; ui-standards and prototype for anything visible; research for research tickets. DESIGN-SYSTEM.md and GLOSSARY.md are hard rules.
+- Users are construction contractors who should spend as little time in the app as possible. Nobody sees, or is made to fill in, information they don't need. Capture what matters now; let them add the rest later, from the form or from Settings.
+- This is optimising, not new features. Change the data model only where an optimised form has nowhere to store what it captures; never provision for guessed future needs (owner, 2026-12-04).
+- Facts gathered while charting: the setup wizard has up to 11 steps and only the Business name is required; phones are stored as lists with no type; Business has no WhatsApp field; there is no location code or permission; the launcher icons are Expo's template.
+- Commit and push map and ticket updates without asking.
+
+Settled while charting:
+
+- Fast start: a few short screens, then Home (detail in The quick start screen). Logo, colours and address wait on a "Finish setting up" card on Home. Everything set up later can also be changed in Settings.
+- Address: Number, Street, Suburb, Town or city; Building or complex optional. No Province or Country asked. The fields must be enough for a future location feature to find the place.
+- Phone: one number field, with a small control beside it to add more numbers. Each number can carry a tag (such as WhatsApp, Business, Direct line) that tells the user which number to use.
+- Optional fields are hidden on every form behind a link or button that reveals them. Only required fields show at first; every optional field sits behind "More details" (owner, 2026-12-05).
+- App icon: keep the current drawing and recolour it in Mhizha's colours. A gradient is fine; few colours.
+
+## Decisions so far
+
+- [UX audit of the current app](issues/01-ux-audit-of-the-current-app.md): about 22 taps and 60 fields before the first Invoice is shared, where 4 fields are needed; findings in audit/ux-audit-build-v1.md.
+- [How addresses work in Zimbabwe](issues/02-how-addresses-work-in-zimbabwe.md): Number (free text, stand numbers too), Street (optional), Suburb, Town or city; Building or complex optional; no province or postcode.
+- [The quick start screen](issues/03-the-quick-start-screen.md): Welcome → your name and number → Restore from backup → App lock → Home; the Business starts with the person's name; defaults silent, changeable in Settings.
+- [Who signs and authorises: the person behind the Business](issues/11-who-signs-and-authorises.md): no law needs a person's signature on any Document; the Business is the party and its User signs as custom (Prepared by, Authorised signature, Received by, Paid by); the owner approves Refunds, Write-offs and Cancels when there is staff.
+- [The person's role in the app](issues/12-the-persons-role-in-the-app.md): Settings › You holds name, phone, signature (required) and a free-text position; the signature moves to the User and is asked at the first Issue; signature sections print signature, name and position; no Contact line.
+- [Finishing setup later](issues/04-finishing-setup-later.md): a Home card lists Set up your business, Your profile, Logo and colours, How customers pay you, and goes when done or hidden; everything else is asked when it first matters; Settings becomes You, Your business, Documents, Records, This phone.
+
+## Not yet specified
+
+- Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
+- Help: whether Help text changes.
+- Contacts import: whether a phone contact's number labels become tags.
+
+## Out of scope
+
+- Upgrading or restoring data made before this pass: the first release has no users yet, only test data (owner, 2026-12-05).
+- Directors' or members' names on Quotations, recording who authorised a Write-off or Cancel, and several people on one phone: new features, not shorter forms (owner, 2026-12-05; see The person's role in the app).
+- Terms and conditions to accept on Welcome ("Agree and continue"): later, once terms exist (owner, 2026-12-04).
+- Finding the location by GPS or a map: for a later version, once addresses are captured well (owner, 2026-12-04).

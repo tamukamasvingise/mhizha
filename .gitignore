@@ -3,12 +3,25 @@ node_modules/
 /android/
 /ios/
 dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+.metro-health-check*
+*.tsbuildinfo
 *.apk
 *.aab
 *.keystore
 *.jks
+*.p8
 *.p12
+*.key
+*.pem
 credentials.json
 .env*
 *.db
 *.sqlite
+
+# Each release's sample database of invented records (ticket 23).
+!src/release/samples/*.db
+# The GitHub Pages site, built by pnpm site.
+/_site/
