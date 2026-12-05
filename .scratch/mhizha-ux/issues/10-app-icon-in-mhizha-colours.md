@@ -2,7 +2,7 @@
 
 Label: wayfinder:prototype
 Type: prototype
-Status: open
+Status: claimed
 
 ## Question
 
