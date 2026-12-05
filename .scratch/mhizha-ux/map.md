@@ -38,6 +38,7 @@ Settled while charting:
 - [Copy rules and instruction text](issues/09-copy-rules-and-instruction-text.md): natural, professional wording with no filler or over-promising; leads one sentence of 12 words at most, hints 8 words and only for an example, format or limit; loss warnings up to 20 words stay on screen; explanations move to Help behind a "How this works" link; rules go in DESIGN-SYSTEM.md with a word-count test.
 - [App icon in Mhizha colours](issues/10-app-icon-in-mhizha-colours.md): the chevron is the one Mhizha mark, launcher and in-app (the house goes); one flat orange from the tokens, no gradient; white chevron on a #C2410C plate for the launcher, `brand` on `page` for the splash; one one-colour file for themed and notification icons.
 - [The spec and its build tickets](issues/14-the-spec-and-its-build-tickets.md): spec.md plus 12 build tickets (00 fixes the Android 10 check first); one branch and pull request per ticket into build/v1, each reviewed and merged by the owner; emulator checks prove the quick start and at most 4 typed fields to a shared Invoice; CI never cancels a running check.
+- [The spec and its build tickets](issues/14-the-spec-and-its-build-tickets.md): spec.md plus 12 build tickets (00 fixes the Android 10 check first); one branch and pull request per ticket into build/v1, each reviewed and merged by the owner; emulator checks prove the quick start and at most 4 typed fields to a shared Invoice; CI never cancels a running check.
 
 ## Not yet specified
 
