@@ -35,7 +35,7 @@ From [Main screens prototype](issues/09-main-screens-prototype.md) (branch `prot
 - Four bottom tabs: **Home, Customers, Documents, Money**, with small outline icons and labels. One **New** button for a Quotation, Invoice, Payment or Customer. Settings is a gear at the top right, beside the Mhizha mark.
 - **Home:** "Customers owe you" is the one big figure, with the "Needs you" list under it. The VAT threshold notice stays on Home until "Got it", then shows only on Money. The Review is an "Open review" card until it is finished, never a pop-up.
 - **Documents list:** Drafts first, then the newest Issued; filters for Drafts, Quotations, Invoices and Receipts. A Customer's own list uses the same order.
-- **Money:** money received, invoiced sales, money owed, and Deposits and Credit held, for any date range. It never shows profit or cash in hand.
+- **Money:** money received, split by money account (Cash, Bank for Bank transfer and Card, EcoCash, InnBucks, Other; only those with money in the dates), invoiced sales, money owed, and Deposits and Credit held, for any date range. It never shows profit or cash in hand.
 - **Quotations and Invoices** are made step by step, one question per screen: who, which Job, the lines, then check and issue. No feature appears twice.
 - **Colour:** one orange accent on greys. Light and dark follow the phone. The tokens in the ticket become the app's `DESIGN-SYSTEM.md`. Red only for errors, overdue amounts and Cancel. No warning or success colours.
 - **Help:** a Help page in Settings carries the site's tutorials built in, so it works offline: make a Quotation, turn it into an Invoice, record a payment, make a Backup, Restore. Every empty screen says what to do next. No tutorial overlay. ([Handover and support](issues/26-handover-and-support.md))
@@ -79,7 +79,7 @@ Full rules: [Document lifecycle](issues/06-document-lifecycle.md).
 
 ### Rules that must always hold
 
-1. Net money received = valid Payments - valid Refunds = money applied to active Invoices + unused Deposits + Credit.
+1. Net money received = valid Payments - valid Refunds = money applied to active Invoices and open Opening balance items + unused Deposits + Credit - Credit held on the Start date (money that came in before the Start date, not by a Payment).
 2. Balance owed = active Issued Invoices + open Opening balance items - money applied - Write-offs. Quotations are never debt.
 3. Deposits and Credit are money owed to the Customer. They are shown separately, never silently set off against debt, and never counted as earned.
 4. No entry is zero or negative. Nothing is applied beyond a balance, or twice.
@@ -123,6 +123,8 @@ From [Accounting foundation](issues/19-accounting-foundation.md). The User never
 | Payment | Money account | Customers owe, Deposits held or Credit held |
 | Deposit or Credit applied | Deposits or Credit held | Customers owe |
 | Deposit moved to Credit | Deposits held | Credit held |
+| Credit held on the Start date made a Quotation's Deposit; a Deposit moved to Credit taken back when its Payment's Receipt is Cancelled | Credit held | Deposits held |
+| Paid money kept as Credit when its Invoice is Cancelled | Customers owe | Credit held |
 | Refund | Deposits or Credit held | Money account |
 | Write-off | Bad debts | Customers owe |
 | Opening balance owed | Customers owe | Opening balances |
@@ -142,7 +144,7 @@ From [Document PDF prototype](issues/08-document-pdf-prototype.md) (branch `prot
 - **Format:** A4 for every Document, one unbranded layout, made with expo-print. The app does its own pagination. ([PDF generation in Expo](issues/03-pdf-generation-in-expo.md))
 - **Layout:** centred letterhead (trading-as line, logo, name, phones, address); title and number with the dates; Customer beside Site / Job; lines table (#, Description, Qty with unit, Unit price, Amount); totals with the sum in words; the Business's own signature line only (no customer signatures); footer with the "what we do" line, the number and "Page n of N".
 - **Empty and long Documents:** an empty optional field is left off. A long Document continues with a short header on each later page ("continued"); totals, terms and signature come after the last line only.
-- **Per Document:** Quotation terms (validity, Deposit asked, lead time) and the Revision line; Invoice payment details, Quote ref. and Order No., a blank VAT row, "Deposit applied (REC-…)" then Balance due; Receipt "Received from", Payment method tick boxes, a large USD amount box and a table of what was paid; applied Receipts and Refunds as the ticket shows.
+- **Per Document:** Quotation terms (validity, Deposit asked, lead time) and the Revision line; Invoice payment details, Quotation ref. and Order No., a blank VAT row, "Deposit applied (REC-…)" then Balance due; Receipt "Received from", Payment method tick boxes, a large USD amount box and a table of what was paid; applied Receipts and Refunds as the ticket shows.
 - **Cancelled:** a CANCELLED stamp on every page, with the date, reason and replacement number. It never adds a page, and the original PDF is kept.
 - **When PDFs are made:** once, at issue, and kept as a file with a checksum. Drafts are rebuilt on each preview. Sharing uses the phone's Share menu.
 
