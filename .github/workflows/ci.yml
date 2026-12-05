@@ -1,6 +1,12 @@
-# Every push: tests and typecheck, a signed `.test` APK, and a launch check on
-# GitHub's Android 10 (2 GB, 720p) and current emulators. Pull requests to main,
-# release tags and manual runs add the smoke run of the main flow on both.
+# Every pull request, push to main and manual run: tests and typecheck, a signed
+# `.test` APK, and a launch check on GitHub's Android 10 (2 GB, 720p) and current
+# emulators. Pull requests to main, release tags and manual runs add the smoke
+# run of the main flow on both.
+#
+# One run per commit, never stopped by a later push: a branch with a pull
+# request runs through the pull request only, and a newer commit waits for the
+# running one to finish (GitHub keeps only the newest waiting commit). Changes
+# to planning notes (.scratch/) and Markdown alone start no run.
 #
 # Test signing key, from repo secrets when they exist (Settings > Secrets and
 # variables > Actions):
@@ -17,14 +23,16 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
+    paths-ignore: ['.scratch/**', '**/*.md']
   pull_request:
+    paths-ignore: ['.scratch/**', '**/*.md']
   workflow_dispatch:
   workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
