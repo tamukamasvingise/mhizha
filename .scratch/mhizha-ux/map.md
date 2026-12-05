@@ -28,15 +28,17 @@ Settled while charting:
 - [How addresses work in Zimbabwe](issues/02-how-addresses-work-in-zimbabwe.md): Number (free text, stand numbers too), Street (optional), Suburb, Town or city; Building or complex optional; no province or postcode.
 - [The quick start screen](issues/03-the-quick-start-screen.md): Welcome → your name and number → Restore from backup → App lock → Home; the Business starts with the person's name; defaults silent, changeable in Settings.
 - [Who signs and authorises: the person behind the Business](issues/11-who-signs-and-authorises.md): no law needs a person's signature on any Document; the Business is the party and its User signs as custom (Prepared by, Authorised signature, Received by, Paid by); the owner approves Refunds, Write-offs and Cancels when there is staff.
+- [The person's role in the app](issues/12-the-persons-role-in-the-app.md): Settings › You holds name, phone, signature (required) and a free-text position; the signature moves to the User and is asked at the first Issue; signature sections print signature, name and position; no Contact line.
 
 ## Not yet specified
 
 - Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
-- Restore after the change: whether restoring a backup made before this pass needs anything.
 - Help and Settings: how Settings shows what is still unfinished, and whether Help text changes.
 - Contacts import: whether a phone contact's number labels become tags.
 
 ## Out of scope
 
+- Upgrading or restoring data made before this pass: the first release has no users yet, only test data (owner, 2026-12-05).
+- Directors' or members' names on Quotations, recording who authorised a Write-off or Cancel, and several people on one phone: new features, not shorter forms (owner, 2026-12-05; see The person's role in the app).
 - Terms and conditions to accept on Welcome ("Agree and continue"): later, once terms exist (owner, 2026-12-04).
 - Finding the location by GPS or a map: for a later version, once addresses are captured well (owner, 2026-12-04).
