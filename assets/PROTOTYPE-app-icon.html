@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: App icon in Mhizha colours (.scratch/mhizha-ux/issues/10). Not app code. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Mhizha app icon options</title>
+<style>
+  :root { --page:#F6F7F7; --surface:#FFFFFF; --fg:#18181B; --label:#52525B; --line:#E4E4E7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, sans-serif; background:var(--page); color:var(--fg); }
+  header { padding:20px 24px 8px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.lead { margin:0; color:var(--label); max-width:70ch; }
+  section { margin:16px 24px 28px; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+  h2 { font-size:17px; margin:0 0 2px; }
+  .note { color:var(--label); margin:0 0 12px; max-width:80ch; }
+  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  figcaption { font-size:12px; color:var(--label); text-align:center; max-width:150px; }
+  .home { width:150px; height:120px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+  .home.light { background:linear-gradient(160deg,#dfe8f0,#f3efe7); }
+  .home.dark  { background:linear-gradient(160deg,#1b2230,#0b0b0e); }
+  .home span { font-size:12px; }
+  .home.light span { color:#18181B; } .home.dark span { color:#F4F4F5; }
+  .splash { width:120px; height:213px; border-radius:14px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
+  .bar { width:230px; height:56px; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 14px; border:1px solid var(--line); font-weight:700; font-size:18px; }
+  svg { display:block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mhizha app icon: options side by side</h1>
+  <p class="lead">Each option shows the launcher icon on a light and a dark home screen, the themed (monochrome) icon Android 13+ makes from it, the splash screen in light and dark, and the in-app mark in the Home bar. Colours are Mhizha's tokens: brand #C2410C (light) and #FB923C (dark), page #F6F7F7 and #0A0A0A.</p>
+</header>
+<main id="options"></main>
+
+<script>
+// Drawings, in a 108x108 adaptive-icon canvas (safe zone is the middle 66).
+const CHEVRON = `<polyline points="33,70 54,34 75,70" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" STROKE/>`;
+// The in-app house mark, scaled from its 24x24 drawing to the safe zone.
+const HOUSE = `<g transform="translate(24 22) scale(2.5)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" STROKE>
+  <path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M9.5 20v-5h5v5"/></g>`;
+
+let n = 0;
+function icon({ drawing, bg, fg, size = 56, mono = false, dark = false }) {
+  const id = 'g' + (n++);
+  const defs = `<defs>
+    <linearGradient id="${id}fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fg[0]}"/><stop offset="1" stop-color="${fg[1] || fg[0]}"/></linearGradient>
+    <linearGradient id="${id}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1] || bg[0]}"/></linearGradient>
+    <clipPath id="${id}c"><circle cx="54" cy="54" r="54"/></clipPath></defs>`;
+  let back = `url(#${id}bg)`, stroke = `url(#${id}fg)`;
+  if (mono) { back = dark ? '#3a3226' : '#f3e3cf'; stroke = dark ? '#f3e3cf' : '#3a2a14'; }
+  const art = drawing.replace('STROKE', `stroke="${stroke}"`);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 108 108">${defs}
+    <g clip-path="url(#${id}c)"><rect width="108" height="108" fill="${back}"/>${art}</g></svg>`;
+}
+function bare({ drawing, colour, size }) { // the drawing alone, no plate: splash and in-app mark
+  return `<svg width="${size}" height="${size}" viewBox="21 21 66 66">${drawing.replace('STROKE', `stroke="${colour}"`)}</svg>`;
+}
+
+const OPTIONS = [
+  { title: 'A · Chevron, orange on light', drawing: CHEVRON, mark: 'house',
+    note: 'The current Expo drawing recoloured: an orange gradient chevron on a light plate, like today\'s blue one. The app keeps its house mark.',
+    light: { bg: ['#FFFFFF', '#F6F7F7'], fg: ['#C2410C', '#FB923C'] },
+    dark:  { bg: ['#FFFFFF', '#F6F7F7'], fg: ['#C2410C', '#FB923C'] } },
+  { title: 'B · Chevron, white on orange', drawing: CHEVRON, mark: 'chevron',
+    note: 'The same chevron in white on an orange gradient plate: bolder on a busy home screen. The in-app mark changes to the chevron to match.',
+    light: { bg: ['#EA580C', '#C2410C'], fg: ['#FFFFFF'] },
+    dark:  { bg: ['#EA580C', '#C2410C'], fg: ['#FFFFFF'] } },
+  { title: 'C · House, white on orange', drawing: HOUSE, mark: 'house',
+    note: 'The in-app house mark becomes the launcher drawing, white on the orange gradient plate. One mark everywhere, and nothing borrowed from Expo.',
+    light: { bg: ['#EA580C', '#C2410C'], fg: ['#FFFFFF'] },
+    dark:  { bg: ['#EA580C', '#C2410C'], fg: ['#FFFFFF'] } },
+  { title: 'D · House, orange on light', drawing: HOUSE, mark: 'house',
+    note: 'The house in an orange gradient on a light plate: the quieter version of C.',
+    light: { bg: ['#FFFFFF', '#F6F7F7'], fg: ['#C2410C', '#FB923C'] },
+    dark:  { bg: ['#FFFFFF', '#F6F7F7'], fg: ['#C2410C', '#FB923C'] } },
+];
+
+const out = document.getElementById('options');
+for (const o of OPTIONS) {
+  const markDrawing = o.mark === 'chevron' ? CHEVRON : HOUSE;
+  out.insertAdjacentHTML('beforeend', `<section>
+    <h2>${o.title}</h2><p class="note">${o.note}</p>
+    <div class="row">
+      <figure><div class="home light">${icon({ drawing: o.drawing, ...o.light })}<span>Mhizha</span></div><figcaption>Launcher, light home screen</figcaption></figure>
+      <figure><div class="home dark">${icon({ drawing: o.drawing, ...o.dark })}<span>Mhizha</span></div><figcaption>Launcher, dark home screen</figcaption></figure>
+      <figure><div class="home light">${icon({ drawing: o.drawing, ...o.light, mono: true })}<span>Mhizha</span></div><figcaption>Themed icon, light</figcaption></figure>
+      <figure><div class="home dark">${icon({ drawing: o.drawing, ...o.dark, mono: true, dark: true })}<span>Mhizha</span></div><figcaption>Themed icon, dark</figcaption></figure>
+      <figure><div class="splash" style="background:#F6F7F7">${bare({ drawing: o.drawing, colour: '#C2410C', size: 64 })}</div><figcaption>Splash, light</figcaption></figure>
+      <figure><div class="splash" style="background:#0A0A0A;border-color:#27272A">${bare({ drawing: o.drawing, colour: '#FB923C', size: 64 })}</div><figcaption>Splash, dark</figcaption></figure>
+      <figure>
+        <div class="bar" style="background:#FFFFFF;color:#18181B">${bare({ drawing: markDrawing, colour: '#C2410C', size: 22 })}Mhizha</div>
+        <div class="bar" style="background:#141416;color:#F4F4F5;border-color:#27272A">${bare({ drawing: markDrawing, colour: '#FB923C', size: 22 })}Mhizha</div>
+        <figcaption>In-app mark, Home bar (light, dark)</figcaption></figure>
+    </div></section>`);
+}
+</script>
+</body>
+</html>
