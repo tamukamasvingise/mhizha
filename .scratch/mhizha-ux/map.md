@@ -35,11 +35,11 @@ Settled while charting:
 - [A built-in list of suburbs](issues/13-a-built-in-list-of-suburbs.md): OpenStreetMap and GeoNames give about 440 suburbs in about 30 towns, about 20 KB, shippable with credits (ODbL file, CC BY); too thin to rely on, so it only suggests.
 - [Phone numbers and tags](issues/07-phone-numbers-and-tags.md): one Phone field plus "+ Add another number" on Customer, Business and You; optional tags Mobile, Business, Direct line, Home, Other; phone lists hold number-and-tag pairs; tags print before the number; WhatsApp unchanged; contacts come in untagged.
 - [Essential fields per form](issues/08-essential-fields-per-form.md): only Name and Phone open on a new Customer; the Job step skips itself with one open Job; Unit, Due date, Order No., Discount, Quotation terms and Separate receipts go behind More details; Quotations take the Business's own validity days from Settings › Documents; Payment and Refund keep their fields, with one-choice shortcuts.
+- [Copy rules and instruction text](issues/09-copy-rules-and-instruction-text.md): natural, professional wording with no filler or over-promising; leads one sentence of 12 words at most, hints 8 words and only for an example, format or limit; loss warnings up to 20 words stay on screen; explanations move to Help behind a "How this works" link; rules go in DESIGN-SYSTEM.md with a word-count test.
 
 ## Not yet specified
 
-- Assembling the spec: how the decisions become one spec with build tickets, and what the launch check and smoke run must prove afresh.
-- Help: whether Help text changes.
+- Assembling the spec: how the decisions become one spec with build tickets, what the launch check and smoke run must prove afresh, and the before-and-after table of shortened lines; the Help tutorials must be brought in line with the new flows (the Job step, More details) and gain the topics "How this works" links to.
 
 ## Out of scope
 
