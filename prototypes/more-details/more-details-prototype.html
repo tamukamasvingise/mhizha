@@ -1,0 +1,259 @@
+<title>Mhizha more-details prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  PROTOTYPE, throwaway. Answers "The more-details pattern" in .scratch/mhizha-ux.
+  Three variants of the one shared way to reveal optional fields, on the Customer form,
+  in a 360 x 640 frame (720p at 2x), light and dark. Switch with the bar at the bottom or the arrow keys.
+  Required now: Who is it, Name, one Phone (its tag and add-a-number control are only sketched: see "Phone numbers and tags").
+  Everything else sits behind More details. Nothing is saved; "Change Customer" opens one with saved details.
+-->
+<style>
+:root{
+  --page:#F6F7F7;--surface:#FFFFFF;--fg:#18181B;--label:#52525B;--line:#E4E4E7;--input:#71717A;--tint:#F4F4F5;
+  --primary:#C2410C;--primary-fg:#FFFFFF;--brand:#C2410C;--sel:#FFEDD5;--sel-fg:#9A3412;--bad:#B91C1C;--ring:#C2410C;
+  --scrim:rgb(0 0 0/.5);--pbar:#18181B;--pbar-fg:#F4F4F5;
+  --r:8px;--r-l:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--t-s:14px;--t-m:16px;--t-l:24px;
+  font-family:system-ui,"Roboto","Segoe UI",sans-serif;color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --page:#0A0A0A;--surface:#141416;--fg:#F4F4F5;--label:#A1A1AA;--line:#27272A;--input:#71717A;--tint:#1C1C1F;
+  --primary:#FB923C;--primary-fg:#0A0A0A;--brand:#FB923C;--sel:#431407;--sel-fg:#FED7AA;--bad:#F87171;--ring:#FB923C;
+  --scrim:rgb(0 0 0/.6);--pbar:#F4F4F5;--pbar-fg:#0A0A0A;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);color:var(--fg);font-size:var(--t-m);line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.wrap{display:flex;gap:var(--s8);justify-content:center;align-items:flex-start;padding-block:var(--s6) 112px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.notes{max-width:24rem;font-size:var(--t-s);color:var(--label);display:flex;flex-direction:column;gap:var(--s3)}
+.notes h1{font-size:var(--t-l);color:var(--fg);margin:0}
+.notes h2{font-size:var(--t-m);color:var(--fg);margin:var(--s2) 0 0}
+.notes p,.notes ul{margin:0}.notes ul{padding-left:1.2em;display:flex;flex-direction:column;gap:var(--s1)}
+.notes pre{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3);white-space:pre-wrap;font-size:13px;color:var(--fg)}
+@media (max-width:820px){.wrap{flex-direction:column;align-items:center}}
+.phone{position:relative;width:360px;max-width:100%;height:640px;background:var(--page);border:1px solid var(--input);border-radius:var(--r-l);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.top{display:flex;align-items:center;gap:var(--s1);padding:var(--s1);min-height:56px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top h1{flex:1;margin:0;font-size:var(--t-m);font-weight:600}
+.ib{min-width:44px;min-height:44px;border:0;background:none;border-radius:var(--r);display:grid;place-items:center;cursor:pointer}
+main{flex:1;overflow-y:auto;padding:var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+main>*{flex-shrink:0}
+svg.i{width:18px;height:18px;flex:none}
+.btn{border:1px solid var(--input);background:var(--surface);border-radius:var(--r);min-height:44px;padding:0 var(--s4);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2)}
+.btn.p{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.w{width:100%}
+.field{display:flex;flex-direction:column;gap:var(--s1)}
+.field label,.lab{font-size:var(--t-s);font-weight:600}
+.hint{font-size:var(--t-s);color:var(--label)}
+input,textarea,select{border:1px solid var(--input);border-radius:var(--r);background:var(--surface);min-height:44px;padding:0 var(--s3);width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border:3px solid var(--ring);padding:0 calc(var(--s3) - 2px)}
+textarea{padding:var(--s2) var(--s3);min-height:64px}
+.seg{display:flex;gap:var(--s2)}
+.seg label{position:relative;border:1px solid var(--input);background:var(--surface);border-radius:999px;padding:0 var(--s3);cursor:pointer;font-size:var(--t-s);min-height:44px;display:flex;align-items:center;gap:var(--s1)}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--sel);color:var(--sel-fg);border-color:var(--brand);font-weight:700}
+.seg label:has(input:checked)::before{content:"✓"}
+.phoneRow{display:flex;gap:var(--s2)}
+.phoneRow input{flex:1}
+.phoneRow select{width:auto;flex:none;font-size:var(--t-s)}
+.group{display:flex;flex-direction:column;gap:var(--s3)}
+.gh{font-size:var(--t-s);color:var(--label);font-weight:600;margin:var(--s2) 0 0}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:var(--s2)}
+/* A */
+.more{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;padding:var(--s3) 0 0;cursor:pointer;text-align:left}
+.more .m{flex:1;display:flex;flex-direction:column}
+.more .t{font-weight:600;color:var(--sel-fg)}
+:root:not([data-theme="dark"]) .more .t{color:var(--primary)}
+.more .s{font-size:var(--t-s);color:var(--label)}
+/* B */
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{border:1px dashed var(--input);background:var(--surface);border-radius:999px;min-height:44px;padding:0 var(--s3);cursor:pointer;font-size:var(--t-s);font-weight:600;display:inline-flex;align-items:center;gap:var(--s1)}
+.fx{display:flex;gap:var(--s2);align-items:flex-end}.fx .field{flex:1}
+.rm{min-width:44px;min-height:44px;border:0;background:none;border-radius:var(--r);cursor:pointer;color:var(--label)}
+/* C */
+.row{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:56px;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);cursor:pointer;text-align:left}
+.row .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .t{font-weight:600}
+.row .s{font-size:var(--t-s);color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end}
+.sheet{background:var(--surface);width:100%;max-height:92%;border-radius:var(--r-l) var(--r-l) 0 0;display:flex;flex-direction:column}
+.sheet header{display:flex;align-items:center;padding:var(--s2) var(--s2) var(--s2) var(--s4);border-bottom:1px solid var(--line)}
+.sheet header h2{flex:1;margin:0;font-size:var(--t-m)}
+.sheet .body{overflow-y:auto;padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.sheet footer{padding:var(--s3) var(--s4);border-top:1px solid var(--line)}
+/* prototype bar: not part of the design */
+.pbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--pbar);color:var(--pbar-fg);border-radius:999px;padding:6px;box-shadow:0 4px 16px rgb(0 0 0/.3);font-size:13px;z-index:9;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
+.pbar button{background:none;border:1px solid transparent;color:inherit;border-radius:999px;min-height:36px;padding:0 10px;cursor:pointer;font-size:13px}
+.pbar button[aria-pressed="true"]{border-color:currentColor;font-weight:700}
+.pbar .v{font-weight:700;padding:0 6px;min-width:13rem;text-align:center}
+.pbar .sep{width:1px;height:20px;background:currentColor;opacity:.3}
+</style>
+<div class="wrap">
+  <div class="phone" id="phone"></div>
+  <aside class="notes" id="notes"></aside>
+</div>
+<div class="pbar" role="toolbar" aria-label="Prototype controls">
+  <button id="prev" aria-label="Previous variant">←</button><span class="v" id="vlabel"></span><button id="next" aria-label="Next variant">→</button>
+  <span class="sep"></span>
+  <button data-theme="light">Light</button><button data-theme="dark">Dark</button>
+  <span class="sep"></span>
+  <button data-open="new">New Customer</button><button data-open="change">Change Customer</button>
+</div>
+<script>
+const VARIANTS = {
+  A: {name:'Open in place', notes:`
+    <h2>A. Open in place</h2>
+    <ul>
+      <li>One link-style row under the required fields: <b>More details</b>, with a grey line naming what is inside.</li>
+      <li>Tapping it opens every optional field right there, in small groups (Contact, Address, Tax, First Site, Note). The row turns into <b>Fewer details</b>.</li>
+      <li>Once any optional field holds something, <b>Fewer details</b> goes away: filled details are never hidden.</li>
+      <li>Opened again (Change Customer): already open if anything optional was saved, closed if not.</li>
+      <li>Strength: one tap, everything reachable, the same on every form. Weakness: one tap reveals ten fields.</li>
+    </ul>`},
+  B: {name:'Add one at a time', notes:`
+    <h2>B. Add one at a time</h2>
+    <ul>
+      <li>Under the required fields, a <b>More details</b> heading and a row of dashed buttons: + Email, + Address, + Tax number, + First Site, + Note.</li>
+      <li>Tapping one adds only that field (or the address group) in place, above the buttons, ready to type. Its button goes. An ✕ takes an empty one away again.</li>
+      <li>Opened again: saved details show as fields; the rest stay as buttons.</li>
+      <li>Strength: the form only ever grows by what you need. Weakness: the list of buttons differs per form, and a long form shows many buttons.</li>
+    </ul>`},
+  C: {name:'Sheet with a summary', notes:`
+    <h2>C. Sheet with a summary</h2>
+    <ul>
+      <li>One row, like a list item: <b>More details</b>, "Email, address, tax number…" until something is added, then a short summary of what was added ("077… · 12 Mbuya Nehanda St, Avondale").</li>
+      <li>Tapping it opens a sheet with all the optional fields and <b>Done</b>. The form behind never gets longer.</li>
+      <li>Opened again: the row shows the summary; tap to see or change.</li>
+      <li>Strength: the form stays the same short length always. Weakness: saved details are one tap away, not on view; two layers to read.</li>
+    </ul>`},
+};
+const KEYS = Object.keys(VARIANTS);
+const SAVED = {kind:'person',name:'Tendai Moyo',phone:'077 123 4567',tag:'WhatsApp',email:'',number:'12',street:'Mbuya Nehanda Street',building:'',suburb:'Avondale',town:'Harare',tax:'',site:'',note:'Prefers WhatsApp'};
+const EMPTY = {kind:'person',name:'',phone:'',tag:'',email:'',number:'',street:'',building:'',suburb:'',town:'',tax:'',site:'',note:''};
+const OPT = {email:['email'],address:['number','street','building','suburb','town'],tax:['tax'],site:['site'],note:['note']};
+const OPTNAME = {email:'Email',address:'Address',tax:'Tax number',site:'First Site',note:'Note'};
+const url = new URL(location.href);
+let S = {
+  variant: KEYS.includes(url.searchParams.get('variant')) ? url.searchParams.get('variant') : 'A',
+  theme: url.searchParams.get('theme') === 'dark' ? 'dark' : 'light',
+  open: url.searchParams.get('open') === 'change' ? 'change' : 'new',
+};
+let d, ui;
+function reset(){
+  d = {...(S.open==='change'?SAVED:EMPTY)};
+  const filled = Object.keys(OPT).filter(g => OPT[g].some(k => d[k]));
+  ui = {aOpen: filled.length>0, bShown: new Set(filled), sheet:false, focus:null};
+}
+const filledAny = () => Object.values(OPT).flat().some(k => d[k]);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I = {
+  back:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  down:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  up:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>',
+  right:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  plus:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  x:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  people:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>',
+};
+const field = (k, label, opts={}) => `<div class="field"><label for="f-${k}">${label}</label>${opts.hint?`<span class="hint">${opts.hint}</span>`:''}${opts.area?`<textarea id="f-${k}" data-k="${k}">${esc(d[k])}</textarea>`:`<input id="f-${k}" data-k="${k}" value="${esc(d[k])}"${opts.type?` inputmode="${opts.type}"`:''}>`}</div>`;
+const group = {
+  email: () => field('email','Email',{type:'email'}),
+  address: () => `<div class="group" role="group" aria-labelledby="gh-a"><p class="gh" id="gh-a">Address</p><div class="two">${field('number','Number')}${field('street','Street')}</div>${field('suburb','Suburb')}${field('town','Town or city')}${field('building','Building or complex')}</div>`,
+  tax: () => field('tax','Tax number',{hint:'BP or VAT number'}),
+  site: () => field('site','First Site',{hint:'Where the work is, for example "House"'}),
+  note: () => field('note','Note',{area:true}),
+};
+const required = () => `
+  ${S.open==='new'?`<button class="btn" type="button">${I.people}Fill in from phone contacts</button>`:''}
+  <div class="field"><span class="lab" id="who">Who is it?</span><div class="seg" role="radiogroup" aria-labelledby="who">
+    <label><input type="radio" name="kind" value="person" ${d.kind==='person'?'checked':''}>A person</label>
+    <label><input type="radio" name="kind" value="org" ${d.kind==='org'?'checked':''}>An organisation</label></div></div>
+  ${field('name', d.kind==='person'?'Name':'Name of the organisation')}
+  <div class="field"><label for="f-phone">Phone</label><div class="phoneRow"><input id="f-phone" data-k="phone" inputmode="tel" value="${esc(d.phone)}">
+    <select data-k="tag" aria-label="Tag for this number"><option value="">No tag</option>${['WhatsApp','Business','Direct line'].map(t=>`<option ${d.tag===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <button class="btn" type="button" style="align-self:flex-start">${I.plus}Add a number</button></div>`;
+const summary = () => {
+  const parts = [];
+  if (d.email) parts.push(d.email);
+  const a = [[d.number,d.street].filter(Boolean).join(' '), d.suburb, d.town].filter(Boolean).join(', ');
+  if (a) parts.push(a);
+  if (d.tax) parts.push('Tax ' + d.tax);
+  if (d.site) parts.push('Site: ' + d.site);
+  if (d.note) parts.push(d.note);
+  return parts;
+};
+function variantA(){
+  const lock = ui.aOpen && filledAny();
+  const row = lock ? '' : `<button class="more" type="button" id="aT" aria-expanded="${ui.aOpen}">
+      <span class="m"><span class="t">${ui.aOpen?'Fewer details':'More details'}</span>${ui.aOpen?'':'<span class="s">Email, address, tax number, first Site, note</span>'}</span>${ui.aOpen?I.up:I.down}</button>`;
+  const fields = ui.aOpen ? `<div class="group" id="aF">${Object.keys(OPT).filter(g=>S.open==='new'||g!=='site').map(g=>group[g]()).join('')}</div>` : '';
+  return row + fields;
+}
+function variantB(){
+  const shown = [...ui.bShown].filter(g=>S.open==='new'||g!=='site');
+  const left = Object.keys(OPT).filter(g=>!ui.bShown.has(g) && (S.open==='new'||g!=='site'));
+  return `<div class="group">${shown.length?'':'<p class="gh" style="margin:0">More details</p>'}
+    ${shown.map(g=>`<div class="fx">${group[g]()}${OPT[g].some(k=>d[k])?'':`<button class="rm" type="button" data-rm="${g}" aria-label="Take ${OPTNAME[g]} away">${I.x}</button>`}</div>`).join('')}
+    ${shown.length&&left.length?'<p class="gh" style="margin:0">Add more</p>':''}
+    ${left.length?`<div class="chips">${left.map(g=>`<button class="chip" type="button" data-add="${g}">${I.plus}${OPTNAME[g]}</button>`).join('')}</div>`:''}</div>`;
+}
+function variantC(){
+  const s = summary();
+  return `<button class="row" type="button" id="cT"><span class="m"><span class="t">More details</span>
+    ${s.length ? s.map(x=>`<span class="s" style="color:var(--fg)">${esc(x)}</span>`).join('') : '<span class="s">Email, address, tax number, first Site, note</span>'}</span>${I.right}</button>`;
+}
+function sheetC(){
+  if (!ui.sheet) return '';
+  return `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <header><h2 id="shT">More details</h2><button class="ib" type="button" id="shX" aria-label="Close">${I.x}</button></header>
+    <div class="body">${Object.keys(OPT).filter(g=>S.open==='new'||g!=='site').map(g=>group[g]()).join('')}</div>
+    <footer><button class="btn p w" type="button" id="shD">Done</button></footer></div></div>`;
+}
+function render(){
+  document.documentElement.dataset.theme = S.theme;
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  const scrollTop = document.querySelector('#phone main')?.scrollTop || 0;
+  const body = S.variant==='A'?variantA():S.variant==='B'?variantB():variantC();
+  document.getElementById('phone').innerHTML = `
+    <div class="top"><button class="ib" type="button" aria-label="Back">${I.back}</button><h1>${S.open==='new'?'New Customer':'Change Customer'}</h1></div>
+    <main>${required()}${body}<button class="btn p w" type="button">${S.open==='new'?'Save Customer':'Save changes'}</button></main>${S.variant==='C'?sheetC():''}`;
+  document.querySelector('#phone main').scrollTop = scrollTop;
+  const f = ui.focus || keep;
+  if (f) { const el = document.querySelector(`#phone [data-k="${f}"]`); if (el){ el.focus(); if(el.setSelectionRange && el.value!==undefined && el.tagName!=='SELECT') el.setSelectionRange(el.value.length, el.value.length); el.scrollIntoView({block:'nearest'});} }
+  ui.focus = null;
+  const V = VARIANTS[S.variant];
+  document.getElementById('vlabel').textContent = `${S.variant} (${V.name})`;
+  document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.theme===S.theme));
+  document.querySelectorAll('[data-open]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.open===S.open));
+  const st = {variant:S.variant, opened_as:S.open, optional_filled:Object.values(OPT).flat().filter(k=>d[k]), ...(S.variant==='A'?{more_open:ui.aOpen, can_close:ui.aOpen&&!filledAny()}:S.variant==='B'?{fields_added:[...ui.bShown]}:{sheet_open:ui.sheet, summary:summary()})};
+  document.getElementById('notes').innerHTML = `<h1>More details: Customer form</h1>
+    <p>PROTOTYPE, throwaway. Only required fields show; everything optional sits behind one shared control. Same words and place on every form. Flip variants with ← →; try New, then Change (saved details).</p>
+    ${V.notes}
+    <h2>What to judge</h2><ul><li>Link or button, and its words.</li><li>In place or a sheet.</li><li>Does it stay open once something is filled?</li><li>How saved optional details look when the form is opened again.</li></ul>
+    <h2>State</h2><pre>${esc(JSON.stringify(st,null,1))}</pre>`;
+  try { const u = new URL(location.href); u.searchParams.set("variant",S.variant); u.searchParams.set("theme",S.theme); u.searchParams.set("open",S.open); history.replaceState(null,"",u); } catch (e) {}
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  d[k] = e.target.value;
+  ui.focus = k; render();
+});
+document.addEventListener('change', e => { if (e.target.name==='kind'){ d.kind=e.target.value; render(); } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id==='prev'||t.id==='next'){ const i=KEYS.indexOf(S.variant); S.variant=KEYS[(i+(t.id==='next'?1:KEYS.length-1))%KEYS.length]; reset(); return render(); }
+  if (t.dataset.theme){ S.theme=t.dataset.theme; return render(); }
+  if (t.dataset.open){ S.open=t.dataset.open; reset(); return render(); }
+  if (t.id==='aT'){ ui.aOpen=!ui.aOpen; if (ui.aOpen) ui.focus='email'; return render(); }
+  if (t.dataset.add){ ui.bShown.add(t.dataset.add); ui.focus=OPT[t.dataset.add][0]; return render(); }
+  if (t.dataset.rm){ ui.bShown.delete(t.dataset.rm); return render(); }
+  if (t.id==='cT'){ ui.sheet=true; ui.focus='email'; return render(); }
+  if (t.id==='shX'||t.id==='shD'){ ui.sheet=false; return render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape' && ui.sheet){ ui.sheet=false; return render(); }
+  if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.key==='ArrowLeft') document.getElementById('prev').click();
+  if (e.key==='ArrowRight') document.getElementById('next').click();
+});
+reset(); render();
+</script>
