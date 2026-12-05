@@ -42,7 +42,7 @@ Settled while charting:
 
 ## Not yet specified
 
-- (none: every decision is made; next, write spec.md and the build tickets as The spec and its build tickets says)
+- (none: the destination is reached. [spec.md](spec.md) and the build tickets in [../mhizha-ux-build/issues/](../mhizha-ux-build/issues/) are written, 2026-12-05)
 
 ## Out of scope
 
