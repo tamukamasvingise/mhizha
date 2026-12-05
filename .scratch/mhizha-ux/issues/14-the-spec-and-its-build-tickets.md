@@ -2,7 +2,7 @@
 
 Label: wayfinder:grilling
 Type: grilling
-Status: claimed
+Status: resolved
 Blocked by: 01, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13
 
 ## Question
@@ -11,7 +11,7 @@ How do the decisions on this map become one spec with build tickets for implemen
 
 ## Answer
 
-Draft, settled with the owner 2026-12-05; waiting for the owner's final yes.
+Settled with the owner, 2026-12-05.
 
 1. **Spec and tickets.** This map continues; it is not restarted. Its destination is a spec plus build tickets, written like v1: `.scratch/mhizha-ux/spec.md` (one section per decision, each linking its ticket) and build tickets in `.scratch/mhizha-ux-build/issues/`. The last build ticket updates the v1 spec's look, setup and Customers sections so it describes the app as shipped.
 2. **Build tickets, in this order** (blocked by in brackets): 00 Fix the Android 10 launch check failure on PR #1 (none; first, before any other); 01 Data changes; 02 App icon and mark; 03 More details; 04 Copy rules in DESIGN-SYSTEM.md with the word-count test (01 to 04 blocked only by 00); 05 Quick start (01); 06 Finishing setup later and the new Settings groups (01, 05); 07 Address and phone fields with Suburb suggestions (01, 03); 08 Shorter Document forms (03); 09 Signature at the first Issue (01); 10 Shortened lines and Help, from the Shortened lines and Help topics table (04 to 09); 11 Launch check, smoke run and v1 spec update (all).
