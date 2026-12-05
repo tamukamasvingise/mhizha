@@ -17,7 +17,7 @@ A reviewed spec and tickets for a "fast start and short forms" pass on Mhizha, r
 Settled while charting:
 
 - Fast start: a few short screens, then Home (detail in The quick start screen). Logo, colours and address wait on a "Finish setting up" card on Home. Everything set up later can also be changed in Settings.
-- Address: Number, Street, Suburb, Town or city; Building or complex optional. No Province or Country asked. The fields must be enough for a future location feature to find the place.
+- Address: Street address, Building or complex, Suburb, Town or city; Province and Country filled in from the Suburb, never asked (owner, 2026-12-05; detail in Address fields).
 - Phone: one number field, with a small control beside it to add more numbers. Each number can carry a tag (such as WhatsApp, Business, Direct line) that tells the user which number to use.
 - Optional fields are hidden on every form. Only required fields show at first; every optional field sits behind "More details" (owner, 2026-12-05; how it works: The more-details pattern).
 - App icon: keep the current drawing and recolour it in Mhizha's colours. A gradient is fine; few colours.
@@ -31,6 +31,7 @@ Settled while charting:
 - [The person's role in the app](issues/12-the-persons-role-in-the-app.md): Settings › You holds name, phone, signature (required) and a free-text position; the signature moves to the User and is asked at the first Issue; signature sections print signature, name and position; no Contact line.
 - [Finishing setup later](issues/04-finishing-setup-later.md): a Home card lists Set up your business, Your profile, Logo and colours, How customers pay you, and goes when done or hidden; everything else is asked when it first matters; Settings becomes You, Your business, Documents, Records, This phone.
 - [The more-details pattern](issues/05-the-more-details-pattern.md): one "More details" row above the main button opens a sheet of the optional fields; filled ones show as a short summary on the form; in forms that are already sheets it becomes a second page; prototype on branch prototype/more-details.
+- [Address fields](issues/06-address-fields.md): Street address, Building or complex, Suburb, Town or city; behind More details on Customers, Suburb and Town required on Sites and Business; Suburb suggests the Town from a built-in list and past entries; one new building column; prints on one line without Province or Country.
 - [A built-in list of suburbs](issues/13-a-built-in-list-of-suburbs.md): OpenStreetMap and GeoNames give about 440 suburbs in about 30 towns, about 20 KB, shippable with credits (ODbL file, CC BY); too thin to rely on, so it only suggests.
 
 ## Not yet specified
