@@ -6,8 +6,8 @@
 
 **Branch:** build/ux-00-android-10-launch-check
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] The cause is found and written in the pull request
-- [ ] The launch check passes on Android 10 and Android 16 on the pull request
-- [ ] Nothing in the app's behaviour changes beyond the fix
+- [x] The cause is found and written in the pull request
+- [x] The launch check passes on Android 10 and Android 16 on the pull request
+- [x] Nothing in the app's behaviour changes beyond the fix
