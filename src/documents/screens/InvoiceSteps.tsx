@@ -27,6 +27,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { VALID_DAYS, type Documents, type Draft, type LineInput } from '..';
 import { FirstNumber } from '../../setup/FirstNumber';
+import { AddPaymentLink } from '../../setup/SetupCard';
 import { DOCUMENT_TYPES } from '../../setup/store';
 import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
 import { signer } from '../../setup/user';
@@ -1000,6 +1001,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               <Text style={[parts.body, { color: c.fg }]}>{`The older version becomes Superseded. ${number} must be accepted again.`}</Text>
             ) : null}
             {re || draft.revisesId ? null : <FirstNumber type={draft.type as Kind} onChanged={onChange} />}
+            {quotation || re ? null : (
+              <AddPaymentLink
+                onOpen={() => {
+                  setSheet(null);
+                  nav.open({ screen: 'settings-page', page: 'payment' });
+                }}
+              />
+            )}
             {/* The first Issue with no signature drawn asks for it in this same sheet, then issues. */}
             <Button primary label={`Issue ${number}`} onPress={() => (signer(db) ? issue() : setSheet('sign'))} />
           </>

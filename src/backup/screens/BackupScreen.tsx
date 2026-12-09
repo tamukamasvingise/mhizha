@@ -30,16 +30,14 @@ type Phase =
 
 const announce = (text: string) => AccessibilityInfo.announceForAccessibility(text);
 
-/** The Back up row in Settings. */
-export function BackupSettings({ onOpen, onRestore }: { onOpen: () => void; onRestore: () => void }) {
+/** The Back up and Restore rows in Settings › This phone, under the App lock. */
+export function BackupRows({ onOpen, onRestore }: { onOpen: () => void; onRestore: () => void }) {
   const db = useDb();
   return (
-    <Section title="Backup">
-      <List>
-        <Row first title="Back up" subtitle={backupLine(backupStatus(db))} onPress={onOpen} />
-        <RestoreRow onOpen={onRestore} />
-      </List>
-    </Section>
+    <>
+      <Row title="Back up" subtitle={backupLine(backupStatus(db))} onPress={onOpen} />
+      <RestoreRow onOpen={onRestore} />
+    </>
   );
 }
 

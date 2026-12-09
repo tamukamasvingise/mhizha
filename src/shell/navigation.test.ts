@@ -71,6 +71,12 @@ describe('Settings pages', () => {
     expect(page).toEqual({ tab: 'home', screen: 'settings', page: 'numbers' });
     expect(back(page)).toEqual({ tab: 'home', screen: 'settings' });
   });
+
+  it('open from the Finish setting up card over Home and go back to Home', () => {
+    const page = open(start, { screen: 'settings-page', page: 'look' });
+    expect(current(page)).toEqual({ screen: 'settings-page', page: 'look' });
+    expect(back(page)).toEqual(start);
+  });
 });
 
 describe('sub screens', () => {

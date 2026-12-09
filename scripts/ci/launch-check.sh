@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs the `.test` APK on a running emulator, checks it opens on Home with
 # the shell in place, in light and dark, walks the quick start from a new
-# install, opens Settings pages and the Price list, adds a Customer with a Job
+# install, checks the Finish setting up card and hides it, opens Settings in
+# its five groups, Your business's pages and the Price list, adds a Customer with a Job
 # and marks it Done, issues an Invoice step by step (drawing the signature the
 # first Issue asks for), records a part-payment
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
@@ -54,6 +55,16 @@ page_is() {
   if [ "$2" = dark ] && [ "$r" -lt 64 ]; then pass "$2: page is dark ($rgb)";
   elif [ "$2" = light ] && [ "$r" -gt 192 ]; then pass "$2: page is light ($rgb)";
   else fail "$2: page colour follows the phone (got $rgb)"; fi
+}
+
+# scroll_to_tap <pattern>: Settings is longer than the screen; scroll down until the row shows, then tap it.
+scroll_to_tap() {
+  for _ in 1 2 3 4 5; do
+    tap_once "$1" && return 0
+    adb shell input swipe 360 1000 360 500 300
+    sleep 1
+  done
+  return 1
 }
 
 # walk_setup <mode>: a new install opens on the quick start: Welcome, your name
@@ -125,9 +136,31 @@ for mode in light dark; do
   adb shell pm clear "$PKG" >/dev/null 2>&1
   launch
   walk_setup "$mode"
+  # Home opens with the Finish setting up card: four items, each opening only
+  # its own page. Hide takes it away for good, leaving Home as before.
+  if wait_for 'Finish setting up'; then pass "$mode: Home opens with Finish setting up"; else fail "$mode: Home opens with Finish setting up"; fi
+  capture "$mode-home-card"
+  has "$mode-home-card" 'content-desc="Set up your business"' && has "$mode-home-card" 'content-desc="Your profile"' &&
+    has "$mode-home-card" 'content-desc="Logo and colours"' && has "$mode-home-card" 'content-desc="How customers pay you"' &&
+    pass "$mode: the card lists what is left to set up" || fail "$mode: the card lists what is left to set up"
+  tap 'Set up your business' && wait_for 'Street address' && capture "$mode-card-business" || fail "$mode: open Set up your business from the card"
+  has "$mode-card-business" 'text="Set up your business"' && has "$mode-card-business" 'Town or city' && ! has "$mode-card-business" 'Brand colour' &&
+    pass "$mode: Set up your business opens only its own page" || fail "$mode: Set up your business opens only its own page"
+  # The Suburb suggests its Town from the built-in list; a pick fills Town or city.
+  tap_field 'Suburb' && adb shell input text 'Greend' || fail "$mode: type a Suburb"
+  if wait_for 'Greendale, Harare'; then
+    capture "$mode-suburb-suggested"
+    pass "$mode: a Suburb suggests its Town"
+    hide_keyboard
+    tap 'Greendale, Harare' && sleep 1 && capture "$mode-suburb-picked" || fail "$mode: pick the suggestion"
+    has "$mode-suburb-picked" 'text="Harare"' && pass "$mode: the pick fills Town or city" || fail "$mode: the pick fills Town or city"
+  else fail "$mode: a Suburb suggests its Town"; hide_keyboard; fi
+  back_until 'Finish setting up' 3 || fail "$mode: back from Set up your business to Home"
+  tap 'Hide Finish setting up' || fail "$mode: tap Hide"
   if wait_for 'Welcome to Mhizha'; then pass "$mode: opens on Home"; else fail "$mode: opens on Home (no 'Welcome to Mhizha' within 90 s)"; fi
   capture "$mode-home"
   page_is "$mode-home" "$mode"
+  has "$mode-home" 'Finish setting up' && fail "$mode: Hide takes the card away" || pass "$mode: Hide takes the card away"
   has "$mode-home" 'content-desc="Home"[^>]*selected="true"|selected="true"[^>]*content-desc="Home"' &&
     pass "$mode: Home tab is the current tab" || fail "$mode: Home tab is the current tab"
   for t in Customers Documents Money; do
@@ -148,16 +181,23 @@ for mode in light dark; do
   tap Settings && capture "$mode-settings" || fail "$mode: open Settings"
   has "$mode-settings" 'text="Settings"' && pass "$mode: Settings opens" || fail "$mode: Settings opens"
   has "$mode-settings" "text=\"Demo Builder\"" && pass "$mode: Settings shows the business" || fail "$mode: Settings shows the business"
+  has "$mode-settings" 'text="You"' && has "$mode-settings" 'text="Your business"' && has "$mode-settings" 'text="Documents"' &&
+    pass "$mode: Settings is grouped as You, Your business, Documents and on" || fail "$mode: Settings is grouped as You, Your business, Documents and on"
+  has "$mode-settings" 'Not finished: business details' && pass "$mode: with the card hidden, Settings says what is not finished" ||
+    fail "$mode: with the card hidden, Settings says what is not finished"
   tap "Document numbers" && capture "$mode-settings-numbers" || fail "$mode: open Document numbers"
   has "$mode-settings-numbers" "First Invoice number" && pass "$mode: Document numbers open from Settings" || fail "$mode: Document numbers open from Settings"
   adb shell input keyevent KEYCODE_BACK
-  tap "Demo Builder" && capture "$mode-settings-business" || fail "$mode: open Your business"
+  tap 'Contact and address' && capture "$mode-settings-contact" || fail "$mode: open Contact and address"
+  has "$mode-settings-contact" 'Street address' && has "$mode-settings-contact" 'Town or city' &&
+    pass "$mode: Contact and address opens from Settings" || fail "$mode: Contact and address opens from Settings"
+  back_until 'text="Your business"' 2 || fail "$mode: back from Contact and address to Settings"
+  tap 'Name and logo' && capture "$mode-settings-business" || fail "$mode: open Name and logo"
   has "$mode-settings-business" 'text="Business name"' && pass "$mode: Your business opens from Settings" || fail "$mode: Your business opens from Settings"
   to_end && tap Save && capture "$mode-settings-saved" || fail "$mode: save Your business"
   has "$mode-settings-saved" '✓ Saved' && pass "$mode: Save says it is saved" || fail "$mode: Save says it is saved"
-  adb shell input keyevent KEYCODE_BACK
-  sleep 1
-  tap 'Price list, No items yet' && capture "$mode-prices" || fail "$mode: open the Price list"
+  back_until 'text="Your business"' 2 || fail "$mode: back from Name and logo to Settings"
+  scroll_to_tap 'Price list, No items yet' && capture "$mode-prices" || fail "$mode: open the Price list"
   has "$mode-prices" 'No items yet' && pass "$mode: Price list opens, empty" || fail "$mode: Price list opens, empty"
   tap 'Add an item' && capture "$mode-price-add" || fail "$mode: open Add an item"
   tap 'Add to Price list' && capture "$mode-price-add-errors" || fail "$mode: tap Add to Price list"
@@ -177,14 +217,14 @@ for mode in light dark; do
   has "$mode-price-sheet" 'text="Change item"' && has "$mode-price-sheet" 'text="Delete item"' &&
     pass "$mode: an item opens to change or delete it" || fail "$mode: an item opens to change or delete it"
   # Back closes the keyboard (if it is up), then the sheet, then the Price list.
-  back_until 'Documents and money' 4
+  back_until 'text="Your business"' 4
   capture "$mode-settings-again"
-  has "$mode-settings-again" 'text="Documents and money"' &&
+  has "$mode-settings-again" 'text="Your business"' &&
     pass "$mode: back from the Price list returns to Settings" || fail "$mode: back from the Price list returns to Settings"
-  tap 'Payment methods, [^"]*' && capture "$mode-settings-methods" || fail "$mode: open Payment methods"
+  scroll_to_tap 'Payment methods, [^"]*' && capture "$mode-settings-methods" || fail "$mode: open Payment methods"
   has "$mode-settings-methods" 'Switch off the ways you are never paid' && has "$mode-settings-methods" 'text="InnBucks"' &&
     pass "$mode: Payment methods open from Settings" || fail "$mode: Payment methods open from Settings"
-  back_until 'Documents and money' 2 || fail "$mode: back from Payment methods to Settings"
+  back_until 'text="Your business"' 2 || fail "$mode: back from Payment methods to Settings"
   adb shell input keyevent KEYCODE_BACK
   capture "$mode-back"
   has "$mode-back" 'Welcome to Mhizha' && pass "$mode: back from Settings returns Home" || fail "$mode: back from Settings returns Home"
@@ -198,10 +238,12 @@ for mode in light dark; do
   has "$mode-customer-form" 'Fill in from phone contacts' && pass "$mode: New Customer offers the phone contacts" || fail "$mode: New Customer offers the phone contacts"
   has "$mode-customer-form" 'content-desc="More details. Company, WhatsApp, email, address, tax number, first Site, note"' &&
     pass "$mode: New Customer keeps the rest behind More details" || fail "$mode: New Customer keeps the rest behind More details"
+  has "$mode-customer-form" 'content-desc="Tag Phone"' && has "$mode-customer-form" 'Add another number' &&
+    pass "$mode: the Phone field has a Tag and Add another number" || fail "$mode: the Phone field has a Tag and Add another number"
   to_end
   tap 'Save Customer' && capture "$mode-customer-form-errors" || fail "$mode: tap Save Customer"
-  has "$mode-customer-form-errors" "Enter the Customer's name" &&
-    pass "$mode: a Customer with no name is refused, saying why" || fail "$mode: a Customer with no name is refused, saying why"
+  has "$mode-customer-form-errors" "Enter the Customer's name" && has "$mode-customer-form-errors" 'Enter a phone number' &&
+    pass "$mode: a Customer with no name or phone is refused, saying why" || fail "$mode: a Customer with no name or phone is refused, saying why"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
   tap_field Name && adb shell input text 'Test%sCustomer' || fail "$mode: type a name"
   tap_field 'Phone' && adb shell input text '0771234567' || fail "$mode: type a phone"
@@ -215,6 +257,7 @@ for mode in light dark; do
   tap 'Test Customer, Main site[^"]*' && capture "$mode-customer" || fail "$mode: open the Customer"
   has "$mode-customer" 'content-desc="Call Test Customer on 0771234567"' && has "$mode-customer" 'content-desc="WhatsApp Test Customer on 0771234567"' &&
     pass "$mode: the Customer screen has Call and WhatsApp" || fail "$mode: the Customer screen has Call and WhatsApp"
+  has "$mode-customer" 'content-desc="Call 0771234567"' && pass "$mode: each number has its own row to dial" || fail "$mode: each number has its own row to dial"
 
   # A follow-up date with a reminder (ticket 20). Tomorrow is picked when the
   # calendar shows it, so a reminder is scheduled; otherwise today. Android 13
@@ -610,8 +653,9 @@ for mode in light dark; do
   has "$mode-backup-yes" 'Backed up on' && pass "$mode: Yes says when it was backed up" || fail "$mode: Yes says when it was backed up"
   to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
   has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
-  back_until 'Documents and money' 2 || fail "$mode: back from Back up to Settings"
-  capture "$mode-settings-backed-up"
+  back_until 'text="Your business"' 2 || fail "$mode: back from Back up to Settings"
+  # Back up sits in This phone, below the screen's end.
+  for _ in 1 2 3 4; do capture "$mode-settings-backed-up"; has "$mode-settings-backed-up" 'Back up, ' && break; adb shell input swipe 360 1000 360 500 300; done
   has "$mode-settings-backed-up" 'Back up, Last backup' && pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
 
   # Restore from Settings (spec section 11): replaces everything, so RESTORE is typed first.
@@ -628,7 +672,7 @@ for mode in light dark; do
   hide_keyboard
   tap 'Confirm RESTORE' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
   has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
-  back_until 'Documents and money' 2 || fail "$mode: back from Restore to Settings"
+  back_until 'text="Your business"' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
 
   # Archive Customer: the Customers tab then offers "Show archived".

@@ -111,7 +111,9 @@ capture setup-you
 tap Next || fail "tap Next"
 wait_for 'Bring back your Customers' && pass "Restore from backup is offered" || fail "Restore from backup is offered"
 tap Skip || fail "tap Skip"
-if wait_for 'Welcome to Mhizha'; then pass "the quick start ends on Home"; else fail "the quick start ends on Home"; fi
+if wait_for 'Finish setting up'; then pass "the quick start ends on Home, with Finish setting up"; else fail "the quick start ends on Home, with Finish setting up"; fi
+tap 'Hide Finish setting up' || fail "hide Finish setting up"
+if wait_for 'Welcome to Mhizha'; then pass "Hide leaves Home as it was"; else fail "Hide leaves Home as it was"; fi
 capture home
 
 step "Customer, with a Job"
@@ -226,6 +228,7 @@ back_until 'content-desc="Settings"' 3 || fail "back to the tabs"
 tap 'New Quotation, Invoice, Payment or Customer' && tap 'Customer, A person or organisation you work for' || fail "New offers a Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens from New"
 tap_field Name && adb shell input text 'After%sBackup' || fail "type the second Customer's name"
+tap_field 'Phone' && adb shell input text '0779876543' || fail "type the second Customer's phone"
 hide_keyboard
 to_end
 tap 'Save Customer' || fail "save the second Customer"

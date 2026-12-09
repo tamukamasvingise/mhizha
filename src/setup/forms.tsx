@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { Db } from '../db';
@@ -29,12 +29,16 @@ import {
   setStartingNumber,
   SetupError,
   startDate,
+  startDateLocked,
   type BusinessDetails,
   type DocumentType,
   type FontName,
 } from './store';
-import { setSignature, theUser } from './user';
-import { people } from '../people';
+import { setSignature, theUser, userProblems, type UserDetails } from './user';
+import { businessSetUpProblems, saveYou, saveYourBusiness } from './finishing';
+import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
+import { people, type Address } from '../people';
+import { untagged } from '../people/phones';
 import { AddressFields } from '../ui/AddressFields';
 import { PhoneList } from '../ui/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
@@ -46,7 +50,7 @@ import { clearFixed, stepProblems, type StepId } from './wizard';
 export const today = (): PlainDate => todayAt(Date.now());
 
 type Errors = Record<string, string>;
-const BUSINESS_STEPS: readonly StepId[] = ['business', 'contact', 'look', 'payment', 'signature'];
+const BUSINESS_STEPS: readonly StepId[] = ['name', 'look', 'payment', 'signature'];
 
 function message(e: unknown): string {
   if (e instanceof SetupError) return e.message;
@@ -67,6 +71,12 @@ export function useSetupForm(db: Db) {
   const [period, setPeriod] = useState<PeriodSetting>(() => pendingPeriod(db, today())?.setting ?? periodSetting(db, today()));
   // The 12 months before the Start date; read again when the Start date moves.
   const [sales, setSales] = useState<Record<string, string>>(() => salesTexts(db));
+  const [user, setUser] = useState<UserDetails>(
+    () => theUser(db) ?? { name: '', phones: [untagged('')], position: '', signatureFileId: null },
+  );
+  const [validDays, setValidDays] = useState(() => String(business.quotationValidDays));
+  // The open form's More details, so Save can open it at a field left wrong.
+  const moreRef = useRef<MoreDetails | null>(null);
   const [errors, setErrors] = useState<Errors>({});
 
   const edit = (change: Partial<BusinessDetails>) => {
@@ -93,6 +103,48 @@ export function useSetupForm(db: Db) {
   function commit(step: StepId | 'allBusiness'): boolean {
     setErrors({});
     if (step === 'allBusiness') return saveBusiness(problemsWith(business));
+    if (step === 'business' || step === 'contact') {
+      const problems = businessSetUpProblems(business) as Errors;
+      if (Object.keys(problems).length) {
+        setErrors(problems);
+        return false;
+      }
+      try {
+        saveYourBusiness(db, business, today());
+      } catch (e) {
+        setErrors({ form: message(e) });
+        return false;
+      }
+      return true;
+    }
+    if (step === 'you') {
+      // The signature is kept as soon as it is drawn; Save keeps the rest.
+      const current = { ...user, signatureFileId: theUser(db)?.signatureFileId ?? null };
+      try {
+        saveYou(db, current, today());
+      } catch (e) {
+        setErrors(userErrors(current) ?? { form: message(e) });
+        return false;
+      }
+      return true;
+    }
+    if (step === 'validity') {
+      const days = /^\d+$/.test(validDays.trim()) ? Number(validDays.trim()) : NaN;
+      const next = { ...business, quotationValidDays: days };
+      const problems = stepProblems('validity', next);
+      if (Object.keys(problems).length) {
+        setErrors(problems);
+        return false;
+      }
+      setBusiness(next);
+      try {
+        saveBusinessDetails(db, next, today());
+      } catch (e) {
+        setErrors({ form: message(e) });
+        return false;
+      }
+      return true;
+    }
     if (BUSINESS_STEPS.includes(step)) return saveBusiness(stepProblems(step, business));
     if (step === 'numbers') {
       const found: Errors = {};
@@ -141,10 +193,23 @@ export function useSetupForm(db: Db) {
     return true;
   }
 
-  return { db, business, edit, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit };
+  const editUser = (change: Partial<UserDetails>) => {
+    setUser((u) => ({ ...u, ...change }));
+    setErrors((e) => clearFixed(e, change));
+  };
+
+  return {
+    db, moreRef, business, edit, user, editUser, validDays, setValidDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit,
+  };
 }
 
 export type SetupForm = ReturnType<typeof useSetupForm>;
+
+/** The User's problems by field, with a phone's problem on its own field. */
+function userErrors(u: UserDetails): Errors | null {
+  const p = userProblems(u);
+  return Object.keys(p).length ? p : null;
+}
 
 /** Plain words under a step's question. */
 export function Lead({ children }: { children: string }) {
@@ -164,36 +229,125 @@ export function FormError({ text }: { text?: string }) {
 
 // --- Business details ---
 
-export function NameForm({ form, autoFocus }: { form: SetupForm; autoFocus?: boolean }) {
+/**
+ * The Business's own details. `setup` is Set up your business (name, phone and
+ * address); `name` is Name and logo; `contact` is Contact and address. On each,
+ * the optional fields of that part sit behind More details.
+ */
+export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 'name' | 'contact' }) {
   const { business: b, edit, errors } = form;
+  const [places] = useState(() => people(form.db, today).places());
+  // The address fields work on a Customer-shaped address: its `lines` is the Business's `line1`.
+  const { line1, ...rest } = b.address;
+  const addressProps = {
+    value: { ...rest, lines: line1 },
+    onChange: ({ lines, ...a }: Address) => {
+      const next = { ...a, line1: lines };
+      edit({ address: next });
+      const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k] !== b.address[k]);
+      form.setErrors((e) => clearFixed(e, Object.fromEntries(changed.map((k) => [k, true]))));
+    },
+    learned: places,
+    errors: { 'address.lines': errors.line1 ?? '', 'address.suburb': errors.suburb ?? '', 'address.city': errors.city ?? '' },
+  };
+  const naming = part !== 'contact';
+  const contact = part !== 'name';
+  const more = useMoreDetails({
+    groups: [
+      ...(naming
+        ? [
+            { name: 'trading name', summary: b.tradingAs ? `Trading as ${b.tradingAs}` : '', fields: [{ key: 'tradingAs', label: 'Trading as' }] },
+            { name: 'what you do', summary: b.whatWeDo, fields: [{ key: 'whatWeDo', label: 'What you do' }] },
+          ]
+        : []),
+      ...(contact
+        ? [
+            { name: 'building', summary: b.address.building, fields: [{ key: 'building', label: 'Building or complex' }] },
+            { name: 'email', summary: b.email, fields: [{ key: 'email', label: 'Email' }] },
+            { name: 'tax number', summary: b.taxNumber ? `Tax number ${b.taxNumber}` : '', fields: [{ key: 'taxNumber', label: 'Tax number' }] },
+          ]
+        : []),
+    ],
+    check: () => problemsWith(b),
+  });
+  form.moreRef.current = more;
   return (
     <>
-      <TextField
-        label="Business name"
-        value={b.name}
-        onChange={(name) => edit({ name })}
-        error={errors.name}
-        autoFocus={autoFocus}
-        autoCapitalize="words"
-      />
-      <TextField
-        label="Trading as"
-        hint="A short line above your name, if you trade under another name."
-        value={b.tradingAs}
-        onChange={(tradingAs) => edit({ tradingAs })}
-      />
-      <TextField
-        label="What you do"
-        hint="One line at the foot of your Documents, such as Plumbing, tiling and building."
-        value={b.whatWeDo}
-        onChange={(whatWeDo) => edit({ whatWeDo })}
-      />
-      <LogoPicker form={form} />
+      {naming ? (
+        <TextField label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
+      ) : null}
+      {part === 'name' ? <LogoPicker form={form} /> : null}
+      {contact ? (
+        <>
+          <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} error={errors.phones} />
+          <AddressFields {...addressProps} parts={['lines', 'suburb', 'city']} />
+        </>
+      ) : null}
+      <MoreDetailsRow more={more} />
+      <MoreDetailsSheet more={more}>
+        {naming ? (
+          <>
+            <TextField label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
+            <TextField
+              label="What you do"
+              hint={'For example "Plumbing, tiling and building"'}
+              value={b.whatWeDo}
+              onChange={(whatWeDo) => edit({ whatWeDo })}
+            />
+          </>
+        ) : null}
+        {contact ? (
+          <>
+            <AddressFields {...addressProps} parts={['building']} />
+            <TextField
+              label="Email"
+              value={b.email}
+              onChange={(email) => edit({ email })}
+              error={more.problems.email}
+              autoFocus={more.focus === 'email'}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <TextField label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
+          </>
+        ) : null}
+      </MoreDetailsSheet>
     </>
   );
 }
 
-function LogoPicker({ form }: { form: SetupForm }) {
+/** Settings › You: the User's name, phones, position and signature. */
+export function YouForm({ form }: { form: SetupForm }) {
+  const { user: u, editUser, errors } = form;
+  return (
+    <>
+      <TextField label="Your name" value={u.name} onChange={(name) => editUser({ name })} error={errors.name} autoCapitalize="words" />
+      <PhoneList phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} error={errors.phones} />
+      <TextField label="Position" hint="Printed under your signature" value={u.position} onChange={(position) => editUser({ position })} autoCapitalize="words" />
+      <SignatureForm form={form} />
+    </>
+  );
+}
+
+/** Settings › Documents: how many days a new Quotation is valid for. */
+export function ValidityForm({ form }: { form: SetupForm }) {
+  const { validDays, setValidDays, errors, setErrors } = form;
+  return (
+    <TextField
+      label="Quotations are valid for"
+      hint="Days from the issue date"
+      value={validDays}
+      onChange={(t) => {
+        setValidDays(t);
+        setErrors({});
+      }}
+      error={errors.quotationValidDays}
+      keyboardType="number-pad"
+    />
+  );
+}
+
+export function LogoPicker({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, business: b, edit, errors, setErrors } = form;
   const uri = b.logoFileId ? fileUri(db, b.logoFileId) : null;
@@ -223,42 +377,6 @@ function LogoPicker({ form }: { form: SetupForm }) {
       </View>
       <FormError text={errors.logo} />
     </View>
-  );
-}
-
-export function ContactForm({ form }: { form: SetupForm }) {
-  const { db, business: b, edit, errors } = form;
-  const [places] = useState(() => people(db, today).places());
-  const { line1, ...rest } = b.address;
-  return (
-    <>
-      <FieldGroup>
-        <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} />
-        <TextField
-          label="Email"
-          value={b.email}
-          onChange={(email) => edit({ email })}
-          error={errors.email}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-      </FieldGroup>
-      <FieldGroup title="Address">
-        <AddressFields
-          value={{ ...rest, lines: line1 }}
-          onChange={({ lines, ...a }) => edit({ address: { ...a, line1: lines } })}
-          learned={places}
-          errors={errors}
-        />
-      </FieldGroup>
-      <TextField
-        label="Tax number"
-        hint="Printed on your Documents if you have one."
-        value={b.taxNumber}
-        onChange={(taxNumber) => edit({ taxNumber })}
-        autoCapitalize="characters"
-      />
-    </>
   );
 }
 
@@ -310,7 +428,7 @@ export function LookForm({ form }: { form: SetupForm }) {
       />
       {colour && textColour && textColour !== colour ? (
         <Text style={[parts.small, { color: c.label }]}>
-          {`This colour is too pale for small text, so small text on your Documents uses a darker shade, ${textColour}.`}
+          {`Too pale for small text, so small text uses ${textColour}.`}
         </Text>
       ) : null}
       <Choice<FontName>
@@ -322,7 +440,7 @@ export function LookForm({ form }: { form: SetupForm }) {
       {b.logoFileId ? (
         <Toggle
           label="Faint logo behind the page"
-          hint="A large, very light copy of your logo on each Document."
+          hint="Your logo, faint, behind each page."
           value={b.watermark}
           onChange={(watermark) => edit({ watermark })}
         />
@@ -348,7 +466,7 @@ export function PaymentForm({ form }: { form: SetupForm }) {
       </FieldGroup>
       <TextField
         label="Mobile money"
-        hint="The service and number, such as EcoCash 077 123 4567."
+        hint={'For example "EcoCash 077 123 4567"'}
         value={b.mobileMoney}
         onChange={(mobileMoney) => edit({ mobileMoney })}
       />
@@ -443,7 +561,14 @@ export function NumbersForm({ form }: { form: SetupForm }) {
 
 export function StartForm({ form }: { form: SetupForm }) {
   const c = useColours();
-  const { start, setStart, errors } = form;
+  const { db, start, setStart, errors } = form;
+  if (startDateLocked(db))
+    return (
+      <View accessible style={local.field}>
+        <Text style={[parts.body, { color: c.fg }]}>{longDate(startDate(db))}</Text>
+        <Text style={[parts.small, { color: c.label }]}>Fixed once you issue a Document or add an Opening balance.</Text>
+      </View>
+    );
   const date = dateFromParts(start.day, start.month, start.year);
   return (
     <>
@@ -494,7 +619,7 @@ export function PeriodForm({ form, afterSetup }: { form: SetupForm; afterSetup?:
         onChange={(yearStarts) => setPeriod((p) => ({ ...p, yearStarts }))}
       />
       <Text style={[parts.small, { color: c.label }]}>
-        {afterSetup ? 'Most people keep January. A change starts from the next period.' : 'Most people keep January.'}
+        {afterSetup ? 'A change starts from the next period.' : 'Most people keep January.'}
       </Text>
       {afterSetup ? (
         <Text style={[parts.small, { color: c.label }]}>
