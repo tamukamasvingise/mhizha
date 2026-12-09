@@ -470,7 +470,7 @@ function LineSheet({
     <Sheet visible={editing !== null} title={isNew ? 'Add a line' : 'Change the line'} onClose={onClose}>
       <TextField label="Description" value={f.description} onChange={set('description')} error={errors.description} autoFocus={f.description === ''} />
       <TextField label="Quantity" value={f.quantity} onChange={set('quantity')} error={errors.quantity} keyboardType="decimal-pad" />
-      <TextField label="Unit (optional)" hint='For example "day", "m" or "each"' value={f.unit} onChange={set('unit')} />
+      <TextField label="Unit" hint='For example "day", "m" or "each"' value={f.unit} onChange={set('unit')} />
       <TextField label="Unit price (US$)" hint="Changes this Document only, not the Price list" value={f.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} keyboardType="decimal-pad" />
       <Button primary label={isNew ? 'Add line' : 'Save line'} onPress={save} />
       {!isNew ? <Button label="Remove line" onPress={onRemove} /> : null}
@@ -533,7 +533,7 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
         }}
       />
       <TextField
-        label={kind === 'percent' ? 'Discount in % (optional)' : 'Discount in US$ (optional)'}
+        label={kind === 'percent' ? 'Discount in %' : 'Discount in US$'}
         hint={kind === 'percent' ? 'From 0 to 99.9' : 'Never more than the Subtotal'}
         value={text}
         onChange={(t) => {
@@ -846,7 +846,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             </View>
           ) : null}
           <TextField
-            label="Deposit asked (US$, optional)"
+            label="Deposit asked (US$)"
             hint="Printed in the Terms, for example half the Total"
             value={deposit}
             onChange={(t) => {
@@ -857,7 +857,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             keyboardType="decimal-pad"
           />
           <TextField
-            label="Lead time (optional)"
+            label="Lead time"
             hint='For example "5 working days after the Deposit"'
             value={leadTime}
             onChange={(t) => {
@@ -883,7 +883,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             </View>
           ) : null}
           <TextField
-            label="Order No. (optional)"
+            label="Order No."
             hint="The Customer's own order number, printed on the Invoice"
             value={orderNo}
             onChange={(t) => {

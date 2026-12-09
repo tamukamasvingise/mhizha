@@ -127,16 +127,24 @@ export function Button({ label, onPress, primary, danger }: { label: string; onP
   );
 }
 
-/** A bottom sheet over a scrim: a bold title, its content, then Close. Fades when the phone asks for reduced motion. */
+/**
+ * A bottom sheet over a scrim: a bold title, its content, then Close. Fades when the phone asks for reduced motion.
+ * With `action` (such as Done) that is the button at the bottom and a ✕ beside the title closes it instead;
+ * with `onBack` a back arrow stands before the title (a second page of the same sheet).
+ */
 export function Sheet({
   visible,
   title,
   onClose,
+  onBack,
+  action,
   children,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
+  onBack?: () => void;
+  action?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
   const c = useColours();
@@ -161,11 +169,21 @@ export function Sheet({
           style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: space.s4 + insets.bottom }]}
         >
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
-            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: c.fg }]}>
-              {title}
-            </Text>
+            {onBack || action ? (
+              <View style={styles.sheetHead}>
+                {onBack ? <IconButton icon="back" label="Back" onPress={onBack} /> : null}
+                <Text accessibilityRole="header" style={[styles.sheetTitle, styles.sheetHeadTitle, { color: c.fg }]}>
+                  {title}
+                </Text>
+                {action && !onBack ? <IconButton icon="close" label="Close" onPress={onClose} /> : null}
+              </View>
+            ) : (
+              <Text accessibilityRole="header" style={[styles.sheetTitle, { color: c.fg }]}>
+                {title}
+              </Text>
+            )}
             {children}
-            <Button label="Close" onPress={onClose} />
+            {action ? <Button primary label={action.label} onPress={action.onPress} /> : <Button label="Close" onPress={onClose} />}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -247,6 +265,8 @@ export const styles = StyleSheet.create({
   },
   sheetBody: { gap: space.s4 },
   sheetTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.s1, marginVertical: -space.s2 },
+  sheetHeadTitle: { flex: 1 },
   toast: {
     position: 'absolute',
     left: space.s4,

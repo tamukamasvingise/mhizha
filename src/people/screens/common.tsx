@@ -57,11 +57,11 @@ export function AddressFields({ value, onChange }: { value: Address; onChange: (
   const set = (k: keyof Address) => (v: string) => onChange({ ...value, [k]: v });
   return (
     <View style={styles.group}>
-      <TextField label="Street address (optional)" hint="House or stand number and street" value={value.lines} onChange={set('lines')} />
-      <TextField label="Suburb (optional)" value={value.suburb} onChange={set('suburb')} />
-      <TextField label="Town or city (optional)" value={value.city} onChange={set('city')} />
-      <TextField label="Province (optional)" value={value.province} onChange={set('province')} />
-      <TextField label="Country (optional)" value={value.country} onChange={set('country')} />
+      <TextField label="Street address" hint="House or stand number and street" value={value.lines} onChange={set('lines')} />
+      <TextField label="Suburb" value={value.suburb} onChange={set('suburb')} />
+      <TextField label="Town or city" value={value.city} onChange={set('city')} />
+      <TextField label="Province" value={value.province} onChange={set('province')} />
+      <TextField label="Country" value={value.country} onChange={set('country')} />
     </View>
   );
 }

@@ -107,7 +107,8 @@ function check(problems: Record<string, string>) {
   if (Object.keys(problems).length > 0) throw new InputError(problems);
 }
 
-function customerProblems(d: CustomerDetails): Record<string, string> {
+/** What the User must fix in these details, by field; empty when they can be saved. */
+export function customerProblems(d: CustomerDetails): Record<string, string> {
   const problems: Record<string, string> = {};
   if (d.name.trim() === '') problems.name = "Enter the Customer's name.";
   d.phones.forEach((ph, i) => {
