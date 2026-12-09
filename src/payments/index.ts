@@ -20,7 +20,7 @@ import {
 } from '../core';
 import { longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
-import { documents, type FrozenCopy } from '../documents';
+import { documents, signerFor, type FrozenCopy } from '../documents';
 import { lastRecordedAt, postEntry } from '../ledger';
 import { addressLine, InputError, phoneText } from '../people';
 import type { ReceiptPrint } from '../pdf/receipt';
@@ -627,6 +627,7 @@ export function payments(db: Db, clock: () => number) {
         applied: x.kind === 'money' ? null : { title: appliedTitle(x), notice: appliedNotice(x) },
         ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
         ...(x.reenteredOn ? { reentered: x.reenteredOn } : {}),
+        signedBy: signerFor(db, f).signer ?? null,
       };
     },
 

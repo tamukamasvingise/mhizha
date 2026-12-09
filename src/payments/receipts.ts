@@ -6,9 +6,10 @@
 import { sumInWords, type Cents } from '../core';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
-import { noAddress, people } from '../people';
+import { InputError, noAddress, people } from '../people';
 import { TIME_ZONE, todayAt } from '../dates';
 import { businessDetails, documentCounters, formatNumber } from '../setup/store';
+import { signer, SIGNATURE_NEEDED } from '../setup/user';
 
 const NO_SITE: FrozenCopy['site'] = {
   name: '',
@@ -41,8 +42,13 @@ type Issue = { customerId: string; jobIds: readonly string[]; jobTitles: readonl
 /** Issues a Receipt Document of `amount` for the Customer, at `at`. Returns its id and number. */
 export const issueReceipt = (db: Db, r: Issue) => issueMoneyDocument(db, 'REC', r);
 
-/** Issues a Receipt or a Refund Document of `amount` for the Customer, at `at`. Returns its id and number. */
+/**
+ * Issues a Receipt or a Refund Document of `amount` for the Customer, at `at`, signed by the User.
+ * Throws InputError, before anything is saved, while no signature is drawn. Returns its id and number.
+ */
 export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: string; number: string } {
+  const signedBy = signer(db);
+  if (!signedBy) throw new InputError({ signature: SIGNATURE_NEEDED });
   const issuedAt = new Date(r.at).toISOString();
   const issueDate = r.reentry?.issueDate ?? todayAt(r.at);
   const c = counterOf(db, type);
@@ -59,6 +65,7 @@ export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: str
     },
     site: NO_SITE,
     job: { title: listed([...new Set(r.jobTitles)]) },
+    signer: signedBy,
   };
   const id = db.insert('document', {
     type,

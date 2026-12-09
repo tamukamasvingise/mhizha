@@ -30,6 +30,27 @@ function pageTexts(html: string): string[] {
     .map((p) => p.replace(/^[^>]*>/, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim());
 }
 
+describe('the Receipt signature section', () => {
+  const farai = { name: 'Farai Chikore', position: 'Director', signatureFileId: 'f1' };
+  const last = (p: ReceiptPrint) => pageTexts(receiptHtml(p, noAssets).html).at(-1)!;
+
+  it('prints "Received by", the name and position, and no contact line', () => {
+    expect(last({ ...receipt, signedBy: farai })).toContain('Received by Farai Chikore Director Electrical installations RECEIPT REC-0001');
+  });
+
+  it('prints "Issued by" on a Receipt for an applied Deposit or Credit, leaving an empty position out', () => {
+    const applied = { title: 'Deposit applied', notice: 'No new money was received.' };
+    expect(last({ ...receipt, applied, method: null, signedBy: { ...farai, position: '' } })).toContain('Issued by Farai Chikore Electrical installations RECEIPT REC-0001');
+  });
+
+  it('keeps the section on the last page of a long Receipt', () => {
+    const lines = Array.from({ length: 70 }, (_, i) => ({ appliedTo: `INV-${i}`, jobTitle: 'Job', total: 100, amount: 100, balanceLeft: 0 }));
+    const texts = pageTexts(receiptHtml({ ...receipt, lines, signedBy: farai }, noAssets).html);
+    expect(texts.length).toBeGreaterThan(1);
+    expect(texts.at(-1)).toContain('Received by Farai Chikore Director');
+  });
+});
+
 describe('the Receipt page', () => {
   it("prints the Customer's numbers with their tags in front", () => {
     const [text] = pageTexts(receiptHtml({ ...receipt, customer: { ...receipt.customer, phones: ['Business 024 270 1234', '077 123 4567'] } }, noAssets).html);

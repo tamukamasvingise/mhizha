@@ -260,10 +260,42 @@ describe('the Business look', () => {
     const signature = 'data:image/svg+xml;base64,BBBB';
     const plain = invoiceHtml(invoice, { logo, signature, fonts: false }).html;
     expect(plain).toContain(`<img class="logo" src="${logo}"`);
-    expect(plain).toContain(`<img src="${signature}" alt="">Authorised signature`);
+    expect(plain).toContain(`<span class="lab">Authorised signature</span><span class="pic"><img src="${signature}" alt=""></span>`);
     expect(plain).not.toContain('class="wm"');
     const marked = invoiceHtml({ ...invoice, business: { ...business, watermark: true } }, { logo, signature: null, fonts: false }).html;
     expect(marked).toContain(`<img class="wm" src="${logo}"`);
+  });
+});
+
+describe('the signature section', () => {
+  const farai = { name: 'Farai Chikore', position: 'Director', signatureFileId: 'f1' };
+  const signature = 'data:image/svg+xml;base64,BBBB';
+  const lastPage = (p: InvoicePrint) => pageTexts(invoiceHtml(p, { logo: null, signature, fonts: false }).html).at(-1)!;
+
+  it('prints the signature, then the name and position under the label', () => {
+    const html = invoiceHtml({ ...invoice, signedBy: farai }, { logo: null, signature, fonts: false }).html;
+    expect(html).toContain(`Authorised signature</span><span class="pic"><img src="${signature}" alt=""></span><b>Farai Chikore</b><span>Director</span>`);
+    expect(lastPage({ ...invoice, signedBy: farai })).toContain('Authorised signature Farai Chikore Director Electrical installations');
+  });
+
+  it('reads "Prepared by" on a Quotation', () => {
+    const quotation = { revisionLine: '', validity: '30 days, until 26 Dec 2026', validUntil: '2026-12-26', deposit: '', leadTime: '' };
+    expect(lastPage({ ...invoice, quotation, signedBy: farai })).toContain('Prepared by Farai Chikore Director');
+  });
+
+  it('leaves the position out when it is empty, and never prints a phone or contact line', () => {
+    const text = lastPage({ ...invoice, signedBy: { ...farai, position: '' } });
+    expect(text).toContain('Authorised signature Farai Chikore Electrical installations');
+    const section = invoiceHtml({ ...invoice, signedBy: farai }, noAssets).html.match(/<div class="sig".*?<\/div><\/div>/)![0];
+    expect(section).not.toMatch(/077|Cell|Phone|Tel/);
+  });
+
+  it('keeps the whole section on the last page, however long the Invoice', () => {
+    const lines = Array.from({ length: 60 }, (_, i) => line(`Item ${i + 1}`, 1_000, 'each', 100, 100));
+    const texts = pageTexts(invoiceHtml({ ...invoice, lines, signedBy: farai }, noAssets).html);
+    expect(texts.length).toBeGreaterThan(1);
+    expect(texts.at(-1)).toContain('Authorised signature Farai Chikore Director');
+    expect(texts.slice(0, -1).join(' ')).not.toContain('Farai Chikore');
   });
 });
 

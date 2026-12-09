@@ -10,7 +10,7 @@ import { payments, type PaymentInput, type Payments } from '../payments';
 import { choosePeriod, emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
 import { postEntry } from '../ledger';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { ADJUSTMENT_SOURCE, review, type Review, type ReviewItem } from '.';
 
 // The Review (spec section 9): at the end of each Accounting period, plain
@@ -81,6 +81,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-10-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-10-01');
+  signedUser(db);
   p = people(db, () => todayText());
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',

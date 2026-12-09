@@ -10,15 +10,21 @@ import { documents } from '../documents';
 import { customerOwes } from '../ledger';
 import { openingBalances } from '../opening';
 import { payments } from '../payments';
-import { emptyBusiness, saveBusinessDetails, startNew, documentCounters, nextNumber } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, saveFile, startNew, documentCounters, nextNumber } from '../setup/store';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
 import { businessDetails, businessSetUp, quotationValidDays } from '../setup/store';
-import { theUser } from '../setup/user';
+import { saveUser, theUser } from '../setup/user';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
 
 class CheckFailed extends Error {}
+
+/** The User, as the quick start saves them, with the signature drawn at the first Issue: nothing issues without it. */
+function signed(db: Db) {
+  const signatureFileId = saveFile(db, { kind: 'signature', path: 'files/check-signature.svg', checksum: 'ab12', size: 512 });
+  saveUser(db, { name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], position: '', signatureFileId });
+}
 
 function same<T>(actual: T, expected: T, what: string) {
   const a = JSON.stringify(actual);
@@ -324,6 +330,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-11-27');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
@@ -348,6 +355,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-11-27');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
@@ -385,6 +393,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-11-27');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
@@ -418,6 +427,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-11-27');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
@@ -452,6 +462,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-09-01');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-09-01');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
@@ -492,6 +503,7 @@ dbChecks.push({
     before.close();
 
     const { db } = open(platform, appSteps);
+    signed(db);
     same(db.all('SELECT * FROM allocation ORDER BY rowid'), rows, 'every allocation kept as it was');
     throws(() => db.run('DELETE FROM allocation WHERE id = ?', [kept]), 'a deleted allocation');
     throws(() => db.run('UPDATE allocation SET amount = 6 WHERE id = ?', [kept]), 'a changed allocation');
@@ -516,6 +528,7 @@ dbChecks.push({
     const { db } = open(platform, appSteps);
     startNew(db, '2026-11-27');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+    signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
       kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
@@ -560,6 +573,7 @@ dbChecks.push({
       const { db } = open(platform, appSteps);
       startNew(db, '2026-11-27');
       saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+      signed(db);
       const p = people(db, () => '2026-11-27');
       const customer = (name: string) =>
         p.addCustomer({ kind: 'person', name, phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
@@ -608,6 +622,7 @@ dbChecks.push({
       const { db } = open(platform, appSteps);
       startNew(db, '2026-11-27');
       saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
+      signed(db);
       const p = people(db, () => '2026-11-27');
       const c = p.addCustomer({ kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
       const job = p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id });

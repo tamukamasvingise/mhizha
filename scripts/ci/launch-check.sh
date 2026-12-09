@@ -2,7 +2,8 @@
 # Installs the `.test` APK on a running emulator, checks it opens on Home with
 # the shell in place, in light and dark, walks the quick start from a new
 # install, opens Settings pages and the Price list, adds a Customer with a Job
-# and marks it Done, issues an Invoice step by step, records a part-payment
+# and marks it Done, issues an Invoice step by step (drawing the signature the
+# first Issue asks for), records a part-payment
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
 # on it and turns it into an Invoice that applies it, keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
@@ -332,6 +333,9 @@ for mode in light dark; do
   has "$mode-invoice-confirm" 'Number: INV-0001' && has "$mode-invoice-confirm" 'content-desc="Change the number INV-0001"' &&
     pass "$mode: the first Invoice offers its number to change" || fail "$mode: the first Invoice offers its number to change"
   tap 'Issue INV-0001' || fail "$mode: confirm Issue"
+  # No signature is drawn yet (setup skipped it), so the first Issue asks for it, then issues.
+  if sign_at_first_issue "$mode-invoice-signature"; then pass "$mode: the first Issue asks for the signature, then issues"; else
+    fail "$mode: the first Issue asks for the signature, then issues"; fi
   wait_for 'Unpaid · US\$40\.50' && pass "$mode: the Invoice is issued as INV-0001, Unpaid" || fail "$mode: the Invoice is issued as INV-0001, Unpaid"
   if wait_for 'text="Share PDF"'; then pass "$mode: the PDF is made at issue"; else
     fail "$mode: the PDF is made at issue"

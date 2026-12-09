@@ -10,6 +10,7 @@ import { PAYMENT_METHOD_NAMES, PAYMENT_METHODS, type Cents, type PaymentMethod }
 import { shortDate } from '../dates';
 import type { RefundPrint } from '../payments/refunds';
 import type { BusinessDetails } from '../setup/store';
+import type { Signer } from '../setup/user';
 import { cancelledStamp, css, reenteredLine, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
 import { lineCount } from './measure';
 
@@ -37,6 +38,8 @@ export type ReceiptPrint = {
   cancelled?: CancelledMark | null;
   /** Entered again after a Restore: the day it was, for one small line under the title. */
   reentered?: string | null;
+  /** Who signs it, printed under the signature label. */
+  signedBy?: Signer | null;
 };
 
 const { W, H, SLACK, ROW_LH, ROW_PAD, RULE, CELL_X, TABLE_HEAD, CONTINUED, SHORT_HEAD } = LAYOUT;
@@ -49,7 +52,6 @@ const PAY_GAP = 22;
 const COL = { to: 96, money: 79 };
 const JOB_W = W - COL.to - 3 * COL.money - 2 * CELL_X;
 const TO_W = COL.to - 2 * CELL_X;
-const SIGNATURE = 62;
 const SUB_H = 14;
 const NOTICE_PAD = 7;
 const NOTICE_LH = 12.5;
@@ -57,6 +59,7 @@ const NOTICE_GAP = 14;
 
 const word = (p: ReceiptPrint) => (p.refund ? 'REFUND' : 'RECEIPT');
 const label = (p: ReceiptPrint) => `${word(p)} ${p.number}`;
+const sigLabel = (p: ReceiptPrint) => (p.refund ? 'Paid by' : p.applied ? 'Issued by' : 'Received by');
 
 function titleBlock(p: ReceiptPrint): Block {
   const meta: [string, string][] = [
@@ -172,7 +175,7 @@ export function planReceiptPages(p: ReceiptPrint, a: PrintAssets): number[][] {
     rows.push(i);
     used += h;
   });
-  if (used + SIGNATURE > room) {
+  if (used + signature(a, sigLabel(p), p.signedBy).height > room) {
     const carry = rows.length > 1 ? [rows.pop()!] : [];
     pages.push(rows);
     rows = carry;
@@ -207,7 +210,7 @@ export function receiptHtml(p: ReceiptPrint, a: PrintAssets): { html: string; pa
       : shortHeader(p).html;
     if (rows.length > 0) body += tableTop(p) + rows.map((r) => lineRow(p, r).html).join('') + '</tbody></table>';
     body += last
-      ? signature(a, p.refund ? 'Paid by' : p.applied ? 'Issued by' : 'Received by').html
+      ? signature(a, sigLabel(p), p.signedBy).html
       : '<div class="cont">Continued on the next page</div>';
     return (
       `<section class="page${last ? '' : ' more'}">${watermark}<div class="body">${body}</div>` +
@@ -239,6 +242,7 @@ export function refundHtml(p: RefundPrint, a: PrintAssets): { html: string; page
       refund: { refundOf: p.refundOf, reason: p.reason },
       cancelled: p.cancelled ?? null,
       reentered: p.reentered ?? null,
+      signedBy: p.signedBy ?? null,
     },
     a,
   );
