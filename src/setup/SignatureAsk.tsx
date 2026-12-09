@@ -27,7 +27,8 @@ export function SignatureAsk({ onSigned }: { onSigned: () => void }) {
         onKeep={async (svg) => {
           try {
             setSignature(db, await keepSignature(db, svg));
-          } catch {
+          } catch (e) {
+            console.warn('MHIZHA_SIGNATURE_ERROR ' + (e instanceof Error ? e.message : String(e)));
             setError('Mhizha could not keep the signature. Try again.');
             return;
           }
