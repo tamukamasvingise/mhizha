@@ -33,6 +33,8 @@ import {
   type DocumentType,
   type FontName,
 } from './store';
+import { saveUser, setSignature, theUser } from './user';
+import { untagged } from '../people/phones';
 import { clearFixed, stepProblems, type StepId } from './wizard';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
@@ -224,18 +226,27 @@ function LogoPicker({ form }: { form: SetupForm }) {
 
 export function ContactForm({ form }: { form: SetupForm }) {
   const { business: b, edit, errors } = form;
-  const phone = (i: number) => b.phones[i] ?? '';
+  const phone = (i: number) => b.phones[i]?.number ?? '';
   const setPhone = (i: number, text: string) => {
-    const phones = [phone(0), phone(1)];
-    phones[i] = text;
+    const phones = [...b.phones];
+    while (phones.length <= i) phones.push(untagged(''));
+    phones[i] = { ...phones[i]!, number: text };
     edit({ phones });
   };
+  const shown = Math.max(2, b.phones.filter((p) => p.number.trim()).length + 1);
   const address = (change: Partial<BusinessDetails['address']>) => edit({ address: { ...b.address, ...change } });
   return (
     <>
       <FieldGroup>
-        <TextField label="Phone" value={phone(0)} onChange={(t) => setPhone(0, t)} keyboardType="phone-pad" />
-        <TextField label="Second phone" value={phone(1)} onChange={(t) => setPhone(1, t)} keyboardType="phone-pad" />
+        {Array.from({ length: shown }, (_, i) => (
+          <TextField
+            key={i}
+            label={i === 0 ? 'Phone' : i === 1 ? 'Second phone' : `Phone ${i + 1}`}
+            value={phone(i)}
+            onChange={(t) => setPhone(i, t)}
+            keyboardType="phone-pad"
+          />
+        ))}
         <TextField
           label="Email"
           value={b.email}
@@ -247,7 +258,7 @@ export function ContactForm({ form }: { form: SetupForm }) {
       </FieldGroup>
       <FieldGroup title="Address">
         <TextField label="Street address" value={b.address.line1} onChange={(line1) => address({ line1 })} />
-        <TextField label="Address line 2" value={b.address.line2} onChange={(line2) => address({ line2 })} />
+        <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
         <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} />
         <TextField label="City or town" value={b.address.city} onChange={(city) => address({ city })} />
         <TextField label="Province" value={b.address.province} onChange={(province) => address({ province })} />
@@ -360,9 +371,23 @@ export function PaymentForm({ form }: { form: SetupForm }) {
 
 export function SignatureForm({ form }: { form: SetupForm }) {
   const c = useColours();
-  const { db, business: b, edit, errors, setErrors } = form;
-  const [drawing, setDrawing] = useState(!b.signatureFileId);
-  const svg = b.signatureFileId ? fileText(db, b.signatureFileId) : null;
+  const { db, business: b, errors, setErrors } = form;
+  // The signature is the User's, kept as soon as it is drawn.
+  const [signatureId, setSignatureId] = useState(() => theUser(db)?.signatureFileId ?? null);
+  const [drawing, setDrawing] = useState(!signatureId);
+  const svg = signatureId ? fileText(db, signatureId) : null;
+  const keep = (id: string | null) => {
+    try {
+      // Until the User's own name and number are asked, the Business's stand in.
+      if (theUser(db)) setSignature(db, id);
+      else saveUser(db, { name: b.name, phones: b.phones, position: '', signatureFileId: id });
+    } catch (e) {
+      setErrors({ signature: message(e) });
+      return false;
+    }
+    setSignatureId(id);
+    return true;
+  };
   if (!drawing && svg) {
     return (
       <View style={local.field}>
@@ -372,7 +397,7 @@ export function SignatureForm({ form }: { form: SetupForm }) {
         </View>
         <View style={local.rowActions}>
           <Button label="Draw again" onPress={() => setDrawing(true)} />
-          <Button label="Remove signature" onPress={() => edit({ signatureFileId: null })} />
+          <Button label="Remove signature" onPress={() => keep(null)} />
         </View>
       </View>
     );
@@ -382,8 +407,8 @@ export function SignatureForm({ form }: { form: SetupForm }) {
       <SignaturePad
         onKeep={async (text) => {
           try {
-            edit({ signatureFileId: await keepSignature(db, text) });
-            setDrawing(false);
+            const id = await keepSignature(db, text);
+            if (keep(id)) setDrawing(false);
           } catch {
             setErrors({ signature: 'Mhizha could not keep the signature. Try again.' });
           }

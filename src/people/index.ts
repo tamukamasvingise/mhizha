@@ -6,13 +6,21 @@
 // is worked out from its events, never stored.
 import { isAccountingDate } from '../core';
 import type { Db, Row, SqlValue } from '../db';
+import { cleanPhones, readPhones, type Phone } from './phones';
 
-export type Address = { lines: string; suburb: string; city: string; province: string; country: string };
-export const noAddress: Address = { lines: '', suburb: '', city: '', province: '', country: '' };
+export { phoneText, readPhones, untagged, type Phone } from './phones';
 
-/** An address on one line, as a subtitle shows it; empty when nothing was given. */
+/** `lines` is the Street address; `building` the Building or complex. */
+export type Address = { lines: string; building: string; suburb: string; city: string; province: string; country: string };
+export const noAddress: Address = { lines: '', building: '', suburb: '', city: '', province: '', country: '' };
+
+/** The Country taken when an address is given without one. */
+export const DEFAULT_COUNTRY = 'Zimbabwe';
+
+/** An address on one line, as a subtitle shows it; empty when nothing was given. Zimbabwe is not printed. */
 export function addressLine(a: Address): string {
-  return [a.lines, a.suburb, a.city, a.province, a.country].map((x) => x.trim()).filter(Boolean).join(', ');
+  const country = a.country.trim() === DEFAULT_COUNTRY ? '' : a.country;
+  return [a.building, a.lines, a.suburb, a.city, a.province, country].map((x) => x.trim()).filter(Boolean).join(', ');
 }
 
 export type CustomerKind = 'person' | 'organisation';
@@ -20,8 +28,8 @@ export type CustomerKind = 'person' | 'organisation';
 export type CustomerDetails = {
   kind: CustomerKind;
   name: string;
-  /** In the order the User gave them; empty entries are dropped. */
-  phones: string[];
+  /** In the order the User gave them; entries with no number are dropped. */
+  phones: Phone[];
   whatsapp: string;
   email: string;
   address: Address;
@@ -48,18 +56,21 @@ const text = (v: SqlValue | undefined): string => (v == null ? '' : String(v));
 const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim());
 
 function addressColumns(a: Address): Record<string, SqlValue> {
+  const given = [a.lines, a.building, a.suburb, a.city, a.province].some((x) => x.trim() !== '');
   return {
     address_lines: orNull(a.lines),
+    building: orNull(a.building),
     suburb: orNull(a.suburb),
     city: orNull(a.city),
     province: orNull(a.province),
-    country: orNull(a.country),
+    country: orNull(a.country) ?? (given ? DEFAULT_COUNTRY : null),
   };
 }
 
 function addressOf(r: Row): Address {
   return {
     lines: text(r.address_lines),
+    building: text(r.building),
     suburb: text(r.suburb),
     city: text(r.city),
     province: text(r.province),
@@ -72,7 +83,7 @@ function toCustomer(r: Row): Customer {
     id: String(r.id),
     kind: r.kind as CustomerKind,
     name: String(r.name),
-    phones: JSON.parse(String(r.phones)) as string[],
+    phones: readPhones(String(r.phones)),
     whatsapp: text(r.whatsapp),
     email: text(r.email),
     address: addressOf(r),
@@ -112,7 +123,7 @@ export function customerProblems(d: CustomerDetails): Record<string, string> {
   const problems: Record<string, string> = {};
   if (d.name.trim() === '') problems.name = "Enter the Customer's name.";
   d.phones.forEach((ph, i) => {
-    if (!isPhone(ph)) problems[`phones.${i}`] = phoneProblem;
+    if (!isPhone(ph.number)) problems[`phones.${i}`] = phoneProblem;
   });
   if (!isPhone(d.whatsapp)) problems.whatsapp = phoneProblem;
   if (d.email.trim() !== '' && !EMAIL.test(d.email.trim()))
@@ -178,7 +189,7 @@ function customerColumns(d: CustomerDetails): Record<string, SqlValue> {
   return {
     kind: d.kind,
     name: d.name.trim(),
-    phones: JSON.stringify(d.phones.map((p) => p.trim()).filter((p) => p !== '')),
+    phones: JSON.stringify(cleanPhones(d.phones)),
     whatsapp: orNull(d.whatsapp),
     email: orNull(d.email),
     ...addressColumns(d.address),
@@ -338,7 +349,7 @@ export function people(db: Db, today: () => string) {
           if (words === '') return true;
           if (String(r.name).toLowerCase().includes(words)) return true;
           if (digits.length < 3) return false;
-          const numbers = [...(JSON.parse(String(r.phones)) as string[]), text(r.whatsapp)];
+          const numbers = [...readPhones(String(r.phones)).map((p) => p.number), text(r.whatsapp)];
           return numbers.some((n) => n.replace(/\D/g, '').includes(digits));
         })
         .map((r) => ({ id: String(r.id), name: String(r.name), firstSite: text(r.first_site), followUpDue: Number(r.due) === 1 }));

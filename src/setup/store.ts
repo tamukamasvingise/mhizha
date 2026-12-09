@@ -5,6 +5,8 @@ import type { Db, Row } from '../db';
 import { BRAND_COLOURS, parseColour } from './colour';
 import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
+import { cleanPhones, readPhones, type Phone } from '../people/phones';
+import { DEFAULT_COUNTRY } from '../people';
 
 /** A setup rule was broken. The message is plain words for the User. */
 export class SetupError extends Error {}
@@ -12,9 +14,10 @@ export class SetupError extends Error {}
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
 
+/** `line1` is the Street address; `building` the Building or complex, kept in the second address line. */
 export type Address = {
   line1: string;
-  line2: string;
+  building: string;
   suburb: string;
   city: string;
   province: string;
@@ -25,7 +28,7 @@ export type BusinessDetails = {
   name: string;
   tradingAs: string;
   whatWeDo: string;
-  phones: string[];
+  phones: Phone[];
   email: string;
   address: Address;
   taxNumber: string;
@@ -38,8 +41,13 @@ export type BusinessDetails = {
   accountNumber: string;
   branch: string;
   mobileMoney: string;
-  signatureFileId: string | null;
+  /** "Quotations are valid for" this many days. */
+  quotationValidDays: number;
 };
+
+/** How many days a Quotation is valid for until the User changes it. */
+export const DEFAULT_VALID_DAYS = 30;
+export const MAX_VALID_DAYS = 365;
 
 export function emptyBusiness(): BusinessDetails {
   return {
@@ -48,7 +56,7 @@ export function emptyBusiness(): BusinessDetails {
     whatWeDo: '',
     phones: [],
     email: '',
-    address: { line1: '', line2: '', suburb: '', city: '', province: '', country: 'Zimbabwe' },
+    address: { line1: '', building: '', suburb: '', city: '', province: '', country: DEFAULT_COUNTRY },
     taxNumber: '',
     logoFileId: null,
     brandColour: BRAND_COLOURS[0]!.hex,
@@ -59,11 +67,11 @@ export function emptyBusiness(): BusinessDetails {
     accountNumber: '',
     branch: '',
     mobileMoney: '',
-    signatureFileId: null,
+    quotationValidDays: DEFAULT_VALID_DAYS,
   };
 }
 
-export type BusinessProblems = Partial<Record<'name' | 'email' | 'brandColour', string>>;
+export type BusinessProblems = Partial<Record<'name' | 'email' | 'brandColour' | 'quotationValidDays', string>>;
 
 /** What must be fixed before the details can be saved, by field. Empty when none. */
 export function problemsWith(d: BusinessDetails): BusinessProblems {
@@ -72,6 +80,8 @@ export function problemsWith(d: BusinessDetails): BusinessProblems {
   if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()))
     p.email = 'Enter an email like name@example.com, or leave it empty.';
   if (!parseColour(d.brandColour)) p.brandColour = 'Enter a colour like #C2410C, or pick one above.';
+  if (!Number.isInteger(d.quotationValidDays) || d.quotationValidDays < 1 || d.quotationValidDays > MAX_VALID_DAYS)
+    p.quotationValidDays = `Enter a number of days from 1 to ${MAX_VALID_DAYS}.`;
   return p;
 }
 
@@ -119,14 +129,14 @@ const toRow = (d: BusinessDetails) => ({
   name: d.name.trim(),
   trading_as: d.tradingAs.trim(),
   what_we_do: d.whatWeDo.trim(),
-  phones: JSON.stringify(d.phones.map((p) => p.trim()).filter(Boolean)),
+  phones: JSON.stringify(cleanPhones(d.phones)),
   email: d.email.trim(),
   address_line1: d.address.line1.trim(),
-  address_line2: d.address.line2.trim(),
+  address_line2: d.address.building.trim(),
   suburb: d.address.suburb.trim(),
   city: d.address.city.trim(),
   province: d.address.province.trim(),
-  country: d.address.country.trim(),
+  country: d.address.country.trim() || DEFAULT_COUNTRY,
   tax_number: d.taxNumber.trim(),
   logo_file_id: d.logoFileId,
   brand_colour: parseColour(d.brandColour)!,
@@ -137,18 +147,18 @@ const toRow = (d: BusinessDetails) => ({
   account_number: d.accountNumber.trim(),
   branch: d.branch.trim(),
   mobile_money: d.mobileMoney.trim(),
-  signature_file_id: d.signatureFileId,
+  quotation_valid_days: d.quotationValidDays,
 });
 
 const fromRow = (r: Row): BusinessDetails => ({
   name: String(r.name),
   tradingAs: String(r.trading_as),
   whatWeDo: String(r.what_we_do),
-  phones: JSON.parse(String(r.phones)) as string[],
+  phones: readPhones(String(r.phones)),
   email: String(r.email),
   address: {
     line1: String(r.address_line1),
-    line2: String(r.address_line2),
+    building: String(r.address_line2),
     suburb: String(r.suburb),
     city: String(r.city),
     province: String(r.province),
@@ -164,7 +174,7 @@ const fromRow = (r: Row): BusinessDetails => ({
   accountNumber: String(r.account_number),
   branch: String(r.branch),
   mobileMoney: String(r.mobile_money),
-  signatureFileId: r.signature_file_id == null ? null : String(r.signature_file_id),
+  quotationValidDays: Number(r.quotation_valid_days),
 });
 
 /**
@@ -186,6 +196,11 @@ export function businessDetails(db: Db, on?: PlainDate): BusinessDetails | null 
     ? db.get('SELECT * FROM business_details WHERE effective_from <= ? ORDER BY effective_from DESC, rowid DESC LIMIT 1', [on])
     : db.get('SELECT * FROM business_details ORDER BY effective_from DESC, rowid DESC LIMIT 1');
   return r ? fromRow(r) : null;
+}
+
+/** How many days a new Quotation is valid for: the Business's choice, or 30 before it is saved. */
+export function quotationValidDays(db: Db): number {
+  return businessDetails(db)?.quotationValidDays ?? DEFAULT_VALID_DAYS;
 }
 
 // --- Files ---
@@ -336,4 +351,33 @@ export function setAppLock(db: Db, on: boolean): void {
 
 export function markAppLockAsked(db: Db): void {
   db.update('setup', String(requireSetup(db).id), { app_lock_asked: 1 });
+}
+
+// --- Finishing setup later ---
+
+/** Whether "Set up your business" has been saved; until then the User's name and numbers stand in. */
+export function businessSetUp(db: Db): boolean {
+  return setupRow(db)?.business_set_up === 1;
+}
+
+export function markBusinessSetUp(db: Db): void {
+  db.update('setup', String(requireSetup(db).id), { business_set_up: 1 });
+}
+
+/** Whether the User hid the Finish setting up card, which is for good. */
+export function setupCardHidden(db: Db): boolean {
+  return setupRow(db)?.card_hidden === 1;
+}
+
+export function hideSetupCard(db: Db): void {
+  db.update('setup', String(requireSetup(db).id), { card_hidden: 1 });
+}
+
+/** Whether "Does anyone owe you money from before today?" has been asked. It is asked once. */
+export function openingQuestionAsked(db: Db): boolean {
+  return setupRow(db)?.opening_question_asked === 1;
+}
+
+export function markOpeningQuestionAsked(db: Db): void {
+  db.update('setup', String(requireSetup(db).id), { opening_question_asked: 1 });
 }

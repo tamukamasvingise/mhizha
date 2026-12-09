@@ -24,7 +24,7 @@ export function sampleInvoice(n: number, font: FontName): InvoicePrint {
       ...emptyBusiness(),
       name: 'Demo Building Services',
       whatWeDo: 'Electrical installations · Plumbing',
-      phones: ['077 000 0000'],
+      phones: [{ number: '077 000 0000', tag: '' }],
       font,
       bankName: 'Example Bank',
     },

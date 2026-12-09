@@ -22,7 +22,7 @@ import { longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
 import { documents, type FrozenCopy } from '../documents';
 import { lastRecordedAt, postEntry } from '../ledger';
-import { addressLine, InputError } from '../people';
+import { addressLine, InputError, phoneText } from '../people';
 import type { ReceiptPrint } from '../pdf/receipt';
 import { receiptName } from '../opening';
 import { businessDetails, formatNumber, startDate } from '../setup/store';
@@ -617,7 +617,7 @@ export function payments(db: Db, clock: () => number) {
         issueDate: x.issueDate,
         dateReceived: x.dateReceived,
         business: f.business,
-        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones },
+        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText) },
         sumInWords: x.sumInWords,
         method: x.methodCode,
         otherDescription: x.methodCode === 'other' ? x.method.replace(/^[^:]*: /, '') : '',

@@ -6,13 +6,13 @@
 import { sumInWords, type Cents } from '../core';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
-import { people } from '../people';
+import { noAddress, people } from '../people';
 import { TIME_ZONE, todayAt } from '../dates';
 import { businessDetails, documentCounters, formatNumber } from '../setup/store';
 
 const NO_SITE: FrozenCopy['site'] = {
   name: '',
-  address: { lines: '', suburb: '', city: '', province: '', country: '' },
+  address: noAddress,
   contactName: '',
   contactPhone: '',
 };
