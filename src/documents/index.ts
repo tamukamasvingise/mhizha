@@ -35,7 +35,7 @@ import { addressLine, InputError, noAddress, people, phoneText, type Address, ty
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
 import type { PriceItem } from '../prices/priceList';
-import { businessDetails, DOCUMENT_TYPES, documentCounters, emptyBusiness, formatNumber, type BusinessDetails, type DocumentType } from '../setup/store';
+import { businessDetails, DOCUMENT_TYPES, documentCounters, emptyBusiness, formatNumber, quotationValidDays, type BusinessDetails, type DocumentType } from '../setup/store';
 import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
 
 export type LineInput = {
@@ -190,8 +190,6 @@ const FILTER_TYPES: Record<Exclude<ListFilter, 'all' | 'drafts'>, DocumentType[]
 };
 
 const TAX_STATUS = 'not registered';
-/** A Quotation is valid for 30 days unless the User picks another day. */
-export const VALID_DAYS = 30;
 
 function discountOf(r: Row): Discount | null {
   if (r.discount_kind == null) return null;
@@ -718,7 +716,7 @@ export function documents(db: Db, clock: () => number) {
         const dueDate = quotation ? null : (draft.dueDate ?? issueDate);
         if (dueDate !== null && dueDate < issueDate)
           problems.dueDate = reentry ? `The due date is before ${onIssue}. Pick that day or a later one.` : 'The due date is before today. Pick today or a later day.';
-        const validUntil = quotation ? (draft.validUntil ?? addDays(issueDate, VALID_DAYS)) : null;
+        const validUntil = quotation ? (draft.validUntil ?? addDays(issueDate, quotationValidDays(db))) : null;
         if (validUntil !== null && validUntil < issueDate)
           problems.validUntil = reentry ? `Valid until is before ${onIssue}. Pick that day or a later one.` : 'Valid until is before today. Pick today or a later day.';
         if (quotation && totals && draft.depositAsked !== null && draft.depositAsked > totals.total)
@@ -1098,7 +1096,7 @@ export function documents(db: Db, clock: () => number) {
                 revision: draft.revisesId ? Number(row(draft.revisesId).revision) + 1 : 1,
                 revisesId: draft.revisesId,
                 issueDate: today,
-                validUntil: draft.validUntil ?? addDays(today, VALID_DAYS),
+                validUntil: draft.validUntil ?? addDays(today, quotationValidDays(db)),
                 depositAsked: draft.depositAsked,
                 leadTime: draft.leadTime,
               })
