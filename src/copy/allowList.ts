@@ -106,7 +106,6 @@ export const toShortenInTicket10: readonly string[] = [
   "The date on the Customer's copy, from ${…} to ${…}. Its PDF says it was re-entered after a restore.",
   'Printed on the Refund, for example “Job dropped before work started”',
   // people/screens/CustomerForm.tsx
-  'Where the work is done, for example "House". It takes the address above. Add more Sites later.',
   // people/screens/CustomerScreen.tsx
   'Due now. Mark it done once you have been in touch.',
   'Your phone reminds you at 8 in the morning that day.',

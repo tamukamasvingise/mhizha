@@ -132,7 +132,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
               error={editing.errors.name}
             />
             <TextField
-              label="Unit (optional)"
+              label="Unit"
               hint="Like day, m or bag."
               value={editing.input.unit}
               onChange={set('unit')}

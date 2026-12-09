@@ -175,7 +175,7 @@ export function NameForm({ form, autoFocus }: { form: SetupForm; autoFocus?: boo
         autoCapitalize="words"
       />
       <TextField
-        label="Trading as (optional)"
+        label="Trading as"
         hint="A short line above your name, if you trade under another name."
         value={b.tradingAs}
         onChange={(tradingAs) => edit({ tradingAs })}
@@ -205,7 +205,7 @@ function LogoPicker({ form }: { form: SetupForm }) {
   }
   return (
     <View style={local.field}>
-      <Text style={[local.label, { color: c.fg }]}>Logo (optional)</Text>
+      <Text style={[local.label, { color: c.fg }]}>Logo</Text>
       <View style={local.row}>
         <View style={[local.logo, { borderColor: c.line, backgroundColor: c.surface }]}>
           {uri ? (
@@ -241,14 +241,14 @@ export function ContactForm({ form }: { form: SetupForm }) {
         {Array.from({ length: shown }, (_, i) => (
           <TextField
             key={i}
-            label={i === 0 ? 'Phone' : i === 1 ? 'Second phone (optional)' : `Phone ${i + 1} (optional)`}
+            label={i === 0 ? 'Phone' : i === 1 ? 'Second phone' : `Phone ${i + 1}`}
             value={phone(i)}
             onChange={(t) => setPhone(i, t)}
             keyboardType="phone-pad"
           />
         ))}
         <TextField
-          label="Email (optional)"
+          label="Email"
           value={b.email}
           onChange={(email) => edit({ email })}
           error={errors.email}
@@ -258,14 +258,14 @@ export function ContactForm({ form }: { form: SetupForm }) {
       </FieldGroup>
       <FieldGroup title="Address">
         <TextField label="Street address" value={b.address.line1} onChange={(line1) => address({ line1 })} />
-        <TextField label="Building or complex (optional)" value={b.address.building} onChange={(building) => address({ building })} />
+        <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
         <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} />
         <TextField label="City or town" value={b.address.city} onChange={(city) => address({ city })} />
         <TextField label="Province" value={b.address.province} onChange={(province) => address({ province })} />
         <TextField label="Country" value={b.address.country} onChange={(country) => address({ country })} />
       </FieldGroup>
       <TextField
-        label="Tax number (optional)"
+        label="Tax number"
         hint="Printed on your Documents if you have one."
         value={b.taxNumber}
         onChange={(taxNumber) => edit({ taxNumber })}
@@ -310,7 +310,7 @@ export function LookForm({ form }: { form: SetupForm }) {
         <Text style={[parts.small, { color: c.label }]}>{premade ? `Chosen: ${premade.name}` : 'Chosen: your own colour'}</Text>
       </View>
       <TextField
-        label="Or your own colour (optional)"
+        label="Or your own colour"
         hint="Its code, such as #0F766E."
         value={own}
         onChange={(t) => {
@@ -349,7 +349,7 @@ export function PaymentForm({ form }: { form: SetupForm }) {
   return (
     <>
       <FieldGroup title="Bank">
-        <TextField label="Bank (optional)" value={b.bankName} onChange={(bankName) => edit({ bankName })} />
+        <TextField label="Bank" value={b.bankName} onChange={(bankName) => edit({ bankName })} />
         <TextField label="Account name" value={b.accountName} onChange={(accountName) => edit({ accountName })} />
         <TextField
           label="Account number"
@@ -360,7 +360,7 @@ export function PaymentForm({ form }: { form: SetupForm }) {
         <TextField label="Branch" value={b.branch} onChange={(branch) => edit({ branch })} />
       </FieldGroup>
       <TextField
-        label="Mobile money (optional)"
+        label="Mobile money"
         hint="The service and number, such as EcoCash 077 123 4567."
         value={b.mobileMoney}
         onChange={(mobileMoney) => edit({ mobileMoney })}

@@ -210,9 +210,9 @@ export function AddOpeningSheet({
         value={kind}
         onChange={setKind}
       />
-      <TextField label="Old invoice number (optional)" value={oldNumber} onChange={setOldNumber} />
+      <TextField label="Old invoice number" value={oldNumber} onChange={setOldNumber} />
       <DateField
-        label="Date of the old invoice (optional)"
+        label="Date of the old invoice"
         value={oldDate}
         max={start}
         onChange={setOldDate}
@@ -232,7 +232,7 @@ export function AddOpeningSheet({
         keyboardType="decimal-pad"
       />
       <TextField
-        label={kind === 'owed' ? 'Note (optional)' : 'What the money was for'}
+        label={kind === 'owed' ? 'Note' : 'What the money was for'}
         hint={kind === 'credit' ? 'For example "Deposit for the roof". It shows on the Customer.' : undefined}
         value={note}
         onChange={setNote}
@@ -240,7 +240,7 @@ export function AddOpeningSheet({
       />
       {jobs.length > 0 ? (
         <Choice<string>
-          label="Job (optional)"
+          label="Job"
           options={[{ value: '', label: 'None' }, ...jobs.map((j) => ({ value: j.id, label: j.title }))]}
           value={jobId}
           onChange={setJobId}

@@ -118,7 +118,7 @@ step "Customer, with a Job"
 tap Customers && tap 'Add a Customer' || fail "open New Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens"
 tap_field Name && adb shell input text 'Test%sCustomer' || fail "type the Customer's name"
-tap_field 'Phone \(optional\)' && adb shell input text '0771234567' || fail "type the phone"
+tap_field 'Phone' && adb shell input text '0771234567' || fail "type the phone"
 hide_keyboard
 to_end
 tap 'Save Customer' || fail "save the Customer"

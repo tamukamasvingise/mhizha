@@ -164,7 +164,7 @@ for mode in light dark; do
   # One item: listed with its price, and tapping it opens the change or delete sheet.
   tap_field Name && adb shell input text 'Labour' || fail "$mode: type the item's name"
   hide_keyboard
-  tap_field 'Unit \(optional\)' && adb shell input text 'day' || fail "$mode: type the item's unit"
+  tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
   hide_keyboard
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
   hide_keyboard
@@ -194,13 +194,15 @@ for mode in light dark; do
   has "$mode-customers-empty" 'No Customers yet' && pass "$mode: Customers tab says how to add one" || fail "$mode: Customers tab says how to add one"
   tap 'Add a Customer' && capture "$mode-customer-form" || fail "$mode: open New Customer"
   has "$mode-customer-form" 'Fill in from phone contacts' && pass "$mode: New Customer offers the phone contacts" || fail "$mode: New Customer offers the phone contacts"
+  has "$mode-customer-form" 'content-desc="More details. Company, WhatsApp, email, address, tax number, first Site, note"' &&
+    pass "$mode: New Customer keeps the rest behind More details" || fail "$mode: New Customer keeps the rest behind More details"
   to_end
   tap 'Save Customer' && capture "$mode-customer-form-errors" || fail "$mode: tap Save Customer"
   has "$mode-customer-form-errors" "Enter the Customer's name" &&
     pass "$mode: a Customer with no name is refused, saying why" || fail "$mode: a Customer with no name is refused, saying why"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
   tap_field Name && adb shell input text 'Test%sCustomer' || fail "$mode: type a name"
-  tap_field 'Phone \(optional\)' && adb shell input text '0771234567' || fail "$mode: type a phone"
+  tap_field 'Phone' && adb shell input text '0771234567' || fail "$mode: type a phone"
   hide_keyboard
   to_end
   tap 'Save Customer' && sleep 1 || fail "$mode: save the Customer"
@@ -308,7 +310,7 @@ for mode in light dark; do
   found=1
   for _ in 1 2 3; do tap '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
-  tap_field 'Discount in % \(optional\)' && adb shell input text '10' || fail "$mode: type the Discount"
+  tap_field 'Discount in %' && adb shell input text '10' || fail "$mode: type the Discount"
   hide_keyboard
   capture "$mode-invoice-check-discount"
   has "$mode-invoice-check-discount" '10% = US\$4\.50' && pass "$mode: the Discount shows as it is typed" || fail "$mode: the Discount shows as it is typed"
@@ -475,7 +477,7 @@ for mode in light dark; do
   to_end
   tap 'Add opening balance' && capture "$mode-opening-add" || fail "$mode: open Add opening balance"
   has "$mode-opening-add" 'From your old records' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
-  tap_field 'Old invoice number \(optional\)' && adb shell input text '1234' || fail "$mode: type the old invoice number"
+  tap_field 'Old invoice number' && adb shell input text '1234' || fail "$mode: type the old invoice number"
   hide_keyboard
   tap_field 'Amount still owed \(US\$\)' || { to_end; tap_field 'Amount still owed \(US\$\)'; } || fail "$mode: find the amount owed"
   adb shell input text '450'
