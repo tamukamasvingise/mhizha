@@ -10,7 +10,7 @@ import type { FrozenCopy } from '../documents';
 import { cancellationOf, type Cancelled } from '../corrections/records';
 import { lastRecordedAt, postEntry } from '../ledger';
 import type { CancelledMark } from '../pdf/invoice';
-import { addressLine, InputError } from '../people';
+import { addressLine, InputError, phoneText } from '../people';
 import { businessDetails, formatNumber, type BusinessDetails } from '../setup/store';
 import { creditLots, creditTaken, useCredit } from './credit';
 import { depositLots, useLots } from './deposits';
@@ -323,7 +323,7 @@ export function refunds(db: Db, clock: () => number) {
         issueDate: x.issueDate,
         date: x.date,
         business: f.business,
-        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones },
+        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText) },
         sumInWords: x.sumInWords,
         refundOf: x.refundOf,
         reason: x.reason,

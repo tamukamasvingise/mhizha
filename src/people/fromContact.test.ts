@@ -16,9 +16,9 @@ describe('filling in a new Customer from a phone contact', () => {
     ).toEqual({
       kind: 'person',
       name: 'Tendai Moyo',
-      phones: ['077 123 4567', '0242 700 000'],
+      phones: [{ number: '077 123 4567', tag: '' }, { number: '0242 700 000', tag: '' }],
       email: 'tendai@example.com',
-      address: { lines: '4 Acacia Close', suburb: '', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
+      address: { lines: '4 Acacia Close', building: '', suburb: '', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
     });
   });
 
@@ -34,6 +34,7 @@ describe('filling in a new Customer from a phone contact', () => {
   it('uses the state when there is no region, and leaves out what the contact lacks', () => {
     expect(fromContact({ fullName: 'Chipo', addresses: [{ state: 'Mashonaland East' }] }).address).toEqual({
       lines: '',
+      building: '',
       suburb: '',
       city: '',
       province: 'Mashonaland East',

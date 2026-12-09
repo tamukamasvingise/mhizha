@@ -13,7 +13,7 @@ import { documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { openingBalances } from '../opening';
 import { payments } from '../payments';
-import { noAddress, people } from '../people';
+import { noAddress, people, untagged } from '../people';
 import { addPriceItem } from '../prices/priceList';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { countingBytes } from '../testing';
@@ -40,7 +40,7 @@ export function savedSamples(): string[] {
 
 const at = (iso: string) => () => Date.parse(iso);
 const person = (name: string, phone: string, site: string) => ({
-  kind: 'person' as const, name, phones: [phone], whatsapp: phone, email: '', address: noAddress, taxNumber: '', firstSiteName: site, note: '',
+  kind: 'person' as const, name, phones: [untagged(phone)], whatsapp: phone, email: '', address: noAddress, taxNumber: '', firstSiteName: site, note: '',
 });
 
 /** Makes a new database at `file` holding invented records of most kinds. */

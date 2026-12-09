@@ -228,7 +228,8 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     const older = phone();
     const olderDb = open(older, appSteps.slice(0, 13));
     startNew(olderDb, '2026-11-01');
-    saveBusinessDetails(olderDb, { ...emptyBusiness(), name: 'Older Business' }, '2026-11-01');
+    // Written as step 13 stored it: today's code writes columns added later.
+    olderDb.insert('business_details', { effective_from: '2026-11-01', name: 'Older Business', brand_colour: '#C2410C', font: 'Inter', time_zone: 'Africa/Harare' });
     const bytes = await backUp(older, olderDb);
     const fresh = phone();
     const unpacked = await unpack(bytes, fresh);

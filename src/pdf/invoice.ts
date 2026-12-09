@@ -6,6 +6,7 @@
 import { discountLabel, formatQuantity, formatUsd, type Cents, type Discount, type Thousandths } from '../core';
 import { shortDate } from '../dates';
 import type { BusinessDetails, FontName } from '../setup/store';
+import { phoneText } from '../people/phones';
 import { textColourFor } from '../setup/colour';
 import { FONT_DATA } from './fontData';
 import { lineCount, type TextStyle } from './measure';
@@ -119,7 +120,7 @@ export function esc(s: string): string {
 }
 
 const addressText = (a: BusinessDetails['address']) =>
-  [a.line1, a.line2, a.suburb, a.city, a.province, a.country].map((x) => x.trim()).filter(Boolean).join(', ');
+  [a.building, a.line1, a.suburb, a.city, a.province, a.country].map((x) => x.trim()).filter(Boolean).join(', ');
 
 export type Kv = [string, string];
 export const filled = (rows: Kv[]) => rows.filter(([, v]) => v.trim() !== '');
@@ -135,7 +136,7 @@ export function letterhead(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): B
   const nameW = W - (a.logo ? LOGO + 11 : 0);
   const nameLines = Math.max(1, lineCount(b.name, nameW, style(f, 22)));
   const row = Math.max(a.logo ? LOGO : 0, nameLines * 26 + 4);
-  const contact = [b.phones.length ? `Cell: ${b.phones.join(' · ')}` : '', addressText(b.address), b.email.trim()].filter(Boolean);
+  const contact = [b.phones.length ? `Cell: ${b.phones.map(phoneText).join(' · ')}` : '', addressText(b.address), b.email.trim()].filter(Boolean);
   const contactLines = lineCount(contact.join(' ◆ '), W, style(f, 9));
   const height = (ta ? 12 : 0) + 8 + row + 5 + (contactLines ? 2 + contactLines * 12 : 0) + 8 + THICK;
   const html =

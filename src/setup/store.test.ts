@@ -4,6 +4,12 @@ import { nodePlatform } from '../db/node';
 import {
   appLock,
   businessDetails,
+  businessSetUp,
+  hideSetupCard,
+  markBusinessSetUp,
+  markOpeningQuestionAsked,
+  openingQuestionAsked,
+  setupCardHidden,
   choosePeriod,
   documentCounters,
   emptyBusiness,
@@ -12,6 +18,7 @@ import {
   nextNumber,
   periodSetting,
   problemsWith,
+  quotationValidDays,
   saveBusinessDetails,
   saveFile,
   setAppLock,
@@ -23,6 +30,7 @@ import {
   SetupError,
   type BusinessDetails,
 } from './store';
+import { untagged } from '../people/phones';
 
 let counter = 0;
 const random = (n: number) => {
@@ -52,9 +60,9 @@ const demo: BusinessDetails = {
   ...emptyBusiness(),
   name: 'Demo Building Services',
   whatWeDo: 'Plumbing, tiling and building',
-  phones: ['+263 77 123 4567'],
+  phones: [{ number: '+263 77 123 4567', tag: 'Business' }],
   email: 'demo@example.com',
-  address: { line1: '12 Example Road', line2: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
+  address: { line1: '12 Example Road', building: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
 };
 
 describe('first open', () => {
@@ -98,10 +106,10 @@ describe('Business details', () => {
 
   it('keep each version with the date it took effect', () => {
     saveBusinessDetails(db, demo, TODAY);
-    saveBusinessDetails(db, { ...demo, phones: ['+263 71 000 0000'] }, '2027-01-15');
-    expect(businessDetails(db, '2026-12-31')?.phones).toEqual(['+263 77 123 4567']);
-    expect(businessDetails(db, '2027-01-15')?.phones).toEqual(['+263 71 000 0000']);
-    expect(businessDetails(db)?.phones).toEqual(['+263 71 000 0000']);
+    saveBusinessDetails(db, { ...demo, phones: [untagged('+263 71 000 0000')] }, '2027-01-15');
+    expect(businessDetails(db, '2026-12-31')?.phones).toEqual([{ number: '+263 77 123 4567', tag: 'Business' }]);
+    expect(businessDetails(db, '2027-01-15')?.phones).toEqual([untagged('+263 71 000 0000')]);
+    expect(businessDetails(db)?.phones).toEqual([untagged('+263 71 000 0000')]);
   });
 
   it('are refused when a problem remains', () => {
@@ -109,11 +117,34 @@ describe('Business details', () => {
     expect(businessDetails(db)).toBeNull();
   });
 
-  it('point to the logo and signature files they use', () => {
+  it('point to the logo file they use', () => {
     const logo = saveFile(db, { kind: 'logo', path: 'files/logo.png', checksum: 'ab12', size: 2048 });
     saveBusinessDetails(db, { ...demo, logoFileId: logo }, TODAY);
     expect(businessDetails(db)?.logoFileId).toBe(logo);
-    expect(() => saveBusinessDetails(db, { ...demo, signatureFileId: '0190a1b2-0000-7000-8000-000000000000' }, TODAY)).toThrow();
+    expect(() => saveBusinessDetails(db, { ...demo, logoFileId: '0190a1b2-0000-7000-8000-000000000000' }, TODAY)).toThrow();
+  });
+
+  it('keep any number of phone numbers, each with its tag', () => {
+    const phones = [{ number: '024 270 1234', tag: 'Business' }, untagged('077 123 4567'), { number: '071 000 0000', tag: 'Direct line' }];
+    saveBusinessDetails(db, { ...demo, phones: [...phones, untagged(' ')] }, TODAY);
+    expect(businessDetails(db)?.phones).toEqual(phones);
+  });
+
+  it('keep the Building or complex in the second address line, and take Zimbabwe as the Country', () => {
+    expect(emptyBusiness().address.country).toBe('Zimbabwe');
+    saveBusinessDetails(db, { ...demo, address: { ...demo.address, building: 'Unit 4 Eastgate', country: '' } }, TODAY);
+    expect(businessDetails(db)?.address).toMatchObject({ building: 'Unit 4 Eastgate', country: 'Zimbabwe' });
+  });
+
+  it('say how many days Quotations are valid for: 30 until changed, from 1 to 365', () => {
+    expect(quotationValidDays(db)).toBe(30);
+    saveBusinessDetails(db, demo, TODAY);
+    expect(businessDetails(db)?.quotationValidDays).toBe(30);
+    saveBusinessDetails(db, { ...demo, quotationValidDays: 14 }, TODAY);
+    expect(quotationValidDays(db)).toBe(14);
+    expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
+    expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
+    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(SetupError);
   });
 });
 
@@ -204,5 +235,32 @@ describe('App lock', () => {
     expect(appLock(db)).toBe(true);
     setAppLock(db, false);
     expect(appLock(db)).toBe(false);
+  });
+});
+
+describe('finishing setup later', () => {
+  it('nothing about it is set before setup starts', () => {
+    expect([businessSetUp(db), setupCardHidden(db), openingQuestionAsked(db)]).toEqual([false, false, false]);
+  });
+
+  it('remembers once the Business has been set up', () => {
+    startNew(db, TODAY);
+    expect(businessSetUp(db)).toBe(false);
+    markBusinessSetUp(db);
+    expect(businessSetUp(db)).toBe(true);
+  });
+
+  it('remembers the Finish setting up card was hidden, for good', () => {
+    startNew(db, TODAY);
+    expect(setupCardHidden(db)).toBe(false);
+    hideSetupCard(db);
+    expect(setupCardHidden(db)).toBe(true);
+  });
+
+  it('remembers the Opening balances question was asked, so it is asked once', () => {
+    startNew(db, TODAY);
+    expect(openingQuestionAsked(db)).toBe(false);
+    markOpeningQuestionAsked(db);
+    expect(openingQuestionAsked(db)).toBe(true);
   });
 });

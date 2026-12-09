@@ -20,8 +20,8 @@ describe('calling and WhatsApp', () => {
   });
 
   it("uses the Customer's WhatsApp number, or the first phone when none is given", () => {
-    expect(whatsappFor({ whatsapp: '071 987 6543', phones: ['077 123 4567'] })).toBe('071 987 6543');
-    expect(whatsappFor({ whatsapp: ' ', phones: ['077 123 4567', '0242 700 000'] })).toBe('077 123 4567');
+    expect(whatsappFor({ whatsapp: '071 987 6543', phones: [{ number: '077 123 4567', tag: '' }] })).toBe('071 987 6543');
+    expect(whatsappFor({ whatsapp: ' ', phones: [{ number: '077 123 4567', tag: '' }, { number: '0242 700 000', tag: '' }] })).toBe('077 123 4567');
     expect(whatsappFor({ whatsapp: '', phones: [] })).toBe('');
   });
 });

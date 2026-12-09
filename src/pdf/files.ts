@@ -9,6 +9,7 @@ import type { Db } from '../db';
 import type { Documents } from '../documents';
 import { fileRecord, saveFile, type BusinessDetails } from '../setup/store';
 import { payments } from '../payments';
+import { theUser } from '../setup/user';
 import { invoiceHtml, PAGE, type PrintAssets } from './invoice';
 import { receiptHtml, refundHtml } from './receipt';
 
@@ -29,9 +30,9 @@ function pictureUri(db: Db, id: string | null): string | null {
   }
 }
 
-/** The logo, signature and fonts a page needs, all inside the page. */
+/** The Business's logo, the User's signature and the fonts a page needs, all inside the page. */
 export function printAssets(db: Db, b: BusinessDetails): PrintAssets {
-  return { logo: pictureUri(db, b.logoFileId), signature: pictureUri(db, b.signatureFileId), fonts: true };
+  return { logo: pictureUri(db, b.logoFileId), signature: pictureUri(db, theUser(db)?.signatureFileId ?? null), fonts: true };
 }
 
 /** Turns the page into an A4 PDF in the cache folder; returns its address. */

@@ -13,7 +13,7 @@ import { TextField } from '../../ui/fields';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
-import { addressLine, type Customer, type Note } from '..';
+import { addressLine, phoneText, type Customer, type Note } from '..';
 import { callLink, whatsappFor, whatsappLink } from '../contact';
 import { openLink, styles, useProblems, usePeople, type Nav } from './common';
 import { jobStatusWord } from './JobScreen';
@@ -48,7 +48,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const anyArchivedJobs = showArchivedJobs || p.jobs(id, { archived: true }).length > 0;
   const notes = p.notes(id);
   const sites = p.sites(id, { archived: true });
-  const phone = x.phones[0] ?? '';
+  const phone = x.phones[0]?.number ?? '';
   const whatsapp = whatsappFor(x);
   const failed = (m: string) => toast.show(m);
   const docs = d.list({ customerId: id });
@@ -318,7 +318,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
 
 function details(x: Customer): [string, string][] {
   const rows: [string, string][] = [];
-  x.phones.forEach((ph, i) => rows.push([x.phones.length > 1 ? `Phone ${i + 1}` : 'Phone', ph]));
+  x.phones.forEach((ph, i) => rows.push([x.phones.length > 1 ? `Phone ${i + 1}` : 'Phone', phoneText(ph)]));
   if (x.whatsapp) rows.push(['WhatsApp', x.whatsapp]);
   if (x.email) rows.push(['Email', x.email]);
   const a = addressLine(x.address);
