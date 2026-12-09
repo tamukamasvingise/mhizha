@@ -138,6 +138,8 @@ describe('the Start date', () => {
     const id = d.newInvoice(c);
     d.setJob(id, p.addJob(c, { title: 'Geyser', siteId: p.sites(c)[0]!.id }));
     d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: 'day', quantity: 1_000, unitPrice: 4_500 }]);
+    // Nothing is issued without the User's signature.
+    setSignature(db, saveFile(db, { kind: 'signature', path: 'files/s.svg', checksum: 'ab', size: 9 }));
     d.issue(id);
     expect(startDateLocked(db)).toBe(true);
     expect(() => setStartDate(db, '2026-12-01', TODAY)).toThrow(SetupError);

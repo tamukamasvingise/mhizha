@@ -6,7 +6,8 @@
 import { formatUsd, isAccountingDate, PAYMENT_METHODS, postings, type Cents, type PaymentMethod } from '../core';
 import { longDate, longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
-import type { FrozenCopy } from '../documents';
+import { signerFor, type FrozenCopy } from '../documents';
+import type { Signer } from '../setup/user';
 import { cancellationOf, type Cancelled } from '../corrections/records';
 import { lastRecordedAt, postEntry } from '../ledger';
 import type { CancelledMark } from '../pdf/invoice';
@@ -82,6 +83,8 @@ export type RefundPrint = {
   cancelled?: CancelledMark | null;
   /** Entered again after a Restore: the day it was. */
   reentered?: string | null;
+  /** Who signs it, printed under "Paid by". */
+  signedBy?: Signer | null;
 };
 
 type Taken = { receiptNumber: string | null; dateReceived: string; heldFrom: string; method: PaymentMethod | null; take: Cents };
@@ -332,6 +335,7 @@ export function refunds(db: Db, clock: () => number) {
         amount: x.amount,
         ...(asCancelled && x.cancelled ? { cancelled: { date: x.cancelled.date, reason: x.cancelled.reason, replacedBy: null } } : {}),
         ...(x.reenteredOn ? { reentered: x.reenteredOn } : {}),
+        signedBy: signerFor(db, f).signer ?? null,
       };
     },
   };

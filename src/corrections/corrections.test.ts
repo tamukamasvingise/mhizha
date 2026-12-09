@@ -8,7 +8,7 @@ import { openingBalances } from '../opening';
 import { InputError, noAddress, people, type People } from '../people';
 import { payments, type PaymentInput, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { corrections, type Corrections } from '.';
 
 // Cancel, Cancel and replace, and Write-off (spec sections 6 and 9): a
@@ -75,6 +75,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-01-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-01-01');
+  signedUser(db);
   p = people(db, () => todayText());
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',

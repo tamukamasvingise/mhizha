@@ -29,6 +29,8 @@ import { VALID_DAYS, type Documents, type Draft, type LineInput } from '..';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { AddPaymentLink } from '../../setup/SetupCard';
 import { DOCUMENT_TYPES } from '../../setup/store';
+import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
+import { signer } from '../../setup/user';
 import { useDocuments } from './common';
 
 // Making a Quotation or an Invoice, one question per screen: who, which Job,
@@ -652,7 +654,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const c = useColours();
   const p = usePeople();
   const d = useDocuments();
-  const [sheet, setSheet] = useState<'issue' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'issue' | 'sign' | 'delete' | null>(null);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [orderNo, setOrderNo] = useState(draft.orderNo);
   const [deposit, setDeposit] = useState(draft.depositAsked ? (draft.depositAsked / 100).toFixed(2) : '');
@@ -967,42 +969,50 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       )}
       {problems.clock ? <ProblemText text={problems.clock} /> : null}
       {problems.business ? <ProblemText text={problems.business} /> : null}
+      {problems.signature ? <ProblemText text={problems.signature} /> : null}
 
       <Button primary label={`Issue ${number}`} onPress={() => setSheet('issue')} />
       <Button label={`Preview the ${name}`} onPress={() => nav.open({ screen: 'preview', id: draft.id })} />
       <Button label="Delete Draft" onPress={() => setSheet('delete')} />
 
-      <Sheet visible={sheet === 'issue'} title={`Issue ${number}?`} onClose={() => setSheet(null)}>
-        <Text style={[parts.body, { color: c.fg }]}>
-          {quotation
-            ? `${formatUsd(draft.totals.total)} for ${customer.name}, ${dated}, valid until ${longDate(validUntil)}. Nobody owes anything until you invoice it. It can no longer be changed or deleted; its PDF is made once, ready to share.`
-            : `${customer.name} will owe you ${formatUsd(draft.totals.total)}. The Invoice is ${dated}, and can no longer be changed or deleted. Its PDF is made once, ready to share.`}
-        </Text>
-        {!quotation && toApply ? (
-          <Text style={[parts.body, { color: c.fg }]}>
-            {`${formatUsd(toApply)} of the Deposit is applied, with a "Deposit applied" Receipt, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
-              from && from.depositHeld > toApply ? ` ${formatUsd(from.depositHeld - toApply)} stays held for the next Invoice.` : ''
-            }`}
-          </Text>
-        ) : null}
-        {!quotation && creditToApply ? (
-          <Text style={[parts.body, { color: c.fg }]}>
-            {`${formatUsd(creditToApply)} of ${customer.name}'s Credit is applied, with a "Credit applied" Receipt. No new money is received.`}
-          </Text>
-        ) : null}
-        {draft.revisesId ? (
-          <Text style={[parts.body, { color: c.fg }]}>{`The older version becomes Superseded. ${number} must be accepted again.`}</Text>
-        ) : null}
-        {re || draft.revisesId ? null : <FirstNumber type={draft.type as Kind} onChanged={onChange} />}
-        {quotation || re ? null : (
-          <AddPaymentLink
-            onOpen={() => {
-              setSheet(null);
-              nav.open({ screen: 'settings-page', page: 'payment' });
-            }}
-          />
+      <Sheet visible={sheet === 'issue' || sheet === 'sign'} title={sheet === 'sign' ? SIGN_TITLE : `Issue ${number}?`} onClose={() => setSheet(null)}>
+        {sheet === 'sign' ? (
+          <SignatureAsk onSigned={issue} />
+        ) : (
+          <>
+            <Text style={[parts.body, { color: c.fg }]}>
+              {quotation
+                ? `${formatUsd(draft.totals.total)} for ${customer.name}, ${dated}, valid until ${longDate(validUntil)}. Nobody owes anything until you invoice it. It can no longer be changed or deleted; its PDF is made once, ready to share.`
+                : `${customer.name} will owe you ${formatUsd(draft.totals.total)}. The Invoice is ${dated}, and can no longer be changed or deleted. Its PDF is made once, ready to share.`}
+            </Text>
+            {!quotation && toApply ? (
+              <Text style={[parts.body, { color: c.fg }]}>
+                {`${formatUsd(toApply)} of the Deposit is applied, with a "Deposit applied" Receipt, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
+                  from && from.depositHeld > toApply ? ` ${formatUsd(from.depositHeld - toApply)} stays held for the next Invoice.` : ''
+                }`}
+              </Text>
+            ) : null}
+            {!quotation && creditToApply ? (
+              <Text style={[parts.body, { color: c.fg }]}>
+                {`${formatUsd(creditToApply)} of ${customer.name}'s Credit is applied, with a "Credit applied" Receipt. No new money is received.`}
+              </Text>
+            ) : null}
+            {draft.revisesId ? (
+              <Text style={[parts.body, { color: c.fg }]}>{`The older version becomes Superseded. ${number} must be accepted again.`}</Text>
+            ) : null}
+            {re || draft.revisesId ? null : <FirstNumber type={draft.type as Kind} onChanged={onChange} />}
+            {quotation || re ? null : (
+              <AddPaymentLink
+                onOpen={() => {
+                  setSheet(null);
+                  nav.open({ screen: 'settings-page', page: 'payment' });
+                }}
+              />
+            )}
+            {/* The first Issue with no signature drawn asks for it in this same sheet, then issues. */}
+            <Button primary label={`Issue ${number}`} onPress={() => (signer(db) ? issue() : setSheet('sign'))} />
+          </>
         )}
-        <Button primary label={`Issue ${number}`} onPress={issue} />
       </Sheet>
       <Sheet visible={sheet === 'delete'} title="Delete this Draft?" onClose={() => setSheet(null)}>
         <Text style={[parts.body, { color: c.fg }]}>

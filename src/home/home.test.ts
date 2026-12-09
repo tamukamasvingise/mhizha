@@ -4,7 +4,7 @@ import { documents, type Documents } from '../documents';
 import { noAddress, people, type People } from '../people';
 import { payments, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { recordBackupAnswer } from '../backup';
 import { needsYou } from '.';
 
@@ -46,6 +46,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-01-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-01-01');
+  signedUser(db);
   p = people(db, () => todayText());
   tendai = customer('Tendai Moyo');
   chipo = customer('Chipo Ndlovu');
