@@ -4,23 +4,25 @@ import { useDb } from '../shell/Records';
 import type { SettingsPage } from '../shell/navigation';
 import { Toggle } from '../ui/fields';
 import { Icon } from '../ui/Icon';
-import { Button, SubTopBar, Tappable, styles as parts } from '../ui/parts';
+import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { lineHeight, radius, size, space, type } from '../ui/tokens';
 import { longDate } from '../dates';
+import { BRAND_COLOURS } from './colour';
 import { fileUri } from './files';
 import {
-  ContactForm,
+  BusinessForm,
   FormError,
   Lead,
+  LogoPicker,
   LookForm,
-  NameForm,
   NumbersForm,
   PaymentForm,
   PeriodForm,
   SalesForm,
-  SignatureForm,
   StartForm,
+  ValidityForm,
+  YouForm,
   today,
   useSetupForm,
   type SetupForm,
@@ -29,12 +31,26 @@ import { openingBalances } from '../opening';
 import { OpeningBalancesForm, salesBlank } from '../opening/screens/OpeningParts';
 import { phoneHasLock, unlockWithPhone } from './lock';
 import { periodLabel } from './period';
-import { appLock, businessDetails, documentCounters, nextNumber, periodSetting, setAppLock, startDate } from './store';
+import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from './finishing';
+import {
+  appLock,
+  businessDetails,
+  businessSetUp,
+  documentCounters,
+  markOpeningQuestionAsked,
+  nextNumber,
+  periodSetting,
+  quotationValidDays,
+  setAppLock,
+  startDate,
+  startDateLocked,
+} from './store';
+import { theUser } from './user';
 
-// Setup in Settings: the rows that open each setup page, the App lock switch,
-// and the pages themselves. Everything chosen in setup can be changed here.
+// Settings in five groups (You, Your business, Documents, Records, This phone)
+// and the short pages they open. Every silent default can be changed here.
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: string | null; children: ReactNode }) {
   const c = useColours();
   return (
     <View style={local.section}>
@@ -42,6 +58,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>{children}</View>
+      {note ? <Text style={[parts.small, { color: c.label }]}>{note}</Text> : null}
     </View>
   );
 }
@@ -71,21 +88,35 @@ function Row({ title, sub, onPress, first, lead }: { title: string; sub: string;
   );
 }
 
-/** The setup rows in Settings. Re-read each time Settings is shown. */
-export function SetupSettings({ onOpen, priceList }: { onOpen: (page: SettingsPage) => void; priceList?: ReactNode }) {
+/** The five groups of Settings. Re-read each time Settings is shown. The Price list, Payment methods and Backup rows come from their own screens. */
+export function SettingsGroups({
+  onOpen,
+  documentRows,
+  phoneRows,
+}: {
+  onOpen: (page: SettingsPage) => void;
+  documentRows: ReactNode;
+  phoneRows: ReactNode;
+}) {
   const c = useColours();
   const db = useDb();
   const b = businessDetails(db);
+  const you = theUser(db);
   const logo = b?.logoFileId ? fileUri(db, b.logoFileId) : null;
   const numbers = documentCounters(db).map(nextNumber).join(', ');
+  const colour = BRAND_COLOURS.find((x) => x.hex === b?.brandColour)?.name ?? 'Your own colour';
+  const days = quotationValidDays(db);
   return (
     <>
-      <Section title="Your business">
+      <Section title="You">
+        <Row first title={you?.name || 'Your profile'} sub={you?.position || 'Name, phone, position and signature'} onPress={() => onOpen('you')} />
+      </Section>
+      <Section title="Your business" note={notFinishedLine(db)}>
         <Row
           first
-          title={b?.name ?? 'Your business'}
-          sub="Name, logo and details on your Documents"
-          onPress={() => onOpen('business')}
+          title="Name and logo"
+          sub={b?.name ?? 'Not set up yet'}
+          onPress={() => onOpen('name')}
           lead={
             logo ? (
               <View style={[local.logo, { borderColor: c.line }]}>
@@ -94,12 +125,26 @@ export function SetupSettings({ onOpen, priceList }: { onOpen: (page: SettingsPa
             ) : null
           }
         />
+        <Row
+          title="Contact and address"
+          sub={businessSetUp(db) && b ? [b.address.suburb, b.address.city].filter((x) => x.trim()).join(', ') || 'Saved' : 'Not set up yet'}
+          onPress={() => onOpen('contact')}
+        />
+        <Row title="Look" sub={`${colour}, ${b?.font ?? 'Inter'}`} onPress={() => onOpen('look')} />
+        <Row
+          title="How customers pay you"
+          sub={hasPaymentDetails(b) ? [b!.bankName, b!.mobileMoney].filter((x) => x.trim()).join(', ') || 'Bank details saved' : 'None yet'}
+          onPress={() => onOpen('payment')}
+        />
       </Section>
-      <Section title="Documents and money">
+      <Section title="Documents">
         <Row first title="Document numbers" sub={`Next: ${numbers}`} onPress={() => onOpen('numbers')} />
-        {priceList ? <View style={{ borderTopWidth: size.hairline, borderTopColor: c.line }}>{priceList}</View> : null}
+        <View style={{ borderTopWidth: size.hairline, borderTopColor: c.line }}>{documentRows}</View>
+        <Row title="Quotations are valid for" sub={days === 1 ? '1 day' : `${days} days`} onPress={() => onOpen('validity')} />
+      </Section>
+      <Section title="Records">
+        <Row first title="Start date" sub={longDate(startDate(db))} onPress={() => onOpen('start')} />
         <Row title="Accounting period" sub={periodLabel(periodSetting(db, today()))} onPress={() => onOpen('period')} />
-        <Row title="Start date" sub={longDate(startDate(db))} onPress={() => onOpen('start')} />
         <Row title="Opening balances" sub={openingCount(db)} onPress={() => onOpen('opening')} />
         <Row
           title="Sales before your Start date"
@@ -109,6 +154,7 @@ export function SetupSettings({ onOpen, priceList }: { onOpen: (page: SettingsPa
       </Section>
       <Section title="This phone">
         <AppLockSwitch />
+        {phoneRows}
       </Section>
     </>
   );
@@ -150,60 +196,78 @@ function AppLockSwitch() {
       {hasLock === false && !on ? (
         <View accessible>
           <Text style={[local.itemTitle, { color: c.fg }]}>Lock with the phone's screen lock</Text>
-          <Text style={[parts.small, { color: c.label }]}>
-            Your phone has no screen lock. Set one in your phone's settings to use this.
-          </Text>
+          <Text style={[parts.small, { color: c.label }]}>Your phone has no screen lock. Set one up first.</Text>
         </View>
       ) : (
-        <Toggle
-          label="Lock with the phone's screen lock"
-          hint="Fingerprint, face, PIN, pattern or password"
-          value={on}
-          onChange={change}
-        />
+        <>
+          <Toggle label="Lock with the phone's screen lock" value={on} onChange={change} />
+          <Text style={[parts.small, { color: c.label }]}>So nobody holding your phone can open your records.</Text>
+        </>
       )}
       {note ? <Text style={[parts.small, { color: c.label }]}>{note}</Text> : null}
     </View>
   );
 }
 
-const TITLES: Record<SettingsPage, string> = {
-  business: 'Your business',
-  numbers: 'Document numbers',
-  start: 'Start date',
-  period: 'Accounting period',
-  opening: 'Opening balances',
-  presales: 'Sales before your Start date',
-};
+function titleOf(page: SettingsPage, setUp: boolean): string {
+  switch (page) {
+    case 'business':
+      return setUp ? 'Your business' : 'Set up your business';
+    case 'name':
+      return 'Name and logo';
+    case 'contact':
+      return 'Contact and address';
+    case 'you':
+      return 'Your profile';
+    case 'look':
+      return 'Logo and colours';
+    case 'payment':
+      return 'How customers pay you';
+    case 'numbers':
+      return 'Document numbers';
+    case 'validity':
+      return 'Quotations';
+    case 'start':
+      return 'Start date';
+    case 'period':
+      return 'Accounting period';
+    case 'opening':
+      return 'Opening balances';
+    case 'presales':
+      return 'Sales before your Start date';
+  }
+}
 
-const PAGE_LEADS: Record<SettingsPage, string> = {
-  business: 'These go on every Quotation, Invoice and Receipt. A change shows on Documents you make from today; Documents already Issued keep what they had.',
-  numbers: 'A number locks once you issue the first Document of that kind.',
-  start: 'The day you started keeping your records in Mhizha.',
-  period: 'Mhizha asks you to look over your records at the end of each period.',
-  opening:
-    'Money customers owed you, or you held for them, on your Start date, from your old records. They are always dated on your Start date. You can also add them from the Customer.',
-  presales:
-    "Your sales in each of the 12 months before your Start date. Mhizha uses them only to warn you as you near the VAT limit. Leave a month empty if you don't know.",
+/** The grey line under each page's title; none where the title says it. */
+const PAGE_LEADS: Record<SettingsPage, string | null> = {
+  business: 'Your business name and phone, as customers know them.',
+  name: 'Printed on your Documents. Issued Documents keep what they had.',
+  contact: 'Printed under your name on your Documents.',
+  you: 'Your name and signature go on the Documents you issue.',
+  look: 'Your logo, colour and font on your Documents.',
+  payment: 'Printed on your Invoices so customers know how to pay.',
+  numbers: 'Carry on from your last numbers, if you have them.',
+  validity: null,
+  start: 'The day your records in Mhizha begin.',
+  period: 'You review your records at the end of each period.',
+  opening: 'Money customers owed you, or you held for them, at the start.',
+  presales: 'Your sales each month for the last year, for the VAT limit.',
 };
 
 function PageBody({ page, form }: { page: SettingsPage; form: SetupForm }) {
-  const c = useColours();
-  if (page === 'business')
+  if (page === 'business') return <BusinessForm form={form} part="setup" />;
+  if (page === 'name') return <BusinessForm form={form} part="name" />;
+  if (page === 'contact') return <BusinessForm form={form} part="contact" />;
+  if (page === 'you') return <YouForm form={form} />;
+  if (page === 'look')
     return (
       <>
-        <NameForm form={form} />
-        <Heading>How customers reach you</Heading>
-        <ContactForm form={form} />
-        <Heading>How your Documents look</Heading>
+        <LogoPicker form={form} />
         <LookForm form={form} />
-        <Heading>Payment details</Heading>
-        <PaymentForm form={form} />
-        <Heading>Signature</Heading>
-        <SignatureForm form={form} />
-        <Text style={[parts.small, { color: c.label }]}>Save to keep your changes.</Text>
       </>
     );
+  if (page === 'payment') return <PaymentForm form={form} />;
+  if (page === 'validity') return <ValidityForm form={form} />;
   if (page === 'numbers') return <NumbersForm form={form} />;
   if (page === 'start') return <StartForm form={form} />;
   if (page === 'opening') return <OpeningBalancesForm />;
@@ -211,40 +275,55 @@ function PageBody({ page, form }: { page: SettingsPage; form: SetupForm }) {
   return <PeriodForm form={form} afterSetup />;
 }
 
-function Heading({ children }: { children: string }) {
-  const c = useColours();
-  return (
-    <Text accessibilityRole="header" style={[local.heading, { color: c.fg }]}>
-      {children}
-    </Text>
-  );
-}
-
-/** One setup page opened from Settings: the same form as in setup, then Save. */
-export function SettingsPageScreen({ page, onBack }: { page: SettingsPage; onBack: () => void }) {
+/**
+ * One Settings page: a lead, its fields, then Save and "✓ Saved". `onOpen`
+ * opens another page in its place, as "Yes, add them" opens Opening balances
+ * after the Business is first set up.
+ */
+export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPage; onBack: () => void; onOpen: (page: SettingsPage) => void }) {
   const c = useColours();
   const db = useDb();
   const form = useSetupForm(db);
   const [saved, setSaved] = useState(false);
+  const [setUp] = useState(() => businessSetUp(db));
+  const [asking, setAsking] = useState(false);
+  const [fixed] = useState(() => page === 'opening' || (page === 'start' && startDateLocked(db)));
   function save() {
     setSaved(false);
-    if (form.commit(page === 'business' ? 'allBusiness' : page)) setSaved(true);
+    if (form.moreRef.current && !form.moreRef.current.ready()) return;
+    if (!form.commit(page)) return;
+    setSaved(true);
+    if ((page === 'business' || page === 'contact') && needsOpeningQuestion(db)) setAsking(true);
   }
+  const answer = (yes: boolean) => {
+    markOpeningQuestionAsked(db);
+    setAsking(false);
+    if (yes) onOpen('opening');
+  };
   const problems = Object.keys(form.errors).filter((k) => k !== 'form').length;
+  const lead = PAGE_LEADS[page];
   return (
     <>
-      <SubTopBar title={TITLES[page]} onBack={onBack} />
+      <SubTopBar title={titleOf(page, setUp)} onBack={onBack} />
       <KeyboardAvoidingView behavior="padding" style={local.root}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
-          <Lead>{PAGE_LEADS[page]}</Lead>
+          {lead ? <Lead>{lead}</Lead> : null}
           <PageBody page={page} form={form} />
-          {page === 'opening' ? null : <Button primary label="Save" onPress={save} />}
+          {fixed ? null : <Button primary label="Save" onPress={save} />}
           <FormError text={form.errors.form ?? (problems ? 'Fix what is marked above, then Save again.' : undefined)} />
           <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.fg }]}>
             {saved ? '✓ Saved' : ''}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Sheet
+        visible={asking}
+        title="Does anyone owe you money from before today?"
+        onClose={() => answer(false)}
+        action={{ label: 'Yes, add them', onPress: () => answer(true) }}
+      >
+        <Button label="No" onPress={() => answer(false)} />
+      </Sheet>
     </>
   );
 }
@@ -259,7 +338,6 @@ const local = StyleSheet.create({
   rowItem: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
   rowText: { flex: 1, gap: space.s05 },
   itemTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
-  heading: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700', paddingTop: space.s2 },
   logo: { width: size.touch, height: size.touch, borderWidth: size.hairline, borderRadius: radius.r, overflow: 'hidden' },
   logoImage: { width: size.touch, height: size.touch },
 });
