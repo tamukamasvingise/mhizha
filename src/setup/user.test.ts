@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { untagged } from '../people/phones';
 import { freshDb } from '../testing';
-import { emptyBusiness, saveBusinessDetails, saveFile, SetupError, startNew } from './store';
-import { keepIssueSignature, saveUser, setSignature, signer, theUser, userProblems, type UserDetails } from './user';
+import { startWithUser } from './quickStart';
+import { emptyBusiness, saveBusinessDetails, saveFile, SetupError } from './store';
+import { saveUser, setSignature, signer, theUser, userProblems, type UserDetails } from './user';
 
 let db: Db;
 beforeEach(() => {
@@ -69,19 +70,19 @@ describe('the signature drawn at the first Issue', () => {
     saveUser(db, { ...tendai, position: 'Director' });
     expect(signer(db)).toBeNull();
     const sig = signature();
-    keepIssueSignature(db, sig);
+    setSignature(db, sig);
     expect(signer(db)).toEqual({ name: 'Tendai Moyo', position: 'Director', signatureFileId: sig });
   });
 
-  it('before the User gave their own name, keeps it with the Business standing in for them', () => {
-    startNew(db, '2026-12-09');
+  it('signs with the name given in the quick start, not the Business name', () => {
+    startWithUser(db, { name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }] }, '2026-12-09');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [] }, '2026-12-09');
     const sig = signature();
-    keepIssueSignature(db, sig);
-    expect(theUser(db)).toEqual({ name: 'Demo Building Services', phones: [], position: '', signatureFileId: sig });
+    setSignature(db, sig);
+    expect(signer(db)).toEqual({ name: 'Tendai Moyo', position: '', signatureFileId: sig });
   });
 
-  it('needs the Business or the User to have a name first', () => {
-    expect(() => keepIssueSignature(db, signature())).toThrow(SetupError);
+  it('needs the User to have given their name first', () => {
+    expect(() => setSignature(db, signature())).toThrow(SetupError);
   });
 });

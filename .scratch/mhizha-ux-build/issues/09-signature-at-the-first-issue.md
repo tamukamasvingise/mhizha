@@ -17,6 +17,6 @@
 
 ## Comments
 
-- Until the quick start (05) asks the User's own name, the signature drawn at the first Issue is kept with the Business's name and numbers standing in for the User, as the upgrade step does.
+- The signature drawn at the first Issue is kept on the User, whose own name the quick start (05) asks; signature sections print that name, not the Business's.
 - Each Issued Document keeps its signer (name, position, signature file) in its frozen copy, so a CANCELLED copy made later still prints who signed at issue. Documents issued before this change print the User as they are now.
 - The emulator scripts draw the signature at the first Issue (launch check: INV-0001 in light and dark; smoke run: QUO-0001).

@@ -4,7 +4,7 @@
 import type { Db, Row } from '../db';
 import { isPhone } from '../people';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { businessDetails, SetupError } from './store';
+import { SetupError } from './store';
 
 export type UserDetails = {
   name: string;
@@ -68,18 +68,6 @@ export function signer(db: Db): Signer | null {
   const u = theUser(db);
   if (!u?.signatureFileId) return null;
   return { name: u.name, position: u.position, signatureFileId: u.signatureFileId };
-}
-
-/**
- * Keeps the signature drawn at the first Issue. Before the User has given
- * their own name, the Business's name and numbers stand in for them (as on
- * the upgrade that made the User), so the signature has somewhere to go.
- */
-export function keepIssueSignature(db: Db, fileId: string): void {
-  if (row(db)) return setSignature(db, fileId);
-  const b = businessDetails(db);
-  if (!b) throw new SetupError('Enter the name of your business first.');
-  db.insert('app_user', { name: b.name, phones: JSON.stringify(cleanPhones(b.phones)), position: '', signature_file_id: fileId });
 }
 
 /** Keeps the User's signature (a kept file), or removes it with null. */

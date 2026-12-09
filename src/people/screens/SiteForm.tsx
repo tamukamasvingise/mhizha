@@ -54,9 +54,9 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
         {archived ? <Text style={[parts.body, { color: c.label }]}>This Site is archived.</Text> : null}
         <TextField label="Site name" hint='For example "House" or "Staff cottages"' value={d.name} onChange={set('name')} error={problems.name} />
         <AddressFields value={d.address} onChange={set('address')} />
-        <TextField label="Contact person at the Site (optional)" value={d.contactName} onChange={set('contactName')} />
+        <TextField label="Contact person at the Site" value={d.contactName} onChange={set('contactName')} />
         <TextField
-          label="Their phone (optional)"
+          label="Their phone"
           keyboardType="phone-pad"
           value={d.contactPhone}
           onChange={set('contactPhone')}

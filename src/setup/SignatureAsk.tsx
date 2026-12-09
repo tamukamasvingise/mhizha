@@ -6,7 +6,7 @@ import { useColours } from '../ui/theme';
 import { keepSignature } from './files';
 import { FormError } from './forms';
 import { SignaturePad } from './SignaturePad';
-import { keepIssueSignature, signer } from './user';
+import { setSignature, signer } from './user';
 
 // The first Issue of any Document with no signature drawn asks for it, once:
 // "Draw your signature", then "Save and issue" keeps it and the Document is
@@ -26,7 +26,7 @@ export function SignatureAsk({ onSigned }: { onSigned: () => void }) {
         keepLabel="Save and issue"
         onKeep={async (svg) => {
           try {
-            keepIssueSignature(db, await keepSignature(db, svg));
+            setSignature(db, await keepSignature(db, svg));
           } catch {
             setError('Mhizha could not keep the signature. Try again.');
             return;

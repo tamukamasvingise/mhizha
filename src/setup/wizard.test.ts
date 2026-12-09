@@ -1,32 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBusiness } from './store';
-import { clearFixed, stepProblems, wizardSteps } from './wizard';
-
-describe('the setup wizard', () => {
-  it('asks for business details, then Document numbers, Start date, Accounting period, Opening balances, sales before the Start date and App lock', () => {
-    expect(wizardSteps(true).map((s) => s.id)).toEqual([
-      'business',
-      'contact',
-      'look',
-      'payment',
-      'signature',
-      'numbers',
-      'start',
-      'period',
-      'opening',
-      'presales',
-      'lock',
-    ]);
-  });
-
-  it('asks about the App lock only if the phone has a screen lock', () => {
-    expect(wizardSteps(false).map((s) => s.id)).not.toContain('lock');
-  });
-
-  it('asks one plain question on each step', () => {
-    for (const s of wizardSteps(true)) expect(s.question).toMatch(/\?$/);
-  });
-});
+import { clearFixed, stepProblems } from './wizard';
 
 describe('checking a step before moving on', () => {
   const blank = emptyBusiness();

@@ -13,6 +13,7 @@ import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { RefundInput, RefundSource } from '..';
+import { FirstNumber } from '../../setup/FirstNumber';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { usePayments, useReentry } from './PaymentScreen';
 
@@ -87,6 +88,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const [other, setOther] = useState('');
   const [reason, setReason] = useState('');
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const parsed = amountText.trim() === '' ? null : parseUsd(amountText);
   const input: RefundInput = {
@@ -214,6 +216,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               <Text style={[parts.small, { color: c.label }]}>
                 {`Issuing makes Refund ${number}. It can't be changed; a mistake is put right by cancelling it.`}
               </Text>
+              {again ? null : <FirstNumber type="REF" onChanged={refresh} />}
             </>
           )}
         </ScrollView>

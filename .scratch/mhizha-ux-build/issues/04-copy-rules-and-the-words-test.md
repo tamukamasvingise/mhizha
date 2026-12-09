@@ -4,11 +4,11 @@
 
 **Blocked by:** 00
 
-**Branch:** build/ux-04-copy-rules
+**Branch:** build/ux-04-copy-rules-and-the-words-test
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] Words section in DESIGN-SYSTEM.md: tone, leads, hints, hints with numbers, messages, loss warnings, How this works
-- [ ] The test reads leads and hints from screens and Help
-- [ ] Allow-list for loss warnings, plus a marked list of lines still to shorten in ticket 10
-- [ ] The test fails on a new long lead (shown in the pull request)
+- [x] Words section in DESIGN-SYSTEM.md: tone, leads, hints, hints with numbers, messages, loss warnings, How this works
+- [x] The test reads leads and hints from screens and Help
+- [x] Allow-list for loss warnings, plus a marked list of lines still to shorten in ticket 10
+- [x] The test fails on a new long lead (shown in the pull request)

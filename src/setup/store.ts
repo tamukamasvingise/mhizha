@@ -97,14 +97,14 @@ function requireSetup(db: Db): Row {
   return row;
 }
 
-/** 'new' until Start new; 'started' during the wizard; 'done' after it. */
+/** 'new' until the quick start saves the User's name and number; 'started' during the rest of it; 'done' after it. */
 export function setupStatus(db: Db): SetupStatus {
   const row = setupRow(db);
   if (!row) return 'new';
   return row.finished_at ? 'done' : 'started';
 }
 
-/** Start new: the Start date is today and the Accounting period monthly from January. */
+/** Starts the records: the Start date is today and the Accounting period monthly from January. */
 export function startNew(db: Db, today: PlainDate): void {
   if (setupRow(db)) return;
   db.transaction(() => {
@@ -267,6 +267,12 @@ export function firstNumber(c: DocumentCounter): string {
 /** The number the next Document of this type gets. */
 export function nextNumber(c: DocumentCounter): string {
   return formatNumber(c.prefix, c.lastNumber == null ? c.startingNumber : c.lastNumber + 1);
+}
+
+/** The number the first Document of this type will get, while none is Issued; null after. The confirm sheet offers to change it. */
+export function firstIssueNumber(db: Db, type: DocumentType): string | null {
+  const c = documentCounters(db).find((x) => x.type === type);
+  return c && !c.locked ? firstNumber(c) : null;
 }
 
 export function setStartingNumber(db: Db, type: DocumentType, n: number): void {

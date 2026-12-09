@@ -14,15 +14,16 @@ import { emptyBusiness, saveBusinessDetails, saveFile, startNew, documentCounter
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
 import { businessDetails, businessSetUp, quotationValidDays } from '../setup/store';
-import { keepIssueSignature, theUser } from '../setup/user';
+import { saveUser, theUser } from '../setup/user';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
 
 class CheckFailed extends Error {}
 
-/** The signature drawn at the first Issue: nothing issues without it. */
+/** The User, as the quick start saves them, with the signature drawn at the first Issue: nothing issues without it. */
 function signed(db: Db) {
-  keepIssueSignature(db, saveFile(db, { kind: 'signature', path: 'files/check-signature.svg', checksum: 'ab12', size: 512 }));
+  const signatureFileId = saveFile(db, { kind: 'signature', path: 'files/check-signature.svg', checksum: 'ab12', size: 512 });
+  saveUser(db, { name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], position: '', signatureFileId });
 }
 
 function same<T>(actual: T, expected: T, what: string) {

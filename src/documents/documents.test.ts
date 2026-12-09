@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { customerOwes, readJournal, totalOwed } from '../ledger';
 import { InputError, noAddress, people, type People } from '../people';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
-import { documentCounters, emptyBusiness, saveBusinessDetails, setStartingNumber, startNew } from '../setup/store';
+import { documentCounters, emptyBusiness, firstIssueNumber, saveBusinessDetails, setStartingNumber, startNew } from '../setup/store';
 import { setSignature, saveUser, theUser } from '../setup/user';
 import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
@@ -155,6 +155,15 @@ describe('issuing an Invoice', () => {
     expect(d.issue(readyDraft())).toBe('INV-0046');
     expect(d.issue(readyDraft())).toBe('INV-0047');
     expect(documentCounters(db).find((c) => c.type === 'INV')).toMatchObject({ lastNumber: 47, locked: true });
+  });
+
+  it('offers the first number of each type to change on its confirm sheet, and only the first', () => {
+    expect(firstIssueNumber(db, 'INV')).toBe('INV-0001');
+    setStartingNumber(db, 'INV', 46);
+    expect(firstIssueNumber(db, 'INV')).toBe('INV-0046');
+    d.issue(readyDraft());
+    expect(firstIssueNumber(db, 'INV')).toBeNull();
+    expect(firstIssueNumber(db, 'QUO')).toBe('QUO-0001');
   });
 
   it('keeps a frozen copy of the Business, Customer, Site and Job details', () => {
