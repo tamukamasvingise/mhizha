@@ -26,6 +26,7 @@ import { StepFoot, StepHead } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { VALID_DAYS, type Documents, type Draft, type LineInput } from '..';
+import { FirstNumber } from '../../setup/FirstNumber';
 import { DOCUMENT_TYPES } from '../../setup/store';
 import { useDocuments } from './common';
 
@@ -991,6 +992,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         {draft.revisesId ? (
           <Text style={[parts.body, { color: c.fg }]}>{`The older version becomes Superseded. ${number} must be accepted again.`}</Text>
         ) : null}
+        {re || draft.revisesId ? null : <FirstNumber type={draft.type as Kind} onChanged={onChange} />}
         <Button primary label={`Issue ${number}`} onPress={issue} />
       </Sheet>
       <Sheet visible={sheet === 'delete'} title="Delete this Draft?" onClose={() => setSheet(null)}>

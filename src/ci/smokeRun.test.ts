@@ -48,7 +48,7 @@ describe('the emulator smoke run', () => {
 
   it('walks the main flow with adb alone', () => {
     const script = read('scripts/ci/smoke-run.sh');
-    for (const step of ['setup', 'Customer', 'Quotation', 'Invoice', 'Payment', 'PDF', 'Backup', 'Restore'])
+    for (const step of ['quick start', 'Customer', 'Quotation', 'Invoice', 'Payment', 'PDF', 'Backup', 'Restore'])
       expect(script).toContain(`step "${step}`);
     expect(script).not.toMatch(/maestro|appium|espresso|detox|uiautomator2|monkeyrunner|python/i);
   });

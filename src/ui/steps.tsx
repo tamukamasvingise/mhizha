@@ -3,8 +3,8 @@ import { Button, styles as parts } from './parts';
 import { useColours } from './theme';
 import { lineHeight, radius, size, space, type } from './tokens';
 
-// The parts of a step-by-step flow, one question per screen: the setup wizard
-// and making a Document. Screens use these, never their own copies.
+// The parts of a step-by-step flow, one question per screen, such as making a
+// Document. Screens use these, never their own copies.
 
 /** The step bar, "Step n of N", the step's one question and a `label` line under it. */
 export function StepHead({ n, of, question, lead }: { n: number; of: number; question: string; lead?: string }) {

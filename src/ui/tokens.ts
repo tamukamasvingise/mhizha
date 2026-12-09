@@ -93,6 +93,8 @@ export const size = {
   signatureH: 160,
   /** One segment of the setup step bar. */
   stepBar: 4,
+  /** The large icon over a focused screen's title (Restore from backup). */
+  hero: 48,
 } as const;
 
 /** The New button's shadow (Android elevation). */

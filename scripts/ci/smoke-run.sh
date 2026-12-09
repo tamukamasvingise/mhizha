@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The smoke run (spec section 14): on a new install of the `.test` APK, with
-# adb alone, the main flow end to end. Setup, add a Customer with a Job, a
+# adb alone, the main flow end to end. The quick start, add a Customer with a Job, a
 # Quotation marked Accepted and turned into an Invoice, a Payment with its
 # Receipt, the Invoice PDF made and readable, a Backup through the Share menu,
 # then a Restore of that Backup through the phone's file picker, which brings
@@ -99,19 +99,19 @@ fi
 adb shell cmd uimode night no >/dev/null 2>&1
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
-step "setup"
-if wait_for 'Start new'; then pass "a new install offers Start new"; else fail "a new install offers Start new"; capture setup-first; fi
-tap 'Start new' || fail "tap Start new"
-wait_for 'What is your business called?' && pass "Start new opens setup" || fail "Start new opens setup"
-tap_first_field && adb shell input text 'Demo%sBuilding%sServices' || fail "type the business name"
+step "quick start"
+if wait_for 'Less paperwork. More building.'; then pass "a new install opens on Welcome"; else fail "a new install opens on Welcome"; capture setup-first; fi
+tap Continue || fail "tap Continue"
+wait_for 'Your name and number' && pass "Continue asks for your name and number" || fail "Continue asks for your name and number"
+tap_field 'Your name' && adb shell input text 'Demo%sBuilder' || fail "type your name"
 hide_keyboard
-for s in contact look payment signature numbers start period opening presales; do
-  tap Next || { fail "tap Next towards $s"; break; }
-  sleep 1
-done
-capture setup-last
-tap Finish || fail "tap Finish"
-if wait_for 'Welcome to Mhizha'; then pass "setup ends on Home"; else fail "setup ends on Home"; fi
+tap_field 'Phone' && adb shell input text '0770000000' || fail "type your phone"
+hide_keyboard
+capture setup-you
+tap Next || fail "tap Next"
+wait_for 'Bring back your Customers' && pass "Restore from backup is offered" || fail "Restore from backup is offered"
+tap Skip || fail "tap Skip"
+if wait_for 'Welcome to Mhizha'; then pass "the quick start ends on Home"; else fail "the quick start ends on Home"; fi
 capture home
 
 step "Customer, with a Job"
@@ -253,7 +253,7 @@ tap 'Open the backup' || fail "tap Open the backup"
 # The password check is slow on purpose; allow two waits.
 if wait_for 'In the backup' || wait_for 'In the backup'; then pass "the Backup opens with its password"; else fail "the Backup opens with its password"; save_log restore-open; fi
 capture restore-preview
-has restore-preview 'Demo Building Services' && has restore-preview 'Backup made' &&
+has restore-preview 'Demo Builder' && has restore-preview 'Backup made' &&
   pass "Restore shows whose Backup it is and when it was made" || fail "Restore shows whose Backup it is and when it was made"
 to_end
 tap 'Replace my records and restore' || fail "tap Replace my records and restore"
