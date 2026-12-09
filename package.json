@@ -14,6 +14,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "pdf-fonts": "node scripts/pdf-fonts.mjs",
+    "icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/icons.mjs",
     "site": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/site.mjs",
     "release": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/release.mjs",
     "sample-db": "node scripts/sample-db.mjs"

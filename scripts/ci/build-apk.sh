@@ -9,6 +9,8 @@ ABIS="${MHIZHA_ABIS:-arm64-v8a,armeabi-v7a,x86_64}"
 mkdir -p "$OUT"
 
 pnpm expo prebuild --platform android --clean --no-install
+# The mark: the chevron images replaced every Expo template image.
+bash "$(dirname "$0")/check-no-template-images.sh" android/app/src/main/res
 (cd android && ./gradlew assembleRelease -PreactNativeArchitectures="$ABIS" --no-daemon)
 
 cp android/app/build/outputs/apk/release/app-release.apk "$OUT/unsigned.apk"

@@ -1,4 +1,5 @@
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Polyline } from 'react-native-svg';
+import { MARK } from '../brand/mark';
 import { size } from './tokens';
 
 // Lucide-style outline icons from the Main screens prototype: viewBox 24,
@@ -91,24 +92,22 @@ export function Icon({ name, colour, px = size.icon }: { name: IconName; colour:
   );
 }
 
-/** The Mhizha mark: a house outline in the brand colour. */
+/** The Mhizha mark: the chevron in the colour given (brand), the launcher's shape in the icons' line. */
 export function Mark({ colour }: { colour: string }) {
   return (
     <Svg
       width={size.mark}
       height={size.mark}
-      viewBox="0 0 24 24"
+      viewBox={MARK.viewBox}
       fill="none"
       stroke={colour}
-      strokeWidth={2}
+      strokeWidth={MARK.width}
       strokeLinecap="round"
       strokeLinejoin="round"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Path d="M3 20h18" />
-      <Path d="M5 20V10l7-6 7 6v10" />
-      <Path d="M9.5 20v-5h5v5" />
+      <Polyline points={MARK.points} />
     </Svg>
   );
 }
