@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { help, tutorials } from '../help/help';
+import { chevronSvg } from '../brand/mark';
 import { radius, size, space, themes, type } from '../ui/tokens';
 import { parseVersionFile, SITE_URL } from '../updates/site';
 import { changes, changesIn } from './changes';
@@ -70,6 +71,7 @@ const data: SiteData = {
   tutorials,
   help,
   tokens: { themes, space, radius, type, size },
+  mark: chevronSvg,
 };
 
 describe('the site', () => {

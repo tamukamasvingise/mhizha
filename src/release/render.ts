@@ -74,6 +74,8 @@ export type SiteData = {
     type: Record<string, number>;
     size: Record<string, number>;
   };
+  /** Draws the Mhizha mark as an SVG (chevronSvg in src/brand/mark.ts); no colour leaves it to the CSS. */
+  mark: (colour?: string) => string;
 };
 
 function vars(c: Colours): string {
@@ -126,10 +128,6 @@ function prefix(name: string, o: Record<string, number>): Record<string, number>
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [`${name}-${k}`, v]));
 }
 
-/** The Mhizha mark, as drawn by Mark in src/ui/Icon.tsx. */
-const MARK =
-  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M9.5 20v-5h5v5"/></svg>';
-
 function topic(t: Topic): string {
   return `<h3 id="${esc(t.id)}">${esc(t.title)}</h3>\n<ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
 }
@@ -147,7 +145,7 @@ function downloadStep(release: SiteData['release']): string {
 export function sitePage(d: SiteData): string {
   const tutorialIds = new Set(d.tutorials.map((t) => t.id));
   const more = d.help.filter((h) => !tutorialIds.has(h.id));
-  const icon = `data:image/svg+xml,${encodeURIComponent(MARK.replace('aria-hidden="true"', `xmlns="http://www.w3.org/2000/svg" stroke="${d.tokens.themes.light.brand}"`))}`;
+  const icon = `data:image/svg+xml,${encodeURIComponent(d.mark(d.tokens.themes.light.brand))}`;
   const changed = d.release && d.notes.length
     ? `<section id="changes" aria-labelledby="changes-h"><h2 id="changes-h">What changed in ${esc(short(d.release.version))}</h2><ul>${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>`
     : '';
@@ -164,7 +162,7 @@ export function sitePage(d: SiteData): string {
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header><div class="wrap bar">
-<a class="name" href="./">${MARK}Mhizha</a>
+<a class="name" href="./">${d.mark()}Mhizha</a>
 <nav aria-label="Main"><ul><li><a href="#install">Install</a></li><li><a href="#guides">Guides</a></li><li><a href="#help">Help</a></li></ul></nav>
 </div></header>
 <main id="main" class="wrap">

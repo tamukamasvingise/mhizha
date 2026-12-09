@@ -6,10 +6,10 @@
 
 **Branch:** build/ux-02-app-icon-and-mark
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] Launcher and adaptive icon: white chevron on flat #C2410C, inside the safe zone
-- [ ] One one-colour chevron for the themed icon and the reminder notification (colour #C2410C)
-- [ ] Splash: chevron alone, `brand` on `page`, light and dark
-- [ ] The in-app house mark is replaced by the chevron in `brand`
-- [ ] No Expo template image is left in the assets or the APK (a test checks)
+- [x] Launcher and adaptive icon: white chevron on flat #C2410C, inside the safe zone
+- [x] One one-colour chevron for the themed icon and the reminder notification (colour #C2410C)
+- [x] Splash: chevron alone, `brand` on `page`, light and dark
+- [x] The in-app house mark is replaced by the chevron in `brand`
+- [x] No Expo template image is left in the assets or the APK (a test checks)
