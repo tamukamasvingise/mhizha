@@ -54,8 +54,8 @@ export const tabs: readonly Tab[] = [
 /** What the New button offers, in this order. */
 export const newChoices = ['Quotation', 'Invoice', 'Payment', 'Customer'] as const;
 
-/** The setup pages reached from Settings. */
-export type SettingsPage = 'business' | 'numbers' | 'start' | 'period' | 'opening' | 'presales';
+/** The pages reached from Settings. `business` (Set up your business), `you`, `look` and `payment` are the Finish setting up card's items; `name` and `contact` are Your business's own pages. */
+export type SettingsPage = 'business' | 'name' | 'contact' | 'you' | 'look' | 'payment' | 'numbers' | 'validity' | 'start' | 'period' | 'opening' | 'presales';
 
 /** A screen opened over a tab, with a back button and no tabs or New button. */
 export type Sub =
@@ -76,7 +76,9 @@ export type Sub =
   /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. `reentry`: entering again that Refund number after a Restore, asking who first when `customerId` is not given. */
   | { screen: 'refund'; customerId?: string; quotationId?: string; reentry?: number }
   /** The Review of the latest Accounting period that has ended. */
-  | { screen: 'review' };
+  | { screen: 'review' }
+  /** A Settings page opened from somewhere else: the Finish setting up card, or the first Invoice's "Add how customers pay you". */
+  | { screen: 'settings-page'; page: SettingsPage };
 
 /** The steps of making a Quotation or Invoice, one question each: who, which Job, the lines, then check and issue. */
 export type InvoiceStep = 'who' | 'job' | 'lines' | 'check';
