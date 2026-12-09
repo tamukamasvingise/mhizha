@@ -264,9 +264,12 @@ for mode in light dark; do
   capture "$mode-job"
   has "$mode-job" 'Mark Job Done' && pass "$mode: the Job is Open" || fail "$mode: the Job is Open"
   tap 'Mark Job Done' && capture "$mode-job-done" || fail "$mode: open Mark Done"
-  # Today worked out like TOMORROW above: adb drops the quotes, so the phone
-  # would run `date +%B %Y` with %Y as a second argument.
-  TODAY=$(TZ="${PHONE_TZ:-UTC}" date -d @"$(adb shell date +%s | tr -d '\r')" +'%-d %B %Y' 2>/dev/null)
+  # Today by the phone's clock, worked out with the runner's GNU date (adb
+  # drops the quotes, so the phone would run `date +%B %Y` with %Y as a second
+  # argument). Unlike the calendar above, the date work finished is the
+  # Business's day, in Harare (UTC+2 all year, src/dates.ts), whatever the
+  # phone's time zone: from 22:00 UTC it is already tomorrow there.
+  TODAY=$(TZ=CAT-2 date -d @"$(adb shell date +%s | tr -d '\r')" +'%-d %B %Y' 2>/dev/null)
   has "$mode-job-done" "Date the work finished, $TODAY" &&
     pass "$mode: Done asks for the date work finished, today by default" ||
     fail "$mode: Done asks for the date work finished, today by default (expected \"$TODAY\")"
