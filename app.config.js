@@ -26,9 +26,9 @@ module.exports = {
       versionCode: build,
       allowBackup: false,
       adaptiveIcon: {
-        backgroundColor: '#F6F7F7',
+        // The chevron (spec, The mark): white on a flat brand plate; drawn by scripts/icons.mjs.
+        backgroundColor: '#C2410C',
         foregroundImage: './assets/android-icon-foreground.png',
-        backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
@@ -51,6 +51,8 @@ module.exports = {
       ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#C2410C' }],
       // After expo-notifications: takes out the Firebase push parts it brings; reminders are local.
       './plugins/no-push.js',
+      // The splash: the chevron in brand on page, light and dark.
+      ['./plugins/splash.js', { image: './assets/splash-icon.png', backgroundColor: '#F6F7F7', darkImage: './assets/splash-icon-dark.png', darkBackgroundColor: '#0A0A0A' }],
       './plugins/no-android-backup.js', ['expo-build-properties', { android: { minSdkVersion: 29 } }]],
   },
 };
