@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd } from '../../core';
 import { longDate, shortDate } from '../../dates';
@@ -9,6 +9,7 @@ import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row, SmallButton } from '../../ui/forms';
+import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
@@ -23,6 +24,7 @@ import {
   type OpeningKind,
   type Openings,
 } from '..';
+import { openingMoreDetails } from '../openingMore';
 
 // The Opening balance parts the Customer screen, the setup step and Settings
 // share: the list of items, the sheet that adds one, the sheet that shows one
@@ -138,6 +140,13 @@ export function AddOpeningSheet({
     }
   }
   const jobs = who === NEW_CUSTOMER ? [] : p.jobs(who);
+  // The old invoice's number and date, a Note and the Job sit behind More details, a second page of this sheet.
+  const latest = useRef(problems);
+  latest.current = problems;
+  const more = useMoreDetails({
+    groups: openingMoreDetails({ kind, oldNumber, oldDate, note, jobTitle: jobs.find((j) => j.id === jobId)?.title ?? '' }),
+    check: () => latest.current,
+  });
 
   const save = () => {
     const parsed = parseUsd(amountText);
@@ -166,10 +175,44 @@ export function AddOpeningSheet({
       });
     } catch (e) {
       if (!(e instanceof InputError)) throw e;
-      return setProblems(e.problems);
+      setProblems(e.problems);
+      // A problem with a field behind More details opens it at that field.
+      latest.current = e.problems;
+      more.ready();
+      return;
     }
     onSaved(`Opening balance of ${formatUsd(parsed.ok ? parsed.cents : 0)} added.`);
   };
+
+  if (more.open)
+    return (
+      <Sheet visible={visible} {...moreDetailsPage(more)}>
+        <TextField label="Old invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
+        <DateField
+          label="Date of the old invoice"
+          value={oldDate}
+          max={start}
+          onChange={setOldDate}
+          error={problems.oldDate}
+          empty="No date"
+        />
+        {oldDate ? (
+          <View style={local.buttons}>
+            <SmallButton label="No date" a11yLabel="Leave the old invoice date empty" onPress={() => setOldDate('')} />
+          </View>
+        ) : null}
+        {kind === 'owed' ? <TextField label="Note" value={note} onChange={setNote} error={problems.note} autoFocus={more.focus === 'note'} /> : null}
+        {jobs.length > 0 ? (
+          <Choice<string>
+            label="Job"
+            options={[{ value: '', label: 'None' }, ...jobs.map((j) => ({ value: j.id, label: j.title }))]}
+            value={jobId}
+            onChange={setJobId}
+            error={problems.jobId}
+          />
+        ) : null}
+      </Sheet>
+    );
 
   return (
     <Sheet visible={visible} title="Add opening balance" onClose={onClose}>
@@ -210,20 +253,6 @@ export function AddOpeningSheet({
         value={kind}
         onChange={setKind}
       />
-      <TextField label="Old invoice number" value={oldNumber} onChange={setOldNumber} />
-      <DateField
-        label="Date of the old invoice"
-        value={oldDate}
-        max={start}
-        onChange={setOldDate}
-        error={problems.oldDate}
-        empty="No date"
-      />
-      {oldDate ? (
-        <View style={local.buttons}>
-          <SmallButton label="No date" a11yLabel="Leave the old invoice date empty" onPress={() => setOldDate('')} />
-        </View>
-      ) : null}
       <TextField
         label={kind === 'owed' ? 'Amount still owed (US$)' : 'Amount you held (US$)'}
         value={amountText}
@@ -231,24 +260,24 @@ export function AddOpeningSheet({
         error={problems.amount}
         keyboardType="decimal-pad"
       />
-      <TextField
-        label={kind === 'owed' ? 'Note' : 'What the money was for'}
-        hint={kind === 'credit' ? 'For example "Deposit for the roof". It shows on the Customer.' : undefined}
-        value={note}
-        onChange={setNote}
-        error={problems.note}
-      />
-      {jobs.length > 0 ? (
-        <Choice<string>
-          label="Job"
-          options={[{ value: '', label: 'None' }, ...jobs.map((j) => ({ value: j.id, label: j.title }))]}
-          value={jobId}
-          onChange={setJobId}
-          error={problems.jobId}
+      {kind === 'credit' ? (
+        <TextField
+          label="What the money was for"
+          hint='For example "Deposit for the roof"'
+          value={note}
+          onChange={setNote}
+          error={problems.note}
         />
       ) : null}
       {problems.clock ? <ProblemLine text={problems.clock} /> : null}
-      <Button primary label="Save" onPress={save} />
+      <MoreDetailsRow more={more} />
+      <Button
+        primary
+        label="Save"
+        onPress={() => {
+          if (more.ready()) save();
+        }}
+      />
     </Sheet>
   );
 }

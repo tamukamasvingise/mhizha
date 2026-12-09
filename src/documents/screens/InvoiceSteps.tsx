@@ -1,4 +1,4 @@
-import { useReducer, useState, type ReactNode } from 'react';
+import { useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   discountLabel,
@@ -16,18 +16,21 @@ import { reentry } from '../../reentry';
 import { InputError } from '../../people';
 import { useProblems, usePeople, type Nav } from '../../people/screens/common';
 import { jobStatusWord } from '../../people/screens/JobScreen';
-import { priceItems } from '../../prices/priceList';
+import { priceItems, unitDetails } from '../../prices/priceList';
 import { useDb } from '../../shell/Records';
 import { invoiceSteps, type InvoiceStep } from '../../shell/navigation';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
+import { MoreDetailsRow, MoreDetailsSheet, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { StepFoot, StepHead } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import { VALID_DAYS, type Documents, type Draft, type LineInput } from '..';
+import { type Documents, type Draft, type LineInput } from '..';
+import { invoiceMoreDetails, quotationMoreDetails } from '../checkMore';
+import { jobStepChoice } from '../jobStep';
 import { FirstNumber } from '../../setup/FirstNumber';
-import { DOCUMENT_TYPES } from '../../setup/store';
+import { DOCUMENT_TYPES, quotationValidDays } from '../../setup/store';
 import { useDocuments } from './common';
 
 // Making a Quotation or an Invoice, one question per screen: who, which Job,
@@ -67,10 +70,15 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
   const fixed = draft !== null && (draft.revisesId !== null || draft.quotationId !== null);
   const n = invoiceSteps.indexOf(step) + 1;
   const goTo = (next: InvoiceStep, draftId: string) => nav.open({ screen: 'invoice-step', step: next, id: draftId });
+  // The Job step opens on "What is the work?" while the Customer has no Jobs.
+  const [work, setWork] = useState<{ title: string; siteId: string }>({ title: '', siteId: '' });
+  const { problems: workProblems, attempt } = useProblems();
+  const newWork = step === 'job' && !fixed && draft !== null && p.jobs(draft.customerId).length === 0 && !(draft.reentry && draft.type === 'INV' && d.acceptedQuotations(draft.customerId).length > 0);
 
   let body: ReactNode;
   let next: { label: string; onPress: () => void } | undefined;
   let lead: string | undefined;
+  let question = QUESTIONS[kind][step];
   switch (step) {
     case 'who':
       lead = fixed
@@ -82,6 +90,21 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
       if (draft) next = { label: 'Next', onPress: () => goTo('job', draft.id) };
       break;
     case 'job':
+      if (newWork) {
+        const forDraft = draft!;
+        question = 'What is the work?';
+        body = <NewWorkFields customerId={forDraft.customerId} work={work} onChange={setWork} problems={workProblems} />;
+        next = {
+          label: 'Next',
+          onPress: () =>
+            attempt(() => {
+              const siteId = work.siteId || p.sites(forDraft.customerId)[0]?.id || '';
+              d.setJob(forDraft.id, p.addJob(forDraft.customerId, { title: work.title, siteId }));
+              nav.replace({ screen: 'invoice-step', step: 'lines', id: forDraft.id });
+            }),
+        };
+        break;
+      }
       lead = fixed ? 'It is for the Job of its Quotation.' : kind === 'QUO' ? 'The piece of work you are quoting for.' : 'The piece of work you are charging for.';
       body = fixed ? <FixedJob jobId={draft!.jobId!} /> : <JobStep draft={draft!} onChosen={() => goTo('lines', draft!.id)} />;
       if (draft?.jobId) next = { label: 'Next', onPress: () => goTo('lines', draft.id) };
@@ -109,7 +132,7 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
       <SubTopBar title={titleFor(d, draft, kind, reentry)} onBack={nav.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
-          <StepHead n={n} of={invoiceSteps.length} question={QUESTIONS[kind][step]} lead={lead} />
+          <StepHead n={n} of={invoiceSteps.length} question={question} lead={lead} />
           {body}
         </ScrollView>
         <StepFoot onBack={n > 1 ? nav.back : undefined} next={next} />
@@ -152,14 +175,15 @@ function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kin
       }
       return;
     }
-    if (draft) {
-      d.setCustomer(draft.id, customerId);
-      nav.open({ screen: 'invoice-step', step: 'job', id: draft.id });
-    } else {
-      const id = kind === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
-      nav.replace({ screen: 'invoice-step', step: 'who', id });
-      nav.open({ screen: 'invoice-step', step: 'job', id });
-    }
+    const id = draft ? draft.id : kind === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
+    if (draft) d.setCustomer(draft.id, customerId);
+    else nav.replace({ screen: 'invoice-step', step: 'who', id });
+    // With exactly one open Job, it is chosen and the Job step is skipped; Check and issue shows it.
+    const choice = draft?.reentry ? null : jobStepChoice(p.jobs(customerId));
+    if (choice?.kind === 'one' && !d.draft(id).jobId) {
+      d.setJob(id, choice.jobId);
+      nav.open({ screen: 'invoice-step', step: 'lines', id });
+    } else nav.open({ screen: 'invoice-step', step: 'job', id });
   };
   if (all.length === 0)
     return (
@@ -238,9 +262,7 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
             })}
           </List>
         ) : (
-          <Text style={[parts.body, { color: c.label }]}>
-            {`No Jobs yet for ${customer.name}. Tap New Job to add the work this ${DOCUMENT_TYPES[draft.type as Kind].name} is for.`}
-          </Text>
+          <Text style={[parts.body, { color: c.label }]}>No Jobs yet. Tap New Job, or pick its Quotation below.</Text>
         )}
       </Section>
       {fromQuotations.length > 0 ? (
@@ -263,6 +285,42 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
         </Section>
       ) : null}
       <NewJobSheet visible={adding} customerId={draft.customerId} onClose={() => setAdding(false)} onAdded={(jobId) => (setAdding(false), choose(jobId))} />
+    </View>
+  );
+}
+
+/** The Job step while the Customer has no Jobs: the work, and its Site only when they have two or more. */
+function NewWorkFields({
+  customerId,
+  work,
+  onChange,
+  problems,
+}: {
+  customerId: string;
+  work: { title: string; siteId: string };
+  onChange: (work: { title: string; siteId: string }) => void;
+  problems: Record<string, string>;
+}) {
+  const sites = usePeople().sites(customerId);
+  return (
+    <View style={styles.group}>
+      <TextField
+        label="Job"
+        hint='For example "Kitchen rewiring"'
+        value={work.title}
+        onChange={(title) => onChange({ ...work, title })}
+        error={problems.title}
+        autoFocus
+      />
+      {sites.length > 1 ? (
+        <Choice
+          label="At which Site?"
+          options={sites.map((s) => ({ value: s.id, label: s.name }))}
+          value={work.siteId || sites[0]!.id}
+          onChange={(siteId) => onChange({ ...work, siteId })}
+          error={problems.siteId}
+        />
+      ) : null}
     </View>
   );
 }
@@ -467,14 +525,23 @@ function LineSheet({
     onSave({ ...editing!.line, description: f.description, unit: f.unit, quantity: q.thousandths, unitPrice: price.cents });
   };
   const isNew = editing?.index == null;
+  // The Unit sits behind More details, a second page of this sheet.
+  const more = useMoreDetails({ groups: unitDetails(f.unit), check: () => ({}) });
+  const firstPage = { title: isNew ? 'Add a line' : 'Change the line', onClose };
   return (
-    <Sheet visible={editing !== null} title={isNew ? 'Add a line' : 'Change the line'} onClose={onClose}>
-      <TextField label="Description" value={f.description} onChange={set('description')} error={errors.description} autoFocus={f.description === ''} />
-      <TextField label="Quantity" value={f.quantity} onChange={set('quantity')} error={errors.quantity} keyboardType="decimal-pad" />
-      <TextField label="Unit" hint='For example "day", "m" or "each"' value={f.unit} onChange={set('unit')} />
-      <TextField label="Unit price (US$)" hint="Changes this Document only, not the Price list" value={f.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} keyboardType="decimal-pad" />
-      <Button primary label={isNew ? 'Add line' : 'Save line'} onPress={save} />
-      {!isNew ? <Button label="Remove line" onPress={onRemove} /> : null}
+    <Sheet visible={editing !== null} {...(more.open ? moreDetailsPage(more) : firstPage)}>
+      {more.open ? (
+        <TextField label="Unit" hint='For example "day", "m" or "each"' value={f.unit} onChange={set('unit')} autoFocus />
+      ) : (
+        <>
+          <TextField label="Description" value={f.description} onChange={set('description')} error={errors.description} autoFocus={f.description === ''} />
+          <TextField label="Quantity" value={f.quantity} onChange={set('quantity')} error={errors.quantity} keyboardType="decimal-pad" />
+          <TextField label="Unit price (US$)" hint="Changes this Document only, not the Price list" value={f.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} keyboardType="decimal-pad" />
+          <MoreDetailsRow more={more} />
+          <Button primary label={isNew ? 'Add line' : 'Save line'} onPress={save} />
+          {!isNew ? <Button label="Remove line" onPress={onRemove} /> : null}
+        </>
+      )}
     </Sheet>
   );
 }
@@ -666,7 +733,9 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const name = DOCUMENT_TYPES[draft.type as Kind].name;
   const number = d.numberFor(draft.id);
   const fixed = draft.revisesId !== null || draft.quotationId !== null;
-  const validUntil = draft.validUntil ?? addDays(issueDay, VALID_DAYS);
+  const db = useDb();
+  const validDays = quotationValidDays(db);
+  const validUntil = draft.validUntil ?? addDays(issueDay, validDays);
   // An Invoice from a Quotation applies the Deposit held on it, up to its Total; the User may apply less.
   const from = d.fromQuotation(draft.id);
   const depositMost = from ? Math.min(from.depositHeld, Math.max(0, draft.totals.total)) : 0;
@@ -674,7 +743,6 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const depositParsed = depositText === null ? null : depositText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(depositText);
   const toApply = depositParsed === null ? depositMost : depositParsed.ok ? depositParsed.cents : null;
   // A replacement made by Cancel and replace: the money its Cancelled Invoice gave back is suggested as Credit to apply.
-  const db = useDb();
   const replacing = quotation ? null : corrections(db, Date.now).replacement(draft.id);
   const creditMost = replacing ? Math.max(0, Math.min(replacing.creditHeld, draft.totals.total - (toApply ?? 0))) : 0;
   const creditSuggested = replacing ? Math.min(replacing.releasedCredit, creditMost) : 0;
@@ -690,6 +758,17 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const depositReceiptText = depositReceipt ?? (openReceipts[0] ? String(openReceipts[0].number) : '');
   const creditReceiptText = creditReceipt ?? (openReceipts[needsDepositReceipt ? 1 : 0] ? String(openReceipts[needsDepositReceipt ? 1 : 0]!.number) : '');
   const receiptNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined);
+
+  // The optional terms sit behind More details. An Invoice from a Quotation keeps its Discount share open.
+  const discountSummary = !draft.discount || draft.totals.discount <= 0 ? '' : `${discountLabel(draft.discount)} −${formatUsd(draft.totals.discount)}`;
+  const latest = useRef(problems);
+  latest.current = problems;
+  const more = useMoreDetails({
+    groups: quotation
+      ? quotationMoreDetails({ issueDay, validUntil: draft.validUntil, depositAsked: deposit, leadTime, discount: discountSummary })
+      : invoiceMoreDetails({ dueDate: draft.dueDate, orderNo, discount: draft.quotationId ? null : discountSummary }),
+    check: () => latest.current,
+  });
 
   const terms = (next: { validUntil?: string | null; deposit?: string; leadTime?: string }) => {
     const t = { validUntil: draft.validUntil, deposit, leadTime, ...next };
@@ -737,6 +816,9 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       setSheet(null);
       setProblems(e.problems);
       AccessibilityInfo.announceForAccessibility(`Not issued. ${e.message}`);
+      // A problem with a field behind More details opens it at that field.
+      latest.current = e.problems;
+      more.ready();
     }
   };
 
@@ -824,74 +906,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         )}
         {problems.lines ? <ProblemText text={problems.lines} /> : null}
       </Section>
-      {draft.quotationId ? <ShareField draft={draft} onChange={onChange} /> : <DiscountField draft={draft} onChange={onChange} />}
+      {draft.quotationId ? <ShareField draft={draft} onChange={onChange} /> : null}
       <Totals draft={draft} words />
       {problems.total || problems.discount ? <ProblemText text={(problems.total ?? problems.discount)!} /> : null}
       <OverNotice draft={draft} />
       {problems.quotation ? <ProblemText text={problems.quotation} /> : null}
 
-      {quotation ? (
+      {quotation ? null : (
         <>
-          <DateField
-            label="Valid until"
-            hint="The last day the prices hold"
-            value={draft.validUntil ?? ''}
-            empty={`30 days after issue, ${longDate(validUntil)}`}
-            min={issueDay}
-            onChange={(v) => terms({ validUntil: v })}
-            error={problems.validUntil}
-          />
-          {draft.validUntil ? (
-            <View style={styles.buttons}>
-              <SmallButton label="Valid for 30 days" onPress={() => terms({ validUntil: null })} />
-            </View>
-          ) : null}
-          <TextField
-            label="Deposit asked (US$)"
-            hint="Printed in the Terms, for example half the Total"
-            value={deposit}
-            onChange={(t) => {
-              setDeposit(t);
-              terms({ deposit: t });
-            }}
-            error={problems.depositAsked}
-            keyboardType="decimal-pad"
-          />
-          <TextField
-            label="Lead time"
-            hint='For example "5 working days after the Deposit"'
-            value={leadTime}
-            onChange={(t) => {
-              setLeadTime(t);
-              terms({ leadTime: t });
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <DateField
-            label="Due date"
-            hint="The day the Customer should pay by"
-            value={draft.dueDate ?? ''}
-            empty="The issue date"
-            min={issueDay}
-            onChange={(dueDate) => details({ dueDate })}
-            error={problems.dueDate}
-          />
-          {draft.dueDate ? (
-            <View style={styles.buttons}>
-              <SmallButton label="Due on the issue date" onPress={() => details({ dueDate: null })} />
-            </View>
-          ) : null}
-          <TextField
-            label="Order No."
-            hint="The Customer's own order number, printed on the Invoice"
-            value={orderNo}
-            onChange={(t) => {
-              setOrderNo(t);
-              d.setDetails(draft.id, { dueDate: draft.dueDate, orderNo: t });
-            }}
-          />
           {from && from.depositHeld > 0 ? (
             <View style={styles.group}>
               <TextField
@@ -967,7 +989,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       {problems.clock ? <ProblemText text={problems.clock} /> : null}
       {problems.business ? <ProblemText text={problems.business} /> : null}
 
-      <Button primary label={`Issue ${number}`} onPress={() => setSheet('issue')} />
+      <MoreDetailsRow more={more} />
+      <Button
+        primary
+        label={`Issue ${number}`}
+        onPress={() => {
+          if (more.ready()) setSheet('issue');
+        }}
+      />
       <Button label={`Preview the ${name}`} onPress={() => nav.open({ screen: 'preview', id: draft.id })} />
       <Button label="Delete Draft" onPress={() => setSheet('delete')} />
 
@@ -1012,6 +1041,74 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
           }}
         />
       </Sheet>
+      <MoreDetailsSheet more={more}>
+        {quotation ? (
+          <>
+            <DateField
+              label="Valid until"
+              hint="The last day the prices hold"
+              value={draft.validUntil ?? ''}
+              empty={`${validDays} days after issue, ${longDate(validUntil)}`}
+              min={issueDay}
+              onChange={(v) => terms({ validUntil: v })}
+              error={problems.validUntil}
+            />
+            {draft.validUntil ? (
+              <View style={styles.buttons}>
+                <SmallButton label={`Valid for ${validDays} days`} onPress={() => terms({ validUntil: null })} />
+              </View>
+            ) : null}
+            <TextField
+              label="Deposit asked (US$)"
+              hint='For example "half the Total"'
+              value={deposit}
+              onChange={(t) => {
+                setDeposit(t);
+                terms({ deposit: t });
+              }}
+              error={problems.depositAsked}
+              keyboardType="decimal-pad"
+              autoFocus={more.focus === 'depositAsked'}
+            />
+            <TextField
+              label="Lead time"
+              hint='For example "5 working days after the Deposit"'
+              value={leadTime}
+              onChange={(t) => {
+                setLeadTime(t);
+                terms({ leadTime: t });
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <DateField
+              label="Due date"
+              hint="The day the Customer should pay by"
+              value={draft.dueDate ?? ''}
+              empty="The issue date"
+              min={issueDay}
+              onChange={(dueDate) => details({ dueDate })}
+              error={problems.dueDate}
+            />
+            {draft.dueDate ? (
+              <View style={styles.buttons}>
+                <SmallButton label="Due on the issue date" onPress={() => details({ dueDate: null })} />
+              </View>
+            ) : null}
+            <TextField
+              label="Order No."
+              hint="The Customer's own order number"
+              value={orderNo}
+              onChange={(t) => {
+                setOrderNo(t);
+                d.setDetails(draft.id, { dueDate: draft.dueDate, orderNo: t });
+              }}
+            />
+          </>
+        )}
+        {draft.quotationId ? null : <DiscountField draft={draft} onChange={onChange} />}
+      </MoreDetailsSheet>
     </View>
   );
 }

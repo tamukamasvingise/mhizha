@@ -3,6 +3,7 @@
 // a marker; nothing is erased (spec section 12).
 import { parseUsd, type Cents } from "../core";
 import type { Db, Row } from "../db";
+import type { DetailGroup } from "../ui/detailsSummary";
 
 export type PriceItem = { id: string; name: string; unit: string; unitPrice: Cents };
 
@@ -64,4 +65,9 @@ export function deletePriceItem(db: Db, id: string): void {
 /** Puts a deleted item back on the list (the Undo after a delete). */
 export function undeletePriceItem(db: Db, id: string): void {
   db.update(TABLE, id, { deleted_at: null });
+}
+
+/** The Unit of a line or a Price list item sits behind More details: "Per day" once filled. */
+export function unitDetails(unit: string): DetailGroup[] {
+  return [{ name: "unit", summary: unit.trim() ? `Per ${unit.trim()}` : "", fields: [{ key: "unit", label: "Unit" }] }];
 }

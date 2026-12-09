@@ -35,11 +35,14 @@ export function quotationMoreDetails(t: {
   ];
 }
 
-/** An Invoice's details: Due date (only when changed), Order No., Discount. */
-export function invoiceMoreDetails(t: { dueDate: string | null; orderNo: string; discount: string }): DetailGroup[] {
-  return [
+/**
+ * An Invoice's details: Due date (only when changed), Order No., Discount.
+ * discount is null for an Invoice from a Quotation, whose Discount share stays open.
+ */
+export function invoiceMoreDetails(t: { dueDate: string | null; orderNo: string; discount: string | null }): DetailGroup[] {
+  const groups: DetailGroup[] = [
     { name: 'due date', summary: t.dueDate ? `Due ${shortDate(t.dueDate)}` : '', fields: [{ key: 'dueDate', label: 'Due date' }] },
     { name: 'order No.', summary: t.orderNo.trim() ? `Order No. ${t.orderNo.trim()}` : '', fields: [{ key: 'orderNo', label: 'Order No.' }] },
-    { name: 'Discount', summary: t.discount, fields: [{ key: 'discount', label: 'Discount' }] },
   ];
+  return t.discount === null ? groups : [...groups, { name: 'Discount', summary: t.discount, fields: [{ key: 'discount', label: 'Discount' }] }];
 }
