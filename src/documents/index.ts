@@ -31,7 +31,7 @@ import { appliedTo } from '../payments/allocations';
 import { applyCredit, creditHeld } from '../payments/credit';
 import type { Reentry } from '../payments/receipts';
 import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from '../payments/deposits';
-import { addressLine, InputError, people, type Address, type CustomerKind } from '../people';
+import { addressLine, InputError, noAddress, people, phoneText, type Address, type CustomerKind, type Phone } from '../people';
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
 import type { PriceItem } from '../prices/priceList';
@@ -81,7 +81,7 @@ export type Draft = {
 /** What an Issued Document printed, kept inside its own record. */
 export type FrozenCopy = {
   business: BusinessDetails;
-  customer: { kind: CustomerKind; name: string; phones: string[]; whatsapp: string; email: string; address: Address; taxNumber: string };
+  customer: { kind: CustomerKind; name: string; phones: Phone[]; whatsapp: string; email: string; address: Address; taxNumber: string };
   site: { name: string; address: Address; contactName: string; contactPhone: string };
   job: { title: string };
 };
@@ -226,7 +226,7 @@ function printOf(
     quotationRef: more.quotationRef ?? '',
     ...(more.quotation ? { quotation: more.quotation } : {}),
     business: f.business,
-    customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones, email: f.customer.email },
+    customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText), email: f.customer.email },
     site: {
       nameAndAddress: [f.site.name, addressLine(f.site.address)].filter(Boolean).join(', '),
       contact: [f.site.contactName, f.site.contactPhone].filter(Boolean).join(', '),
@@ -1076,7 +1076,7 @@ export function documents(db: Db, clock: () => number) {
         : null) ?? {
         business: businessDetails(db, today) ?? businessDetails(db) ?? emptyBusiness(),
         ...customerPart(draft.customerId),
-        site: { name: '', address: { lines: '', suburb: '', city: '', province: '', country: '' }, contactName: '', contactPhone: '' },
+        site: { name: '', address: noAddress, contactName: '', contactPhone: '' },
         job: { title: '' },
       };
       return printOf(frozen, {

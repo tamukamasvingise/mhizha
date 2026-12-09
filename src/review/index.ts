@@ -22,7 +22,7 @@ import type { Db } from '../db';
 import { addDays, MONTHS, type PlainDate, shortDate, todayAt } from '../dates';
 import { documents } from '../documents';
 import { customerOwes, postEntry, reverseEntry } from '../ledger';
-import { people } from '../people';
+import { people, readPhones, type Phone } from '../people';
 import { appliedTo, payments } from '../payments';
 import type { Sub } from '../shell/navigation';
 import { periodContaining } from '../setup/period';
@@ -153,7 +153,7 @@ export function review(db: Db, clock: () => number) {
 
   // --- What the records say about Jobs ---
 
-  type JobFacts = { id: string; title: string; customerId: string; customer: string; phones: string[]; event: string; finishedOn: string; createdOn: string };
+  type JobFacts = { id: string; title: string; customerId: string; customer: string; phones: Phone[]; event: string; finishedOn: string; createdOn: string };
   function jobs(end: PlainDate): JobFacts[] {
     return db
       .all(
@@ -167,7 +167,7 @@ export function review(db: Db, clock: () => number) {
         title: String(r.title),
         customerId: String(r.customer_id),
         customer: String(r.customer),
-        phones: JSON.parse(String(r.phones)) as string[],
+        phones: readPhones(String(r.phones)),
         event: String(r.event),
         finishedOn: r.finished_on == null ? '' : String(r.finished_on),
         createdOn: todayAt(Date.parse(String(r.created_at))),
@@ -329,7 +329,7 @@ export function review(db: Db, clock: () => number) {
       const issued = docs.issued(x.id);
       if (issued.dueDate > end) continue;
       const owed = x.total - appliedTo(db, x.id) - writtenOff(db, x.id);
-      const phone = folk.customer(issued.customerId).phones[0];
+      const phone = folk.customer(issued.customerId).phones[0]?.number;
       add({
         key: `overdue:${x.id}`,
         sentence: `${x.title} to ${x.customerName} is overdue: ${formatUsd(owed)} owed since ${shortDate(issued.dueDate)}.`,

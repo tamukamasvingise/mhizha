@@ -34,10 +34,10 @@ beforeEach(() => {
   now = Date.UTC(2026, 10, 27, 12, 0, 0);
   db = freshDb(() => now);
   startNew(db, '2026-11-27');
-  saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: ['077 000 0000'] }, '2026-11-27');
+  saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }] }, '2026-11-27');
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
-    kind: 'person', name: 'Tendai Moyo', phones: ['077 123 4567'], whatsapp: '', email: '',
+    kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',
     address: { ...noAddress, city: 'Harare' }, taxNumber: '', firstSiteName: 'Home', note: '',
   });
   kitchen = p.addJob(tendai, { title: 'Kitchen rewiring', siteId: p.sites(tendai)[0]!.id });
@@ -161,7 +161,7 @@ describe('issuing an Invoice', () => {
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'New Name Ltd' }, '2026-11-28');
     const { frozen } = d.issued(id);
     expect(frozen.business.name).toBe('Demo Building Services');
-    expect(frozen.customer).toMatchObject({ name: 'Tendai Moyo', phones: ['077 123 4567'] });
+    expect(frozen.customer).toMatchObject({ name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }] });
     expect(frozen.site).toMatchObject({ name: 'Home' });
     expect(frozen.job).toEqual({ title: 'Kitchen rewiring' });
   });

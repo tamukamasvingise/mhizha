@@ -89,7 +89,7 @@ describe('Back up', () => {
     keepFile('pdf', 'pdfs/abc/INV-0001.pdf', new Uint8Array(3000).fill(37));
     const p = people(db, () => '2026-11-26');
     const customer = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: ['077 123 4567'], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: 'A note',
+      kind: 'person', name: 'Test Customer', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: 'A note',
     });
     // Records from later tickets' tables: a Cancelled Invoice with its CANCELLED copy, a Write-off, a VAT notice seen.
     const d = documents(db, () => clock);

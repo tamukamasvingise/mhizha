@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import { addressLine, InputError, noAddress, people, type NewCustomer, type People } from '.';
+import { untagged } from './phones';
 
 let n = 0;
 const bytes = (k: number) => {
@@ -26,12 +27,12 @@ beforeEach(() => {
   p = people(db, () => today);
 });
 
-const harare = { lines: '4 Acacia Close', suburb: 'Borrowdale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' };
+const harare = { lines: '4 Acacia Close', building: '', suburb: 'Borrowdale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' };
 
 const tendai = (more: Partial<NewCustomer> = {}): NewCustomer => ({
   kind: 'person',
   name: 'Tendai Moyo',
-  phones: ['077 123 4567'],
+  phones: [untagged('077 123 4567')],
   whatsapp: '',
   email: '',
   address: harare,
@@ -44,7 +45,7 @@ const tendai = (more: Partial<NewCustomer> = {}): NewCustomer => ({
 describe('Customers', () => {
   it('adds a Customer with a first Site at the Customer address', () => {
     const id = p.addCustomer(tendai());
-    expect(p.customer(id)).toMatchObject({ id, kind: 'person', name: 'Tendai Moyo', phones: ['077 123 4567'], archived: false });
+    expect(p.customer(id)).toMatchObject({ id, kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], archived: false });
     const sites = p.sites(id);
     expect(sites).toHaveLength(1);
     expect(sites[0]).toMatchObject({ name: 'Main site', address: harare, contactName: '', archived: false });
@@ -52,8 +53,25 @@ describe('Customers', () => {
 });
 
 describe('addresses', () => {
-  it('shows on one line, leaving out the parts not given', () => {
-    expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare, Harare, Zimbabwe');
+  it('keep the Building or complex of a Customer and of a Site', () => {
+    const id = p.addCustomer(tendai({ address: { ...harare, building: 'Unit 4 Eastgate' } }));
+    expect(p.customer(id).address.building).toBe('Unit 4 Eastgate');
+    const s = p.addSite(id, { ...cottages, address: { ...cottages.address, building: 'Block B' } });
+    expect(p.site(s).address.building).toBe('Block B');
+  });
+
+  it('take Zimbabwe as the Country when none is given', () => {
+    const id = p.addCustomer(tendai({ address: { ...harare, country: '' } }));
+    expect(p.customer(id).address.country).toBe('Zimbabwe');
+    const s = p.addSite(id, { ...cottages, address: { ...cottages.address, country: '' } });
+    expect(p.site(s).address.country).toBe('Zimbabwe');
+    expect(p.customer(p.addCustomer(tendai({ address: noAddress }))).address.country).toBe('');
+  });
+
+  it('shows on one line, leaving out the parts not given and the Country when it is Zimbabwe', () => {
+    expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare, Harare');
+    expect(addressLine({ ...harare, building: 'Unit 4 Eastgate' })).toBe('Unit 4 Eastgate, 4 Acacia Close, Borrowdale, Harare, Harare');
+    expect(addressLine({ ...harare, country: 'Zambia' })).toBe('4 Acacia Close, Borrowdale, Harare, Harare, Zambia');
     expect(addressLine({ ...noAddress, city: 'Ruwa' })).toBe('Ruwa');
     expect(addressLine(noAddress)).toBe('');
   });
@@ -71,7 +89,7 @@ describe('Customer details the User must fix', () => {
   };
 
   it('needs a name, digits in phone numbers and an email address that looks like one', () => {
-    expect(problems(() => p.addCustomer(tendai({ name: '  ', phones: ['077 123 4567', 'call me'], email: 'tendai', whatsapp: 'x' })))).toEqual({
+    expect(problems(() => p.addCustomer(tendai({ name: '  ', phones: [untagged('077 123 4567'), untagged('call me')], email: 'tendai', whatsapp: 'x' })))).toEqual({
       name: "Enter the Customer's name.",
       'phones.1': 'Enter a phone number using digits, for example 077 123 4567.',
       whatsapp: 'Enter a phone number using digits, for example 077 123 4567.',
@@ -81,8 +99,15 @@ describe('Customer details the User must fix', () => {
   });
 
   it('drops empty phone entries and trims what was typed', () => {
-    const id = p.addCustomer(tendai({ name: ' Tendai Moyo ', phones: ['', ' 077 123 4567 ', ''], email: ' t@example.com ' }));
-    expect(p.customer(id)).toMatchObject({ name: 'Tendai Moyo', phones: ['077 123 4567'], email: 't@example.com' });
+    const phones = [untagged(''), { number: ' 077 123 4567 ', tag: ' Mobile ' }, untagged('')];
+    const id = p.addCustomer(tendai({ name: ' Tendai Moyo ', phones, email: ' t@example.com ' }));
+    expect(p.customer(id)).toMatchObject({ name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: 'Mobile' }], email: 't@example.com' });
+  });
+
+  it('keeps every number with its tag, in the order given', () => {
+    const phones = [{ number: '024 270 1234', tag: 'Business' }, untagged('077 123 4567'), { number: '071 000 0000', tag: 'Gate office' }];
+    const id = p.addCustomer(tendai({ phones }));
+    expect(p.customer(id).phones).toEqual(phones);
   });
 });
 
@@ -96,7 +121,7 @@ describe('changing and finding Customers', () => {
 
   it('lists Customers by name, finds them by part of a name or phone, and leaves out archived ones', () => {
     const t = p.addCustomer(tendai());
-    const h = p.addCustomer(tendai({ kind: 'organisation', name: 'Harare Gardens Lodge', phones: ['024 270 0000'] }));
+    const h = p.addCustomer(tendai({ kind: 'organisation', name: 'Harare Gardens Lodge', phones: [untagged('024 270 0000')] }));
     const c = p.addCustomer(tendai({ name: 'chipo Ndlovu', phones: [] }));
     expect(p.customers().map((x) => x.id)).toEqual([c, h, t]);
     expect(p.customers({ search: 'GARDEN' }).map((x) => x.id)).toEqual([h]);
@@ -117,7 +142,7 @@ describe('changing and finding Customers', () => {
   });
 });
 
-const cottages = { name: 'Staff cottages', address: { ...noAddress, lines: 'Plot 22', city: 'Ruwa' }, contactName: 'Mr Banda', contactPhone: '078 555 1212' };
+const cottages = { name: 'Staff cottages', address: { ...noAddress, lines: 'Plot 22', city: 'Ruwa', country: 'Zimbabwe' }, contactName: 'Mr Banda', contactPhone: '078 555 1212' };
 
 describe('Sites', () => {
   it('adds and changes a Site with its own address and contact person', () => {

@@ -5,7 +5,7 @@ import { SmallButton, useToast } from '../../ui/forms';
 import { Choice, TextField } from '../../ui/fields';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { noAddress, type CustomerDetails, type CustomerKind } from '..';
+import { noAddress, untagged, type CustomerDetails, type CustomerKind } from '..';
 import { fromContact } from '../fromContact';
 import { AddressFields, styles, useProblems, usePeople, type Nav } from './common';
 
@@ -17,7 +17,7 @@ const kinds = [
   { value: 'organisation', label: 'An organisation' },
 ] as const;
 
-const blank: CustomerDetails = { kind: 'person', name: '', phones: [''], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
+const blank: CustomerDetails = { kind: 'person', name: '', phones: [untagged('')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 
 export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const c = useColours();
@@ -27,12 +27,12 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const [d, setD] = useState<CustomerDetails>(() => {
     if (!id) return blank;
     const x = p.customer(id);
-    return { ...x, phones: x.phones.length > 0 ? x.phones : [''] };
+    return { ...x, phones: x.phones.length > 0 ? x.phones : [untagged('')] };
   });
   const [firstSiteName, setFirstSiteName] = useState('');
   const [note, setNote] = useState('');
   const set = <K extends keyof CustomerDetails>(k: K) => (v: CustomerDetails[K]) => setD((old) => ({ ...old, [k]: v }));
-  const setPhone = (i: number) => (v: string) => setD((old) => ({ ...old, phones: old.phones.map((x, j) => (j === i ? v : x)) }));
+  const setPhone = (i: number) => (v: string) => setD((old) => ({ ...old, phones: old.phones.map((x, j) => (j === i ? { ...x, number: v } : x)) }));
 
   const fillFromContacts = async () => {
     try {
@@ -53,7 +53,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
         ContactField.ADDRESSES,
       ]);
       const fill = fromContact(details);
-      setD((old) => ({ ...old, ...fill, phones: fill.phones.length > 0 ? fill.phones : [''] }));
+      setD((old) => ({ ...old, ...fill, phones: fill.phones.length > 0 ? fill.phones : [untagged('')] }));
       toast.show('Filled in from your contacts. Check the details, then save.');
     } catch {
       toast.show('The contact could not be read. Type the details instead.');
@@ -94,13 +94,13 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
               label={i === 0 ? 'Phone (optional)' : `Phone ${i + 1} (optional)`}
               hint={i === 0 ? 'For example 077 123 4567' : undefined}
               keyboardType="phone-pad"
-              value={ph}
+              value={ph.number}
               onChange={setPhone(i)}
               error={problems[`phones.${i}`]}
             />
           ))}
           <View style={styles.buttons}>
-            <SmallButton icon="plus" label="Add another phone" onPress={() => set('phones')([...d.phones, ''])} />
+            <SmallButton icon="plus" label="Add another phone" onPress={() => set('phones')([...d.phones, untagged('')])} />
           </View>
         </View>
         <TextField

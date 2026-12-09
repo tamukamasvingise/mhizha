@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd } from '../../core';
 import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
-import { InputError } from '../../people';
+import { InputError, noAddress } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
@@ -151,7 +151,7 @@ export function AddOpeningSheet({
           who === NEW_CUSTOMER
             ? p.addCustomer({
                 kind: 'person', name: newName, phones: [], whatsapp: '', email: '',
-                address: { lines: '', suburb: '', city: '', province: '', country: '' }, taxNumber: '', firstSiteName: '', note: '',
+                address: noAddress, taxNumber: '', firstSiteName: '', note: '',
               })
             : who;
         ob.add({

@@ -13,6 +13,8 @@ import { payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew, documentCounters, nextNumber } from '../setup/store';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
+import { businessDetails, businessSetUp, quotationValidDays } from '../setup/store';
+import { theUser } from '../setup/user';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
 
@@ -299,7 +301,7 @@ dbChecks.push({
   run(platform) {
     const { db } = open(platform, appSteps);
     const p = people(db, () => '2026-11-27');
-    const details: CustomerDetails = { kind: 'person', name: '', phones: ['077 123 4567'], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
+    const details: CustomerDetails = { kind: 'person', name: '', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
     const c = p.addCustomer({ ...details, name: 'Test Customer', firstSiteName: 'House', note: 'A note' });
     const other = p.addCustomer({ ...details, name: 'Other Customer', firstSiteName: '', note: '' });
     const site = p.sites(c)[0]!.id;
@@ -479,10 +481,9 @@ dbChecks.push({
     const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
     const before = open(platform, appSteps.filter((s) => s.to <= 10)).db;
     startNew(before, '2026-11-27');
-    saveBusinessDetails(before, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
-    const c = people(before, () => '2026-11-27').addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
-    });
+    // Written as step 10 stored it: today's code writes columns added later.
+    before.insert('business_details', { effective_from: '2026-11-27', name: 'Demo Building Services', brand_colour: '#C2410C', font: 'Inter', time_zone: 'Africa/Harare' });
+    const c = before.insert('customer', { kind: 'person', name: 'Test Customer' });
     const entry = before.insert('journal_entry', {
       accounting_date: '2026-11-27', recorded_at: '2026-11-27T12:00:00.000Z', time_zone: 'Africa/Harare', source_kind: 'test', source_id: 'x',
     });
@@ -631,5 +632,41 @@ dbChecks.push({
     } finally {
       [STAGED_DATABASE, `${STAGED_DATABASE}.before-upgrade`, BEFORE_RESTORE].forEach((n) => platform.remove(n));
     }
+  },
+});
+
+dbChecks.push({
+  name: 'upgrade step 18: the Business stands in for the User with its signature, phone lists become number-and-tag pairs, and Customers and Sites gain Building or complex',
+  run(platform) {
+    const before = open(platform, appSteps.filter((s) => s.to <= 17)).db;
+    const signature = before.insert('file', { kind: 'signature', path: 'files/signature.svg', checksum: 'ab12', size: 512 });
+    before.insert('setup', { start_date: '2026-11-27', finished_at: '2026-11-27T12:00:00.000Z' });
+    before.insert('business_details', {
+      effective_from: '2026-11-27', name: 'Demo Building Services', phones: JSON.stringify(['077 000 0000', '024 270 1234']),
+      address_line1: '12 Example Road', address_line2: 'Unit 4 Eastgate', brand_colour: '#C2410C', font: 'Inter',
+      signature_file_id: signature, time_zone: 'Africa/Harare',
+    });
+    const c = before.insert('customer', { kind: 'person', name: 'Test Customer', phones: JSON.stringify(['077 123 4567']) });
+    const bare = before.insert('customer', { kind: 'person', name: 'No Phone' });
+    const site = before.insert('site', { customer_id: c, name: 'House', city: 'Harare' });
+    before.close();
+
+    const { db } = open(platform, appSteps);
+    same(theUser(db), {
+      name: 'Demo Building Services',
+      phones: [{ number: '077 000 0000', tag: '' }, { number: '024 270 1234', tag: '' }],
+      position: '',
+      signatureFileId: signature,
+    }, 'the User');
+    same(businessDetails(db)?.phones, [{ number: '077 000 0000', tag: '' }, { number: '024 270 1234', tag: '' }], 'the Business phones');
+    same(businessDetails(db)?.address.building, 'Unit 4 Eastgate', 'the Business Building or complex');
+    same(quotationValidDays(db), 30, 'Quotations valid for');
+    same(businessSetUp(db), true, 'a finished setup has its Business set up');
+    const p = people(db, () => '2026-11-27');
+    same(p.customer(c).phones, [{ number: '077 123 4567', tag: '' }], 'the Customer phones');
+    same(p.customer(bare).phones, [], 'a Customer with no phone');
+    same([p.customer(c).address.building, p.site(site).address.building], ['', ''], 'Building or complex starts empty');
+    throws(() => db.insert('app_user', { name: 'Someone Else' }), 'a second User');
+    db.close();
   },
 });

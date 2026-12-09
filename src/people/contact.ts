@@ -1,4 +1,5 @@
 // Links that open the phone's dialler and WhatsApp for a Customer's number.
+import type { Phone } from './phones';
 
 /** Zimbabwe's calling code: numbers typed with a leading 0 are taken as Zimbabwean. */
 export const HOME_COUNTRY_CODE = '263';
@@ -28,6 +29,6 @@ export function whatsappLink(raw: string): string | null {
 }
 
 /** The number to WhatsApp a Customer on: their WhatsApp number, or else their first phone. */
-export function whatsappFor(c: { whatsapp: string; phones: readonly string[] }): string {
-  return c.whatsapp.trim() || c.phones[0]?.trim() || '';
+export function whatsappFor(c: { whatsapp: string; phones: readonly Phone[] }): string {
+  return c.whatsapp.trim() || c.phones[0]?.number.trim() || '';
 }

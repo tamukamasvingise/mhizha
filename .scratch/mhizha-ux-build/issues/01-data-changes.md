@@ -6,12 +6,12 @@
 
 **Branch:** build/ux-01-data-changes
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] A User record: name, phone list, position (optional), signature
-- [ ] The signature is read from the User, not the Business; PDFs still find it
-- [ ] Business, Customer and User phone lists hold number-and-tag pairs; the Business's two-number cap goes
-- [ ] Customer and Site gain `building`; the Business's second address line holds Building or complex; Country defaults to Zimbabwe
-- [ ] The Business gains "Quotations are valid for" days, default 30
-- [ ] Stored: Business set up, card hidden, Opening balances question asked
-- [ ] Upgrade tests on Node's SQLite; the saved sample databases still upgrade
+- [x] A User record: name, phone list, position (optional), signature
+- [x] The signature is read from the User, not the Business; PDFs still find it
+- [x] Business, Customer and User phone lists hold number-and-tag pairs; the Business's two-number cap goes
+- [x] Customer and Site gain `building`; the Business's second address line holds Building or complex; Country defaults to Zimbabwe
+- [x] The Business gains "Quotations are valid for" days, default 30
+- [x] Stored: Business set up, card hidden, Opening balances question asked
+- [x] Upgrade tests on Node's SQLite; the saved sample databases still upgrade

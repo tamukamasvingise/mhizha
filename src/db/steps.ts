@@ -939,4 +939,48 @@ BEGIN SELECT RAISE(ABORT, 'That number is Lost'); END;
 `);
     },
   },
+  {
+    to: 18,
+    name: 'The User, phone tags, Building or complex, Quotation validity and the setup card',
+    run(ctx) {
+      // The User (one per phone): name, phone list, optional position and the
+      // signature, which moves here from the Business. Phone lists become
+      // number-and-tag pairs. Customer and Site gain Building or complex (the
+      // Business's second address line already holds it). The Business sets
+      // how many days its Quotations are valid for. Setup remembers whether the
+      // Business has been set up, the Finish setting up card hidden and the
+      // Opening balances question asked.
+      ctx.exec(`
+CREATE TABLE app_user (
+  ${recordColumns()},
+  one_per_phone INTEGER NOT NULL DEFAULT 1 UNIQUE CHECK (one_per_phone = 1),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  phones TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(phones) AND json_type(phones) = 'array'),
+  position TEXT NOT NULL DEFAULT '',
+  signature_file_id TEXT REFERENCES file (id)
+) STRICT;
+ALTER TABLE customer ADD COLUMN building TEXT;
+ALTER TABLE site ADD COLUMN building TEXT;
+ALTER TABLE business_details ADD COLUMN quotation_valid_days INTEGER NOT NULL DEFAULT 30
+  CHECK (quotation_valid_days BETWEEN 1 AND 365);
+ALTER TABLE setup ADD COLUMN business_set_up INTEGER NOT NULL DEFAULT 0 CHECK (business_set_up IN (0, 1));
+ALTER TABLE setup ADD COLUMN card_hidden INTEGER NOT NULL DEFAULT 0 CHECK (card_hidden IN (0, 1));
+ALTER TABLE setup ADD COLUMN opening_question_asked INTEGER NOT NULL DEFAULT 0 CHECK (opening_question_asked IN (0, 1));
+UPDATE customer SET phones = (SELECT json_group_array(json_object('number', value, 'tag', '')) FROM json_each(customer.phones))
+  WHERE json_array_length(phones) > 0;
+UPDATE business_details SET phones = (SELECT json_group_array(json_object('number', value, 'tag', '')) FROM json_each(business_details.phones))
+  WHERE json_array_length(phones) > 0;
+UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
+`);
+      // Records made before this step: the Business's name, numbers and
+      // signature stand in for the User, so its Documents keep their signature.
+      const now = ctx.now();
+      ctx.run(
+        `INSERT INTO app_user (id, install_id, created_at, changed_at, name, phones, signature_file_id)
+         SELECT ?, ?, ?, ?, name, phones, signature_file_id FROM business_details
+         ORDER BY effective_from DESC, rowid DESC LIMIT 1`,
+        [ctx.newId(), ctx.installId, now, now],
+      );
+    },
+  },
 ];
