@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { fillOldestFirst, formatUsd, parseUsd, type Cents, type PaymentMethod } from '../../core';
 import { longDate, shortDate, todayAt } from '../../dates';
@@ -13,6 +13,7 @@ import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { reentry as reentryOf } from '../../reentry';
+import { FirstNumber } from '../../setup/FirstNumber';
 import { payments, type PaymentInput } from '..';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
@@ -495,6 +496,7 @@ function CheckPayment({
   const c = useColours();
   const p = usePeople();
   const pay = usePayments();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
   const checked = pay.check(input);
   const name = p.customer(input.customerId).name;
   const method = pay.methods().find((m) => m.code === input.method)!.name;
@@ -560,6 +562,7 @@ function CheckPayment({
         <Text style={[parts.body, { color: c.label }]}>
           {`Saving issues ${many ? `${checked.receipts.length} Receipts, ${checked.receipts.join(', ')}, one for each part` : `Receipt ${checked.receipts[0]}`}. A Receipt can't be changed; a mistake is put right by cancelling it.`}
         </Text>
+        {input.reentry ? null : <FirstNumber type="REC" onChanged={refresh} />}
       </ScrollView>
       <StepFoot onBack={onChange} next={{ label: many ? 'Save and issue Receipts' : 'Save and issue Receipt', onPress: save }} />
     </View>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the `.test` APK on a running emulator, checks it opens on Home with
-# the shell in place, in light and dark, walks the setup wizard from a new
+# the shell in place, in light and dark, walks the quick start from a new
 # install, opens Settings pages and the Price list, adds a Customer with a Job
 # and marks it Done, issues an Invoice step by step, records a part-payment
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
@@ -9,7 +9,7 @@
 # Customer, sets a follow-up date (asking to notify on Android 13 and later),
 # cancels and replaces an Invoice, writes off the Opening balance,
 # makes a Backup (password, Share menu, Did you save it?), opens Restore from the
-# first screen and from Settings (RESTORE typed), opens the problem report,
+# quick start and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
@@ -55,47 +55,48 @@ page_is() {
   else fail "$2: page colour follows the phone (got $rgb)"; fi
 }
 
-# walk_setup <mode>: a new install shows the first screen; Start new walks the
-# setup wizard to Home. The emulator has no screen lock, so the App lock step
-# is not asked.
+# walk_setup <mode>: a new install opens on the quick start: Welcome, your name
+# and number, Restore from backup, then Home. The emulator has no screen lock,
+# so the App lock is not offered.
 walk_setup() {
   local m="$1"
-  if wait_for 'Start new'; then pass "$m: a new install offers Start new"; else fail "$m: a new install offers Start new"; return; fi
-  capture "$m-first"
-  has "$m-first" 'text="Restore from a backup"' && pass "$m: first screen offers Restore from a backup" || fail "$m: first screen offers Restore from a backup"
-  # Restore from the first screen asks for the file straight away (nothing to replace yet); Back returns.
-  tap 'Restore from a backup' && capture "$m-restore-first" || fail "$m: open Restore from the first screen"
-  has "$m-restore-first" 'text="Pick the backup file"' && ! has "$m-restore-first" 'Type RESTORE' &&
-    pass "$m: Restore from the first screen asks for the backup file" || fail "$m: Restore from the first screen asks for the backup file"
-  back_until 'Start new' 2 || fail "$m: back from Restore to the first screen"
-  tap 'Start new' || { fail "$m: tap Start new"; return; }
-  wait_for 'What is your business called?' && pass "$m: Start new opens setup" || fail "$m: Start new opens setup"
+  if wait_for 'Less paperwork. More building.'; then pass "$m: a new install opens on Welcome"; else fail "$m: a new install opens on Welcome"; return; fi
+  capture "$m-welcome"
+  has "$m-welcome" 'text="Welcome to Mhizha"' && has "$m-welcome" 'text="Continue"' &&
+    pass "$m: Welcome says what Mhizha is, with Continue" || fail "$m: Welcome says what Mhizha is, with Continue"
+  tap Continue || { fail "$m: tap Continue"; return; }
+  wait_for 'Your name and number' && pass "$m: Continue asks for your name and number" || fail "$m: Continue asks for your name and number"
   hide_keyboard
   tap Next
-  capture "$m-setup-name-missing"
-  has "$m-setup-name-missing" 'Enter the name of your business' &&
-    pass "$m: setup asks for the business name before moving on" || fail "$m: setup asks for the business name before moving on"
-  # A busy emulator now and then drops the tap or the typing; try again until the name is in.
+  capture "$m-you-missing"
+  has "$m-you-missing" 'Enter your name' && has "$m-you-missing" 'Enter your phone number' &&
+    pass "$m: your name and phone are both needed" || fail "$m: your name and phone are both needed"
+  # A busy emulator now and then drops the tap or the typing; try again until each is in.
   for _ in 1 2 3; do
-    tap_first_field && sleep 1 && adb shell input text 'Demo%sBuilding%sServices'
+    tap_field 'Your name' && sleep 1 && adb shell input text 'Demo%sBuilder'
     hide_keyboard
-    capture "$m-setup-business"
-    has "$m-setup-business" 'Demo Building Services' && break
+    capture "$m-you"
+    has "$m-you" 'Demo Builder' && break
   done
-  has "$m-setup-business" 'Enter the name of your business' && fail "$m: the name error clears once a name is typed" ||
-    pass "$m: the name error clears once a name is typed"
-  local step
-  for step in contact look payment signature numbers start period opening presales; do
-    tap Next || { fail "$m: tap Next towards $step"; return; }
-    capture "$m-setup-$step"
+  for _ in 1 2 3; do
+    tap_field 'Phone' && sleep 1 && adb shell input text '0770000000'
+    hide_keyboard
+    capture "$m-you"
+    has "$m-you" '0770000000' && break
   done
-  has "$m-setup-period" 'Every month' && pass "$m: Accounting period offers monthly" || fail "$m: Accounting period offers monthly"
-  has "$m-setup-opening" 'text="Add opening balance"' && pass "$m: setup offers Opening balances" || fail "$m: setup offers Opening balances"
-  has "$m-setup-presales" 'What were your sales before your Start date' && pass "$m: setup asks for sales before the Start date" ||
-    fail "$m: setup asks for sales before the Start date"
-  has "$m-setup-presales" 'text="Finish"' && pass "$m: sales before the Start date is the last step without a screen lock" ||
-    fail "$m: sales before the Start date is the last step without a screen lock"
-  tap Finish || fail "$m: tap Finish"
+  has "$m-you" 'Enter your name|Enter your phone number' && fail "$m: the errors clear once the name and phone are typed" ||
+    pass "$m: the errors clear once the name and phone are typed"
+  tap Next || { fail "$m: tap Next"; return; }
+  wait_for 'Bring back your Customers' && pass "$m: Restore from backup is offered next" || fail "$m: Restore from backup is offered next"
+  capture "$m-restore-offer"
+  has "$m-restore-offer" 'text="Restore"' && has "$m-restore-offer" 'text="Skip"' &&
+    pass "$m: Restore from backup offers Restore and Skip" || fail "$m: Restore from backup offers Restore and Skip"
+  # Restore asks for the file straight away (only a name to replace); Back returns.
+  tap Restore && wait_for 'Pick the backup file' && capture "$m-restore-first" || fail "$m: open Restore from the quick start"
+  has "$m-restore-first" 'text="Pick the backup file"' && ! has "$m-restore-first" 'Type RESTORE' &&
+    pass "$m: Restore from the quick start asks for the backup file" || fail "$m: Restore from the quick start asks for the backup file"
+  back_until 'text="Skip"' 2 || fail "$m: back from Restore to Restore from backup"
+  tap Skip || fail "$m: tap Skip"
 }
 
 echo "# Launch check" > "$SUMMARY"
@@ -145,11 +146,11 @@ for mode in light dark; do
   adb shell input keyevent KEYCODE_BACK
   tap Settings && capture "$mode-settings" || fail "$mode: open Settings"
   has "$mode-settings" 'text="Settings"' && pass "$mode: Settings opens" || fail "$mode: Settings opens"
-  has "$mode-settings" "text=\"Demo Building Services\"" && pass "$mode: Settings shows the business" || fail "$mode: Settings shows the business"
+  has "$mode-settings" "text=\"Demo Builder\"" && pass "$mode: Settings shows the business" || fail "$mode: Settings shows the business"
   tap "Document numbers" && capture "$mode-settings-numbers" || fail "$mode: open Document numbers"
   has "$mode-settings-numbers" "First Invoice number" && pass "$mode: Document numbers open from Settings" || fail "$mode: Document numbers open from Settings"
   adb shell input keyevent KEYCODE_BACK
-  tap "Demo Building Services" && capture "$mode-settings-business" || fail "$mode: open Your business"
+  tap "Demo Builder" && capture "$mode-settings-business" || fail "$mode: open Your business"
   has "$mode-settings-business" 'text="Business name"' && pass "$mode: Your business opens from Settings" || fail "$mode: Your business opens from Settings"
   to_end && tap Save && capture "$mode-settings-saved" || fail "$mode: save Your business"
   has "$mode-settings-saved" '✓ Saved' && pass "$mode: Save says it is saved" || fail "$mode: Save says it is saved"
@@ -326,6 +327,8 @@ for mode in light dark; do
   wait_for 'Check and issue' && to_end || fail "$mode: back from the preview to Check and issue"
   tap 'Issue INV-0001' || fail "$mode: tap Issue"
   capture "$mode-invoice-confirm"
+  has "$mode-invoice-confirm" 'Number: INV-0001' && has "$mode-invoice-confirm" 'content-desc="Change the number INV-0001"' &&
+    pass "$mode: the first Invoice offers its number to change" || fail "$mode: the first Invoice offers its number to change"
   tap 'Issue INV-0001' || fail "$mode: confirm Issue"
   wait_for 'Unpaid · US\$40\.50' && pass "$mode: the Invoice is issued as INV-0001, Unpaid" || fail "$mode: the Invoice is issued as INV-0001, Unpaid"
   if wait_for 'text="Share PDF"'; then pass "$mode: the PDF is made at issue"; else

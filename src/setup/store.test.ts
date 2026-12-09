@@ -66,7 +66,7 @@ const demo: BusinessDetails = {
 };
 
 describe('first open', () => {
-  it('is a new install until the User chooses Start new', () => {
+  it('is a new install until the records are started', () => {
     expect(setupStatus(db)).toBe('new');
     startNew(db, TODAY);
     expect(setupStatus(db)).toBe('started');

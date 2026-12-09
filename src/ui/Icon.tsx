@@ -7,7 +7,7 @@ import { size } from './tokens';
 
 export type IconName =
   | 'home' | 'people' | 'doc' | 'wallet' | 'plus' | 'back' | 'next' | 'gear' | 'close'
-  | 'phone' | 'chat' | 'search' | 'calendar';
+  | 'phone' | 'chat' | 'search' | 'calendar' | 'restore';
 
 const paths: Record<IconName, React.ReactNode> = {
   home: (
@@ -55,6 +55,13 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <Path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
       <Path d="M16 2v4M8 2v4M3 10h18" />
+    </>
+  ),
+  // Restore from backup: a circular arrow turning back.
+  restore: (
+    <>
+      <Path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <Path d="M3 3v5h5" />
     </>
   ),
   gear: (
