@@ -5,6 +5,7 @@
 // TypeScript (Node strips the types), so the site and the app never differ.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { chevronSvg } from '../src/brand/mark.ts';
 import { help, tutorials } from '../src/help/help.ts';
 import { changesIn } from '../src/release/changes.ts';
 import { sitePage, versionFile } from '../src/release/render.ts';
@@ -19,7 +20,7 @@ const release = version ? { version, checksum } : null;
 mkdirSync(out, { recursive: true });
 writeFileSync(
   join(out, 'index.html'),
-  sitePage({ release, notes: version ? changesIn(version) : [], tutorials, help, tokens: { themes, space, radius, type, size } }),
+  sitePage({ release, notes: version ? changesIn(version) : [], tutorials, help, tokens: { themes, space, radius, type, size }, mark: chevronSvg }),
 );
 if (release) writeFileSync(join(out, 'version.json'), versionFile(version));
 writeFileSync(join(out, '.nojekyll'), '');
