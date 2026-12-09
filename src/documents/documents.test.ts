@@ -4,7 +4,8 @@ import { customerOwes, readJournal, totalOwed } from '../ledger';
 import { InputError, noAddress, people, type People } from '../people';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
 import { documentCounters, emptyBusiness, saveBusinessDetails, setStartingNumber, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { setSignature, saveUser, theUser } from '../setup/user';
+import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
 
 // 27 November 2026, 14:00 in Harare (12:00 UTC).
@@ -14,6 +15,7 @@ let p: People;
 let d: Documents;
 let tendai: string;
 let kitchen: string;
+let signature: string;
 
 const hours = (h: number) => h * 60 * 60 * 1000;
 
@@ -35,6 +37,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-11-27');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }] }, '2026-11-27');
+  signature = signedUser(db, { name: 'Farai Chikore', position: 'Director' });
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',
@@ -235,6 +238,23 @@ describe('issuing an Invoice', () => {
     bd.setJob(id, bp.addJob(c, { title: 'Job', siteId: bp.sites(c)[0]!.id }));
     bd.setLines(id, [labour]);
     expect(problems(() => bd.issue(id))).toHaveProperty('business');
+  });
+
+  it('needs the User to have drawn their signature: nothing is issued without it', () => {
+    setSignature(db, null);
+    const id = readyDraft();
+    expect(problems(() => d.issue(id))).toEqual({ signature: 'Draw your signature first. It goes on every Document you issue.' });
+    expect(d.draft(id).id).toBe(id);
+    signedUser(db);
+    expect(d.issue(id)).toBe('INV-0001');
+  });
+
+  it('keeps the name, position and signature it was issued with', () => {
+    const id = readyDraft();
+    d.issue(id);
+    saveUser(db, { ...theUser(db)!, name: 'Farai T. Chikore', position: '' });
+    signedUser(db);
+    expect(d.printable(id).signedBy).toEqual({ name: 'Farai Chikore', position: 'Director', signatureFileId: signature });
   });
 });
 

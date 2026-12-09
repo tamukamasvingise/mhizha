@@ -7,7 +7,8 @@ import { postEntry, readJournal } from '../ledger';
 import { openingBalances } from '../opening';
 import { InputError, noAddress, people, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { saveUser, theUser } from '../setup/user';
+import { freshDb, signedUser } from '../testing';
 import { payments, type PaymentInput, type Payments, type RefundInput } from '.';
 
 // Credit and Refunds (spec section 6): money more than what a Payment pays
@@ -85,6 +86,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-01-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-01-01');
+  signedUser(db, { name: 'Farai Chikore', position: 'Director' });
   p = people(db, () => todayText());
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',
@@ -397,5 +399,16 @@ describe('Credit held on the Start date (an Opening balance of Credit)', () => {
     const rec = pay.applyCredit(invoice(4_500), 4_500);
     expect(pay.receipt(rec).appliedFrom.map((x) => x.number)).toEqual([null, 'REC-0001']);
     expect(pay.printable(rec).applied!.title).toBe('Credit applied');
+  });
+});
+
+describe('the signature on a Refund', () => {
+  it('prints the name, position and signature it was issued with under Paid by', () => {
+    pay.record(cash(5_000, [], { toCredit: 5_000 }));
+    const sig = theUser(db)!.signatureFileId;
+    const ref = pay.refund(refundOf(1_000));
+    saveUser(db, { ...theUser(db)!, name: 'Someone Else' });
+    signedUser(db);
+    expect(pay.refundPrintable(ref).signedBy).toEqual({ name: 'Farai Chikore', position: 'Director', signatureFileId: sig });
   });
 });

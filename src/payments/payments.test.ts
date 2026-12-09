@@ -6,7 +6,8 @@ import { customerOwes, readJournal } from '../ledger';
 import { InputError, noAddress, people, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
-import { freshDb } from '../testing';
+import { saveUser, setSignature, theUser } from '../setup/user';
+import { freshDb, signedUser } from '../testing';
 import { payments, type PaymentInput, type Payments } from '.';
 
 // 27 November 2026, 14:00 in Harare (12:00 UTC).
@@ -57,6 +58,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-01-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-01-01');
+  signedUser(db, { name: 'Farai Chikore', position: 'Director' });
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',
@@ -84,6 +86,26 @@ describe("a Customer's open Invoices", () => {
 });
 
 describe('recording a Payment', () => {
+  it('issues no Receipt until the User has drawn their signature', () => {
+    const a = invoice(10_000, '2026-11-02');
+    setSignature(db, null);
+    now = day('2026-11-27');
+    expect(problems(() => pay.record(cash(10_000, [{ invoiceId: a, amount: 10_000 }])))).toEqual({
+      signature: 'Draw your signature first. It goes on every Document you issue.',
+    });
+    expect(db.get('SELECT count(*) AS n FROM payment')?.n).toBe(0);
+  });
+
+  it('prints the Receipt with the name, position and signature it was issued with', () => {
+    const a = invoice(10_000, '2026-11-02');
+    now = day('2026-11-27');
+    const sig = theUser(db)!.signatureFileId;
+    const [id] = pay.record(cash(10_000, [{ invoiceId: a, amount: 10_000 }]));
+    saveUser(db, { ...theUser(db)!, name: 'Someone Else', position: '' });
+    signedUser(db);
+    expect(pay.printable(id!).signedBy).toEqual({ name: 'Farai Chikore', position: 'Director', signatureFileId: sig });
+  });
+
   it('issues one Receipt listing each Invoice, Job, amount applied and balance left', () => {
     const a = invoice(10_000, '2026-11-02', geyser);
     const b = invoice(5_000, '2026-11-20');

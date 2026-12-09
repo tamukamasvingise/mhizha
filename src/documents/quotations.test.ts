@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { customerOwes, readJournal } from '../ledger';
 import { InputError, noAddress, people, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
 
 // Quotations (spec section 6): issued, answered, revised and invoiced. They
@@ -37,6 +37,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-11-27');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }] }, '2026-11-27');
+  signedUser(db);
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',

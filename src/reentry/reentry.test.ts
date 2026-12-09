@@ -8,7 +8,7 @@ import { receiptHtml, refundHtml } from '../pdf/receipt';
 import { payments, type PaymentInput, type Payments } from '../payments';
 import { review, type Review, type ReviewItem } from '../review';
 import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, startNew, type DocumentType } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { DETAILS_LOST, reentry, type Reentry } from '.';
 
 // Entering records again after a Restore (spec section 11): every number
@@ -95,6 +95,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-10-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-10-01');
+  signedUser(db);
   p = people(db, () => new Date(now).toISOString().slice(0, 10));
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',

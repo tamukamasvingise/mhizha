@@ -9,7 +9,7 @@ import type { Db } from '../db';
 import type { Documents } from '../documents';
 import { fileRecord, saveFile, type BusinessDetails } from '../setup/store';
 import { payments } from '../payments';
-import { theUser } from '../setup/user';
+import type { Signer } from '../setup/user';
 import { invoiceHtml, PAGE, type PrintAssets } from './invoice';
 import { receiptHtml, refundHtml } from './receipt';
 
@@ -30,9 +30,9 @@ function pictureUri(db: Db, id: string | null): string | null {
   }
 }
 
-/** The Business's logo, the User's signature and the fonts a page needs, all inside the page. */
-export function printAssets(db: Db, b: BusinessDetails): PrintAssets {
-  return { logo: pictureUri(db, b.logoFileId), signature: pictureUri(db, theUser(db)?.signatureFileId ?? null), fonts: true };
+/** The Business's logo, the signature it is signed with and the fonts a page needs, all inside the page. */
+export function printAssets(db: Db, p: { business: BusinessDetails; signedBy?: Signer | null }): PrintAssets {
+  return { logo: pictureUri(db, p.business.logoFileId), signature: pictureUri(db, p.signedBy?.signatureFileId ?? null), fonts: true };
 }
 
 /** Turns the page into an A4 PDF in the cache folder; returns its address. */
@@ -66,14 +66,14 @@ function pageOf(db: Db, docs: Documents, id: string, asCancelled = false): { num
   const type = docs.issued(id).type;
   if (type === 'REF') {
     const r = payments(db, Date.now).refundPrintable(id, { asCancelled });
-    return { number: r.number, html: refundHtml(r, printAssets(db, r.business)).html };
+    return { number: r.number, html: refundHtml(r, printAssets(db, r)).html };
   }
   if (type === 'REC') {
     const r = payments(db, Date.now).printable(id, { asCancelled });
-    return { number: r.number, html: receiptHtml(r, printAssets(db, r.business)).html };
+    return { number: r.number, html: receiptHtml(r, printAssets(db, r)).html };
   }
   const printed = docs.printable(id, { asCancelled });
-  return { number: printed.number!, html: invoiceHtml(printed, printAssets(db, printed.business)).html };
+  return { number: printed.number!, html: invoiceHtml(printed, printAssets(db, printed)).html };
 }
 
 // Android 10's WebView now and then never finishes a print; give up on that try and print again.

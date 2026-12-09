@@ -9,7 +9,7 @@ import { documents } from '../documents';
 import { payments } from '../payments';
 import { noAddress, people } from '../people';
 import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, saveFile, startNew } from '../setup/store';
-import { countingBytes } from '../testing';
+import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
 import { BackupError, backupKey, openBackupFile, writeBackupFile } from './format';
@@ -104,6 +104,7 @@ beforeEach(() => {
   oldDb = open(old);
   startNew(oldDb, '2026-11-01');
   saveBusinessDetails(oldDb, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-01');
+  signedUser(oldDb);
   const p = people(oldDb, () => '2026-11-26');
   const customer = p.addCustomer({
     kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: '',

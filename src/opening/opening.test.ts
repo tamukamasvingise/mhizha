@@ -7,7 +7,7 @@ import { customerOwes, readJournal } from '../ledger';
 import { payments, type Payments } from '../payments';
 import { InputError, noAddress, people, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, setStartDate, SetupError, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { monthName, openingBalances, openingLine, readMonthTotals, receiptName, salesBeforeStart, setSalesBeforeStart, type Openings } from '.';
 
 // The Start date is 1 September 2026; today is 27 November 2026.
@@ -42,6 +42,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-09-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-09-01');
+  signedUser(db);
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [], whatsapp: '', email: '',

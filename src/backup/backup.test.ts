@@ -9,6 +9,7 @@ import { corrections } from '../corrections';
 import { documents } from '../documents';
 import { noAddress, people } from '../people';
 import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup/store';
+import { keepIssueSignature } from '../setup/user';
 import { countingBytes } from '../testing';
 import {
   BACKUP_FAILED,
@@ -51,7 +52,7 @@ const files = () => ({
   readFile: async (path: string) => new Uint8Array(readFileSync(join(docDir, path))),
 });
 
-function keepFile(kind: 'logo' | 'pdf', path: string, bytes: Uint8Array): string {
+function keepFile(kind: 'logo' | 'signature' | 'pdf', path: string, bytes: Uint8Array): string {
   const full = join(docDir, path);
   mkdirSync(join(full, '..'), { recursive: true });
   writeFileSync(full, bytes);
@@ -86,6 +87,7 @@ describe('Back up', () => {
     startNew(db, '2026-11-01');
     const logo = keepFile('logo', 'files/logo.png', Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', logoFileId: logo }, '2026-11-01');
+    keepIssueSignature(db, keepFile('signature', 'files/signature.svg', Uint8Array.of(60, 115, 118, 103, 62)));
     keepFile('pdf', 'pdfs/abc/INV-0001.pdf', new Uint8Array(3000).fill(37));
     const p = people(db, () => '2026-11-26');
     const customer = p.addCustomer({
@@ -108,16 +110,18 @@ describe('Back up', () => {
     db.insert('vat_notice_seen', { level: 'reached', seen_on: '2026-11-26', total: 2000000 });
 
     const { made, bytes } = await backUp();
-    expect(made).toEqual({ files: 3, missing: [] });
+    expect(made).toEqual({ files: 4, missing: [] });
 
     const entries = await entriesOf(bytes);
     expect(entries.map((e) => e.name)).toEqual([
-      'backup.json', 'database', 'files/files/logo.png', 'files/pdfs/abc/INV-0001.pdf', `files/pdfs/${cancelled}/cancelled/INV-0001 CANCELLED.pdf`,
+      'backup.json', 'database', 'files/files/logo.png', 'files/files/signature.svg', 'files/pdfs/abc/INV-0001.pdf',
+      `files/pdfs/${cancelled}/cancelled/INV-0001 CANCELLED.pdf`,
     ]);
     const info = JSON.parse(fromUtf8(entries[0]!.bytes)) as BackupInfo;
     expect(info).toMatchObject({ app: 'Mhizha', appVersion: '1.0.0', dbVersion: db.latestVersion, madeAt: '2026-11-26T12:30:00.000Z' });
     expect(entries[2]!.bytes).toEqual(Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
-    expect(entries[3]!.bytes).toEqual(new Uint8Array(3000).fill(37));
+    expect(entries[3]!.bytes).toEqual(Uint8Array.of(60, 115, 118, 103, 62));
+    expect(entries[4]!.bytes).toEqual(new Uint8Array(3000).fill(37));
 
     // The database entry opens as the same records on another phone.
     const otherDir = mkdtempSync(join(tmpdir(), 'mhizha-restored-'));

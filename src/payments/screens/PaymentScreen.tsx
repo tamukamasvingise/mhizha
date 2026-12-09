@@ -5,6 +5,7 @@ import { longDate, shortDate, todayAt } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { InputError } from '../../people';
 import { usePeople, type Nav } from '../../people/screens/common';
+import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { useDb } from '../../shell/Records';
 import { Choice, TextField, Toggle } from '../../ui/fields';
 import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
@@ -500,6 +501,8 @@ function CheckPayment({
   const method = pay.methods().find((m) => m.code === input.method)!.name;
   const how = input.method === 'other' ? `${method}: ${input.otherDescription.trim()}` : method;
   const many = checked.receipts.length > 1;
+  // The first Receipt with no signature drawn asks for it, then saves.
+  const sign = useSignatureFirst();
   const save = () => {
     try {
       const ids = pay.record(input);
@@ -561,7 +564,8 @@ function CheckPayment({
           {`Saving issues ${many ? `${checked.receipts.length} Receipts, ${checked.receipts.join(', ')}, one for each part` : `Receipt ${checked.receipts[0]}`}. A Receipt can't be changed; a mistake is put right by cancelling it.`}
         </Text>
       </ScrollView>
-      <StepFoot onBack={onChange} next={{ label: many ? 'Save and issue Receipts' : 'Save and issue Receipt', onPress: save }} />
+      <StepFoot onBack={onChange} next={{ label: many ? 'Save and issue Receipts' : 'Save and issue Receipt', onPress: () => sign.issue(save) }} />
+      {sign.sheet}
     </View>
   );
 }
@@ -626,6 +630,7 @@ function CreditAppliedAgain({
   const [invoiceId, setInvoiceId] = useState(invoices[0]?.id ?? '');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const sign = useSignatureFirst();
   if (held <= 0 || invoices.length === 0)
     return (
       <Text style={[parts.body, { color: c.label }]}>
@@ -637,9 +642,12 @@ function CreditAppliedAgain({
   const enter = () => {
     const parsed = parseUsd(text);
     if (!parsed.ok) return setError(parsed.message);
+    sign.issue(() => applyAgain(parsed.cents));
+  };
+  const applyAgain = (cents: number) => {
     try {
-      const id = pay.applyCredit(invoiceId, parsed.cents, { reentry: { number, issueDate } });
-      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Credit applied ${formatUsd(parsed.cents)}.`);
+      const id = pay.applyCredit(invoiceId, cents, { reentry: { number, issueDate } });
+      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Credit applied ${formatUsd(cents)}.`);
       nav.replace({ screen: 'document', id });
     } catch (e) {
       if (!(e instanceof InputError)) throw e;
@@ -672,6 +680,7 @@ function CreditAppliedAgain({
         keyboardType="decimal-pad"
       />
       <Button primary label={`Enter again ${printed}`} onPress={enter} />
+      {sign.sheet}
     </View>
   );
 }

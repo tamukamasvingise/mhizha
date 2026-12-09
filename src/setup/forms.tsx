@@ -33,7 +33,7 @@ import {
   type DocumentType,
   type FontName,
 } from './store';
-import { saveUser, setSignature, theUser } from './user';
+import { keepIssueSignature, setSignature, theUser } from './user';
 import { untagged } from '../people/phones';
 import { clearFixed, stepProblems, type StepId } from './wizard';
 
@@ -371,7 +371,7 @@ export function PaymentForm({ form }: { form: SetupForm }) {
 
 export function SignatureForm({ form }: { form: SetupForm }) {
   const c = useColours();
-  const { db, business: b, errors, setErrors } = form;
+  const { db, errors, setErrors } = form;
   // The signature is the User's, kept as soon as it is drawn.
   const [signatureId, setSignatureId] = useState(() => theUser(db)?.signatureFileId ?? null);
   const [drawing, setDrawing] = useState(!signatureId);
@@ -380,7 +380,7 @@ export function SignatureForm({ form }: { form: SetupForm }) {
     try {
       // Until the User's own name and number are asked, the Business's stand in.
       if (theUser(db)) setSignature(db, id);
-      else saveUser(db, { name: b.name, phones: b.phones, position: '', signatureFileId: id });
+      else if (id) keepIssueSignature(db, id);
     } catch (e) {
       setErrors({ signature: message(e) });
       return false;

@@ -24,7 +24,7 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
   const page = useMemo(() => {
     try {
       const printed = d.printable(id);
-      const { html, pages } = invoiceHtml(printed, printAssets(db, printed.business));
+      const { html, pages } = invoiceHtml(printed, printAssets(db, printed));
       return { html: screenHtml(html, width, space.s4, c.page), pages };
     } catch {
       return null;

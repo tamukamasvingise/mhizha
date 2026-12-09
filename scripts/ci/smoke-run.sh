@@ -152,6 +152,8 @@ tap 'Add line' || fail "add the line"
 tap Next || fail "tap Next to check the Quotation"
 wait_for 'Valid until' && to_end || fail "the Quotation's check step opens"
 tap 'Issue QUO-0001' && sleep 1 && tap 'Issue QUO-0001' || fail "issue QUO-0001"
+# Setup skipped the signature, so the first Issue asks for it, then issues.
+sign_at_first_issue quotation-signature && pass "the first Issue asks for the signature" || fail "the first Issue asks for the signature"
 wait_for 'Issued · US\$100\.00' && pass "the Quotation is issued as QUO-0001" || fail "the Quotation is issued as QUO-0001"
 capture quotation
 tap 'Mark Accepted' && sleep 1 && tap 'Mark Accepted' || fail "mark it Accepted"

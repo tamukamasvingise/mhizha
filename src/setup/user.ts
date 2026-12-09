@@ -4,7 +4,7 @@
 import type { Db, Row } from '../db';
 import { isPhone } from '../people';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { SetupError } from './store';
+import { businessDetails, SetupError } from './store';
 
 export type UserDetails = {
   name: string;
@@ -55,6 +55,31 @@ export function saveUser(db: Db, u: UserDetails): void {
   const r = row(db);
   if (r) db.update('app_user', String(r.id), values);
   else db.insert('app_user', values);
+}
+
+/** Who signs a Document, as it is issued: kept in its frozen copy, so later changes never reach it. */
+export type Signer = { name: string; position: string; signatureFileId: string };
+
+/** Why a Document can't be issued yet: the User has not drawn their signature. */
+export const SIGNATURE_NEEDED = 'Draw your signature first. It goes on every Document you issue.';
+
+/** The User as they sign a Document now, or null while no signature is drawn. */
+export function signer(db: Db): Signer | null {
+  const u = theUser(db);
+  if (!u?.signatureFileId) return null;
+  return { name: u.name, position: u.position, signatureFileId: u.signatureFileId };
+}
+
+/**
+ * Keeps the signature drawn at the first Issue. Before the User has given
+ * their own name, the Business's name and numbers stand in for them (as on
+ * the upgrade that made the User), so the signature has somewhere to go.
+ */
+export function keepIssueSignature(db: Db, fileId: string): void {
+  if (row(db)) return setSignature(db, fileId);
+  const b = businessDetails(db);
+  if (!b) throw new SetupError('Enter the name of your business first.');
+  db.insert('app_user', { name: b.name, phones: JSON.stringify(cleanPhones(b.phones)), position: '', signature_file_id: fileId });
 }
 
 /** Keeps the User's signature (a kept file), or removes it with null. */
