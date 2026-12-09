@@ -9,19 +9,9 @@ import type { Db, Row, SqlValue } from '../db';
 import { cleanPhones, readPhones, type Phone } from './phones';
 
 export { phoneText, readPhones, untagged, type Phone } from './phones';
-
-/** `lines` is the Street address; `building` the Building or complex. */
-export type Address = { lines: string; building: string; suburb: string; city: string; province: string; country: string };
-export const noAddress: Address = { lines: '', building: '', suburb: '', city: '', province: '', country: '' };
-
-/** The Country taken when an address is given without one. */
-export const DEFAULT_COUNTRY = 'Zimbabwe';
-
-/** An address on one line, as a subtitle shows it; empty when nothing was given. Zimbabwe is not printed. */
-export function addressLine(a: Address): string {
-  const country = a.country.trim() === DEFAULT_COUNTRY ? '' : a.country;
-  return [a.building, a.lines, a.suburb, a.city, a.province, country].map((x) => x.trim()).filter(Boolean).join(', ');
-}
+export { addressLine, DEFAULT_COUNTRY, noAddress, type Address } from './address';
+import { DEFAULT_COUNTRY, type Address, type Place } from './address';
+export type { Place } from './address';
 
 export type CustomerKind = 'person' | 'organisation';
 
@@ -134,6 +124,8 @@ export function customerProblems(d: CustomerDetails): Record<string, string> {
 function siteProblems(s: SiteDetails): Record<string, string> {
   const problems: Record<string, string> = {};
   if (s.name.trim() === '') problems.name = 'Name the Site, for example "House" or "Staff cottages".';
+  if (s.address.suburb.trim() === '') problems['address.suburb'] = 'Enter the Suburb.';
+  if (s.address.city.trim() === '') problems['address.city'] = 'Enter the Town or city.';
   if (!isPhone(s.contactPhone)) problems.contactPhone = phoneProblem;
   return problems;
 }
@@ -331,6 +323,22 @@ export function people(db: Db, today: () => string) {
     followUpDone(customerId: string) {
       const r = db.get('SELECT id FROM follow_up WHERE customer_id = ? AND done_at IS NULL', [customerId]);
       if (r) db.update('follow_up', String(r.id), { done_at: stamp() });
+    },
+
+    /** Every Suburb and Town pair typed before, on Customers, Sites and the Business, once each, by Suburb. */
+    places(): Place[] {
+      const rows = db.all(
+        `SELECT suburb, city, province, country FROM customer WHERE trim(suburb) <> '' AND trim(city) <> ''
+         UNION ALL SELECT suburb, city, province, country FROM site WHERE trim(suburb) <> '' AND trim(city) <> ''
+         UNION ALL SELECT suburb, city, province, country FROM business_details WHERE trim(suburb) <> '' AND trim(city) <> ''`,
+      );
+      const found = new Map<string, Place>();
+      for (const r of rows) {
+        const place = { suburb: text(r.suburb).trim(), city: text(r.city).trim(), province: text(r.province), country: text(r.country) };
+        const k = `${place.suburb.toLowerCase()}|${place.city.toLowerCase()}`;
+        if (!found.has(k)) found.set(k, place);
+      }
+      return [...found.values()].sort((a, b) => a.suburb.localeCompare(b.suburb) || a.city.localeCompare(b.city));
     },
 
     /** Customers by name. `search` matches part of a name, or the digits of a phone number. */

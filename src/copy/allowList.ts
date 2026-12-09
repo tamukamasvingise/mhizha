@@ -137,14 +137,6 @@ export const toShortenInTicket10: readonly string[] = [
   'Mhizha asks you to look over your records at the end of each period.',
   'Money customers owed you, or you held for them, on your Start date, from your old records. They are always dated on your Start date. You can also add them from the Customer.',
   "Your sales in each of the 12 months before your Start date. Mhizha uses them only to warn you as you near the VAT limit. Leave a month empty if you don't know.",
-  // setup/SetupWizard.tsx
-  'Printed on your Invoices so customers know where to pay. Leave empty what you do not use.',
-  'Optional. Draw it once and it goes on your Documents. You can skip this.',
-  'If you already number your Documents, carry on from your last numbers. A number locks once you issue the first Document of that kind.',
-  'The day you start keeping your records in Mhizha. Today, or an earlier day. What customers owed you on this day are your opening balances.',
-  'On your Start date, did any customer owe you money, or had you taken money from one for work not yet done? Add each one from your old records. You can skip this, and add them later from the Customer.',
-  "Optional. Your sales in each of the 12 months before your Start date. Mhizha uses them only to warn you as you near the VAT limit. Leave a month empty if you don't know.",
-  "So someone holding your phone cannot open your customers and money. Mhizha uses your phone's own lock: fingerprint, face, PIN, pattern or password. You can change this in Settings.",
   // shell/ProblemReport.tsx
   'It holds no Customer details: only versions, logs, check results and record counts. Read it below, then share it with whoever helps you with Mhizha.',
   // shell/Shell.tsx

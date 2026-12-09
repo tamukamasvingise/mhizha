@@ -125,6 +125,20 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           ) : (
             <Text style={[parts.body, { color: c.label }]}>No phone number yet. Tap Change details to add one.</Text>
           )}
+          {x.phones.length > 0 ? (
+            <List>
+              {x.phones.map((ph, i) => (
+                <Row
+                  key={i}
+                  first={i === 0}
+                  title={ph.number}
+                  subtitle={ph.tag || undefined}
+                  label={`Call ${phoneText(ph)}`}
+                  onPress={() => void openLink(callLink(ph.number), failed, 'the dialler')}
+                />
+              ))}
+            </List>
+          ) : null}
           {owes > 0 ? <Button primary label="Record Payment" onPress={() => nav.open({ screen: 'payment', customerId: id })} /> : null}
         </View>
 
@@ -318,7 +332,6 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
 
 function details(x: Customer): [string, string][] {
   const rows: [string, string][] = [];
-  x.phones.forEach((ph, i) => rows.push([x.phones.length > 1 ? `Phone ${i + 1}` : 'Phone', phoneText(ph)]));
   if (x.whatsapp) rows.push(['WhatsApp', x.whatsapp]);
   if (x.email) rows.push(['Email', x.email]);
   const a = addressLine(x.address);

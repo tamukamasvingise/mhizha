@@ -6,7 +6,8 @@
 import { discountLabel, formatQuantity, formatUsd, type Cents, type Discount, type Thousandths } from '../core';
 import { shortDate } from '../dates';
 import type { BusinessDetails, FontName } from '../setup/store';
-import { phoneText } from '../people/phones';
+import { addressLine } from '../people/address';
+import { phonesLine } from '../people/phones';
 import { textColourFor } from '../setup/colour';
 import { FONT_DATA } from './fontData';
 import { lineCount, type TextStyle } from './measure';
@@ -119,8 +120,8 @@ export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-const addressText = (a: BusinessDetails['address']) =>
-  [a.building, a.line1, a.suburb, a.city, a.province, a.country].map((x) => x.trim()).filter(Boolean).join(', ');
+/** The Business's own address on one line; its own Country never prints. */
+const addressText = (a: BusinessDetails['address']) => addressLine({ ...a, lines: a.line1 }, a.country);
 
 export type Kv = [string, string];
 export const filled = (rows: Kv[]) => rows.filter(([, v]) => v.trim() !== '');
@@ -136,7 +137,7 @@ export function letterhead(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): B
   const nameW = W - (a.logo ? LOGO + 11 : 0);
   const nameLines = Math.max(1, lineCount(b.name, nameW, style(f, 22)));
   const row = Math.max(a.logo ? LOGO : 0, nameLines * 26 + 4);
-  const contact = [b.phones.length ? `Cell: ${b.phones.map(phoneText).join(' · ')}` : '', addressText(b.address), b.email.trim()].filter(Boolean);
+  const contact = [phonesLine(b.phones), addressText(b.address), b.email.trim()].filter(Boolean);
   const contactLines = lineCount(contact.join(' ◆ '), W, style(f, 9));
   const height = (ta ? 12 : 0) + 8 + row + 5 + (contactLines ? 2 + contactLines * 12 : 0) + 8 + THICK;
   const html =
@@ -195,7 +196,7 @@ function parties(p: InvoicePrint): Block {
   const who = filled([
     ['Name', p.customer.name],
     ['Address', p.customer.address],
-    ['Phone', p.customer.phones.join(', ')],
+    ['Phone', p.customer.phones.join(' · ')],
     ['Email', p.customer.email],
   ]);
   const where = filled([

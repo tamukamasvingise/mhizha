@@ -226,9 +226,9 @@ function printOf(
     quotationRef: more.quotationRef ?? '',
     ...(more.quotation ? { quotation: more.quotation } : {}),
     business: f.business,
-    customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText), email: f.customer.email },
+    customer: { name: f.customer.name, address: addressLine(f.customer.address, f.business.address.country), phones: f.customer.phones.map(phoneText), email: f.customer.email },
     site: {
-      nameAndAddress: [f.site.name, addressLine(f.site.address)].filter(Boolean).join(', '),
+      nameAndAddress: [f.site.name, addressLine(f.site.address, f.business.address.country)].filter(Boolean).join(', '),
       contact: [f.site.contactName, f.site.contactPhone].filter(Boolean).join(', '),
     },
     job: f.job.title,

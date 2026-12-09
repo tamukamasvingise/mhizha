@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyLine, rowProblem, sheetProblems, summaryLines } from '../ui/detailsSummary';
 import { noAddress, untagged, type CustomerDetails } from '.';
-import { customerMoreDetails, customerProblems } from './customerMore';
+import { customerFormProblems, customerMoreDetails, customerProblems } from './customerMore';
 
 const blank: CustomerDetails = { kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 const extra = { firstSiteName: '', note: '' };
@@ -32,6 +32,12 @@ describe("A Customer's More details", () => {
     ]);
   });
 
+  it('sums up an address by its street and Suburb', () => {
+    const address = { ...noAddress, building: 'Unit 4', lines: '8 Cambridge Close', suburb: 'Kamfinsa', city: 'Harare', country: 'Zimbabwe' };
+    expect(summaryLines(customerMoreDetails({ ...blank, address }, extra, false))).toEqual(['8 Cambridge Close, Kamfinsa']);
+    expect(summaryLines(customerMoreDetails({ ...blank, address: { ...noAddress, city: 'Ruwa' } }, extra, false))).toEqual(['Ruwa']);
+  });
+
   it('says when the Customer is a company or organisation', () => {
     const lines = summaryLines(customerMoreDetails({ ...blank, kind: 'organisation', whatsapp: '0771234567' }, extra, true));
     expect(lines).toEqual(['Company or organisation', 'WhatsApp 0771234567']);
@@ -39,6 +45,12 @@ describe("A Customer's More details", () => {
 
   it('shows the first Site by its name', () => {
     expect(summaryLines(customerMoreDetails(blank, { firstSiteName: 'House', note: '' }, true))).toEqual(['First Site: House']);
+  });
+
+  it('needs a phone number on the form, though a Customer added elsewhere may have none', () => {
+    expect(customerFormProblems({ ...blank, phones: [untagged(' ')] })).toEqual({ 'phones.0': 'Enter a phone number.' });
+    expect(customerFormProblems(blank)).toEqual({});
+    expect(customerProblems({ ...blank, phones: [] })).toEqual({});
   });
 
   it('marks a wrong email for the row, and nothing for the open fields', () => {

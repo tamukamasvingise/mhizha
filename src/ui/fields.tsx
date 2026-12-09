@@ -15,16 +15,20 @@ type FieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText' | 'onC
   hint?: string;
   /** What is wrong, in plain words. Shown under the field with a "! " prefix. */
   error?: string;
+  /** A small control inside the field's right edge, such as the phone's Tag chip. */
+  right?: ReactNode;
 };
 
 /** A labelled text field: a ring border while typing; an error turns the border red and shows the message under it. */
-export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, ...rest }: FieldProps) {
+export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, right, ...rest }: FieldProps) {
   const c = useColours();
   const [focused, setFocused] = useState(false);
-  return (
-    <View style={local.field}>
-      <Text style={[local.fieldLabel, { color: c.fg }]}>{label}</Text>
-      {hint ? <Text style={[parts.small, { color: c.label }]}>{hint}</Text> : null}
+  const border = {
+    backgroundColor: c.surface,
+    borderColor: error ? c.bad : focused ? c.ring : c.input,
+    borderWidth: focused ? size.ring : error ? size.ring - 1 : size.hairline,
+  };
+  const input = (
       <TextInput
         {...rest}
         onFocus={(e) => {
@@ -42,17 +46,21 @@ export function TextField({ label, hint, error, value, onChange, onFocus, onBlur
         placeholderTextColor={c.label}
         cursorColor={c.primary}
         selectionColor={c.sel}
-        style={[
-          local.input,
-          rest.multiline && local.multiline,
-          {
-            color: c.fg,
-            backgroundColor: c.surface,
-            borderColor: error ? c.bad : focused ? c.ring : c.input,
-            borderWidth: focused ? size.ring : error ? size.ring - 1 : size.hairline,
-          },
-        ]}
+        style={[local.input, rest.multiline && local.multiline, { color: c.fg }, right ? local.inner : border]}
       />
+  );
+  return (
+    <View style={local.field}>
+      <Text style={[local.fieldLabel, { color: c.fg }]}>{label}</Text>
+      {hint ? <Text style={[parts.small, { color: c.label }]}>{hint}</Text> : null}
+      {right ? (
+        <View style={[local.withRight, border]}>
+          {input}
+          {right}
+        </View>
+      ) : (
+        input
+      )}
       {error ? (
         <Text accessibilityLiveRegion="polite" style={[local.error, { color: c.bad }]}>
           {`! ${error}`}
@@ -178,6 +186,8 @@ const local = StyleSheet.create({
     paddingHorizontal: space.s3,
     fontSize: type.m,
   },
+  withRight: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.r, paddingRight: space.s1 },
+  inner: { flex: 1 },
   multiline: { paddingVertical: space.s2, textAlignVertical: 'top' },
   error: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '700' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 },

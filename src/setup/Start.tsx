@@ -3,9 +3,9 @@ import { AppState, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
 import { untagged, type Phone } from '../people/phones';
+import { PhoneList } from '../ui/PhoneList';
 import { useDb } from '../shell/Records';
 import { TextField } from '../ui/fields';
-import { SmallButton } from '../ui/forms';
 import { Icon, Mark } from '../ui/Icon';
 import { Button, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
@@ -150,24 +150,16 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
         autoComplete="name"
         textContentType="name"
       />
-      {phones.map((ph, i) => (
-        <TextField
-          key={i}
-          label={i === 0 ? 'Phone' : `Phone ${i + 1}`}
-          hint={i === 0 ? 'For example 077 123 4567' : undefined}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          value={ph.number}
-          onChange={(t) => {
-            setPhones((old) => old.map((x, j) => (j === i ? { ...x, number: t } : x)));
-            clear('phones', `phones.${i}`);
-          }}
-          error={errors[`phones.${i}`] ?? (i === 0 ? errors.phones : undefined)}
-        />
-      ))}
-      <View style={local.buttons}>
-        <SmallButton icon="plus" label="Add another number" onPress={() => setPhones((old) => [...old, untagged('')])} />
-      </View>
+      <PhoneList
+        phones={phones}
+        onChange={(next) => {
+          setPhones(next);
+          clear('phones', ...next.map((_, i) => `phones.${i}`));
+        }}
+        errors={errors}
+        error={errors.phones}
+        autoComplete="tel"
+      />
       <FormError text={errors.form} />
       <View style={local.actions}>
         <Button primary label="Next" onPress={next} />
@@ -278,5 +270,4 @@ const local = StyleSheet.create({
   markText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },
   title: { fontSize: type.l, lineHeight: lineHeight(type.l), fontWeight: '700' },
   actions: { gap: space.s2 },
-  buttons: { flexDirection: 'row' },
 });

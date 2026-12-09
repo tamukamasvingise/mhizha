@@ -1,9 +1,20 @@
 // The Customer form's More details (spec: Fields per form): everything but the
 // name and phone sits behind the row. Plain TypeScript, free of React.
 import type { DetailGroup } from '../ui/detailsSummary';
-import { addressLine, type CustomerDetails } from '.';
+import type { CustomerDetails } from '.';
+import { addressSummary } from './address';
 
-export { customerProblems } from '.';
+import { customerProblems } from '.';
+import { cleanPhones } from './phones';
+
+export { customerProblems };
+
+/** What the Customer form must have fixed: the Customer's own checks, and a phone number. */
+export function customerFormProblems(d: CustomerDetails): Record<string, string> {
+  const problems = customerProblems(d);
+  if (cleanPhones(d.phones).length === 0 && !problems['phones.0']) problems['phones.0'] = 'Enter a phone number.';
+  return problems;
+}
 
 /** A new Customer's first Site and note, which only the New Customer form asks for. */
 export type CustomerExtras = { firstSiteName: string; note: string };
@@ -24,9 +35,10 @@ export function customerMoreDetails(d: CustomerDetails, extras: CustomerExtras, 
     { name: 'email', summary: d.email.trim(), fields: [{ key: 'email', label: 'Email' }] },
     {
       name: 'address',
-      summary: addressLine(d.address),
+      summary: addressSummary(d.address),
       fields: [
         { key: 'address.lines', label: 'Street address' },
+        { key: 'address.building', label: 'Building or complex' },
         { key: 'address.suburb', label: 'Suburb' },
         { key: 'address.city', label: 'Town or city' },
       ],

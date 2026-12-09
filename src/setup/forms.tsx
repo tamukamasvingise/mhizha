@@ -34,7 +34,9 @@ import {
   type FontName,
 } from './store';
 import { saveUser, setSignature, theUser } from './user';
-import { untagged } from '../people/phones';
+import { people } from '../people';
+import { AddressFields } from '../ui/AddressFields';
+import { PhoneList } from '../ui/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
@@ -225,28 +227,13 @@ function LogoPicker({ form }: { form: SetupForm }) {
 }
 
 export function ContactForm({ form }: { form: SetupForm }) {
-  const { business: b, edit, errors } = form;
-  const phone = (i: number) => b.phones[i]?.number ?? '';
-  const setPhone = (i: number, text: string) => {
-    const phones = [...b.phones];
-    while (phones.length <= i) phones.push(untagged(''));
-    phones[i] = { ...phones[i]!, number: text };
-    edit({ phones });
-  };
-  const shown = Math.max(2, b.phones.filter((p) => p.number.trim()).length + 1);
-  const address = (change: Partial<BusinessDetails['address']>) => edit({ address: { ...b.address, ...change } });
+  const { db, business: b, edit, errors } = form;
+  const [places] = useState(() => people(db, today).places());
+  const { line1, ...rest } = b.address;
   return (
     <>
       <FieldGroup>
-        {Array.from({ length: shown }, (_, i) => (
-          <TextField
-            key={i}
-            label={i === 0 ? 'Phone' : i === 1 ? 'Second phone' : `Phone ${i + 1}`}
-            value={phone(i)}
-            onChange={(t) => setPhone(i, t)}
-            keyboardType="phone-pad"
-          />
-        ))}
+        <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} />
         <TextField
           label="Email"
           value={b.email}
@@ -257,12 +244,12 @@ export function ContactForm({ form }: { form: SetupForm }) {
         />
       </FieldGroup>
       <FieldGroup title="Address">
-        <TextField label="Street address" value={b.address.line1} onChange={(line1) => address({ line1 })} />
-        <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
-        <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} />
-        <TextField label="City or town" value={b.address.city} onChange={(city) => address({ city })} />
-        <TextField label="Province" value={b.address.province} onChange={(province) => address({ province })} />
-        <TextField label="Country" value={b.address.country} onChange={(country) => address({ country })} />
+        <AddressFields
+          value={{ ...rest, lines: line1 }}
+          onChange={({ lines, ...a }) => edit({ address: { ...a, line1: lines } })}
+          learned={places}
+          errors={errors}
+        />
       </FieldGroup>
       <TextField
         label="Tax number"

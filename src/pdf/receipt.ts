@@ -88,7 +88,7 @@ function fields(p: ReceiptPrint): Block {
   const rows = (
     [
       [p.refund ? 'Paid to' : p.applied ? 'Customer' : 'Received from', p.customer.name],
-      ['Address / Phone', [p.customer.address, p.customer.phones.join(', ')].filter(Boolean).join(' · ')],
+      ['Address / Phone', [p.customer.address, p.customer.phones.join(' · ')].filter(Boolean).join(' · ')],
       ['The sum of', p.sumInWords],
       ...(p.refund
         ? [

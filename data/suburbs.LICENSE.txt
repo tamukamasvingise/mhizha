@@ -1,0 +1,15 @@
+data/suburbs.json: suburb and town names for Zimbabwe
+
+This file is a database, licensed separately from Mhizha's GPL-3.0 code.
+
+It is made by scripts/suburbs.mjs from:
+
+- OpenStreetMap, © OpenStreetMap contributors, available under the Open
+  Database Licence 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+  See https://www.openstreetmap.org/copyright.
+- GeoNames (https://www.geonames.org), licensed under the Creative Commons
+  Attribution 4.0 Licence (https://creativecommons.org/licenses/by/4.0/).
+
+Because it contains OpenStreetMap data, the whole file is a Derivative
+Database of OpenStreetMap and is made available under the Open Database
+Licence 1.0. Run `node scripts/suburbs.mjs` to make it again.
