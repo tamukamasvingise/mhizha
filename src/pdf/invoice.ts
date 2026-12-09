@@ -6,6 +6,7 @@
 import { discountLabel, formatQuantity, formatUsd, type Cents, type Discount, type Thousandths } from '../core';
 import { shortDate } from '../dates';
 import type { BusinessDetails, FontName } from '../setup/store';
+import type { Signer } from '../setup/user';
 import { phoneText } from '../people/phones';
 import { textColourFor } from '../setup/colour';
 import { FONT_DATA } from './fontData';
@@ -64,6 +65,8 @@ export type InvoicePrint = {
   cancelled?: CancelledMark | null;
   /** Entered again after a Restore: the day it was, for one small line under the title. */
   reentered?: string | null;
+  /** Who signs it, printed under the signature label. */
+  signedBy?: Signer | null;
 };
 
 /** "Re-entered on 3 Dec 2026 after a restore." */
@@ -105,7 +108,9 @@ const AFTER_LEFT = W - AFTER_RIGHT - AFTER_GAP;
 const PAY_LABEL = 85;
 const TOTAL_ROW = 23;
 const BIG_ROW = 26;
+/** A signature section with its label and the signature over the line; each line under it (name, position) adds SIG_LINE. */
 const SIGNATURE = 62;
+const SIG_LINE = 11;
 const LOGO = 45;
 
 /** The measures other Document pages (Receipt, Refund) share with this one. */
@@ -276,10 +281,20 @@ function afterTable(p: InvoicePrint): Block {
   return { html, height: 14 + inner };
 }
 
-export function signature(a: PrintAssets, label = 'Authorised signature'): Block {
+/**
+ * A signature section: its label, the signature over the line, then the
+ * signer's name and position (left out when empty). No phone or contact line.
+ */
+export function signature(a: PrintAssets, label: string, by: Signer | null | undefined): Block {
+  const under = [by?.name.trim() ?? '', by?.position.trim() ?? ''].filter(Boolean);
+  const height = SIGNATURE + under.length * SIG_LINE;
   return {
-    html: `<div class="sig" style="height:${SIGNATURE}pt"><div>${a.signature ? `<img src="${a.signature}" alt="">` : ''}${esc(label)}</div></div>`,
-    height: SIGNATURE,
+    html:
+      `<div class="sig" style="height:${height}pt"><div><span class="lab">${esc(label)}</span>` +
+      `<span class="pic">${a.signature ? `<img src="${a.signature}" alt="">` : ''}</span>` +
+      under.map((t, i) => (i === 0 ? `<b>${esc(t)}</b>` : `<span>${esc(t)}</span>`)).join('') +
+      `</div></div>`,
+    height,
   };
 }
 
@@ -308,7 +323,7 @@ export function planPages(p: InvoicePrint, a: PrintAssets): number[][] {
   const room = H - footer(p, 1, 1, footLabel(p)).height - SLACK;
   const firstHead = letterhead(p, a).height + titleBlock(p).height + parties(p).height;
   const laterHead = SHORT_HEAD;
-  const tail = afterTable(p).height + SIGNATURE;
+  const tail = afterTable(p).height + signature(a, '', p.signedBy).height;
   const heights = p.lines.map((_, i) => lineRow(p, i).height);
 
   const pages: number[][] = [];
@@ -394,9 +409,13 @@ export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
     `.totals td:last-child{text-align:right;font-variant-numeric:tabular-nums}` +
     `.totals tr.big td{font-weight:700;font-size:10.5pt;line-height:14pt;border-top:${THICK}pt solid var(--ink);border-bottom:${THICK}pt solid var(--ink)}` +
     `.words{font-size:9pt;line-height:12pt;margin-top:8pt;font-style:italic}` +
-    `.sig{display:grid;grid-template-columns:1fr 1fr;margin-top:auto;padding-top:46pt}` +
-    `.sig div{grid-column:2;border-top:${RULE}pt solid var(--ink);padding-top:3pt;font-size:8.5pt;line-height:11pt;color:var(--muted);position:relative}` +
-    `.sig img{position:absolute;bottom:100%;left:6pt;height:37pt;max-width:108pt;object-fit:contain}` +
+    // Label 11 + signature 40 (its line included) + 3 under the line, after 8 above: SIGNATURE; name and position SIG_LINE each.
+    `.sig{display:grid;grid-template-columns:1fr 1fr;margin-top:auto;padding-top:8pt}` +
+    `.sig div{grid-column:2;font-size:8.5pt;line-height:${SIG_LINE}pt;color:var(--muted)}` +
+    `.sig div>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}` +
+    `.sig .pic{position:relative;height:${40 - RULE}pt;border-bottom:${RULE}pt solid var(--ink);margin-bottom:3pt}` +
+    `.sig img{position:absolute;bottom:2pt;left:6pt;height:37pt;max-width:108pt;object-fit:contain}` +
+    `.sig b{color:var(--ink);font-weight:600}` +
     `.foot{border-top:${THICK}pt solid var(--ink);margin-top:11pt;padding-top:6pt;text-align:center;font-size:8.5pt;line-height:11pt;position:relative;z-index:1}` +
     `.foot .what{color:var(--muted);overflow:hidden;margin-bottom:4pt}` +
     `.foot .pg{display:flex;justify-content:space-between;color:var(--muted);font-size:8pt;line-height:10pt}` +
@@ -411,7 +430,7 @@ export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
 export function invoiceHtml(p: InvoicePrint, a: PrintAssets): { html: string; pages: number } {
   const plan = planPages(p, a);
   const total = plan.length;
-  const tail = afterTable(p).html + signature(a, p.quotation ? 'Prepared by' : 'Authorised signature').html;
+  const tail = afterTable(p).html + signature(a, p.quotation ? 'Prepared by' : 'Authorised signature', p.signedBy).html;
   const watermark = p.business.watermark && a.logo ? `<img class="wm" src="${a.logo}" alt="">` : '';
   const stamp = p.number === null ? '<div class="stamp">DRAFT</div>' : p.cancelled ? cancelledStamp(p.cancelled) : '';
   const sections = plan.map((rows, i) => {

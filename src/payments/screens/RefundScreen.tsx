@@ -14,6 +14,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { RefundInput, RefundSource } from '..';
 import { FirstNumber } from '../../setup/FirstNumber';
+import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { refundStart } from '../shortcuts';
 import { usePayments, useReentry } from './PaymentScreen';
 
@@ -115,6 +116,8 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
     setProblems({});
   };
 
+  // The first Refund with no signature drawn asks for it, then issues.
+  const sign = useSignatureFirst();
   const save = () => {
     const found = { ...pay.checkRefund(input).problems };
     if (parsed && !parsed.ok) found.amount = parsed.message;
@@ -123,6 +126,9 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
       AccessibilityInfo.announceForAccessibility(`Not issued. ${Object.values(found).join(' ')}`);
       return;
     }
+    sign.issue(issue);
+  };
+  const issue = () => {
     try {
       const id = pay.refund(input);
       nav.replace({ screen: 'document', id });
@@ -229,6 +235,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
         </ScrollView>
         {sources.length > 0 ? <StepFoot onBack={nav.back} next={{ label: `Issue Refund ${number}`, onPress: save }} /> : null}
       </KeyboardAvoidingView>
+      {sign.sheet}
     </View>
   );
 }

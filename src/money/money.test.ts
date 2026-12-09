@@ -6,7 +6,7 @@ import { openingBalances, setSalesBeforeStart } from '../opening';
 import { noAddress, people, type People } from '../people';
 import { payments, type PaymentInput, type Payments, type RefundInput } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { freshDb } from '../testing';
+import { freshDb, signedUser } from '../testing';
 import { money, rangeFor, rangeProblem, type Money } from '.';
 
 // The Money tab (spec sections 3 and 6): money received, invoiced sales, money
@@ -73,6 +73,7 @@ beforeEach(() => {
   db = freshDb(() => now);
   startNew(db, '2026-01-01');
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-01-01');
+  signedUser(db);
   p = people(db, () => todayText());
   tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',

@@ -37,6 +37,7 @@ import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, tod
 import type { PriceItem } from '../prices/priceList';
 import { businessDetails, DOCUMENT_TYPES, documentCounters, emptyBusiness, formatNumber, quotationValidDays, type BusinessDetails, type DocumentType } from '../setup/store';
 import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
+import { signer, SIGNATURE_NEEDED, type Signer } from '../setup/user';
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -84,6 +85,8 @@ export type FrozenCopy = {
   customer: { kind: CustomerKind; name: string; phones: Phone[]; whatsapp: string; email: string; address: Address; taxNumber: string };
   site: { name: string; address: Address; contactName: string; contactPhone: string };
   job: { title: string };
+  /** Who signed it, as they were at issue. Missing on Documents issued before signers were kept. */
+  signer?: Signer | null;
 };
 
 export type Issued = {
@@ -230,7 +233,13 @@ function printOf(
       contact: [f.site.contactName, f.site.contactPhone].filter(Boolean).join(', '),
     },
     job: f.job.title,
+    signedBy: f.signer ?? null,
   };
+}
+
+/** A frozen copy with who signs it: its own signer; one issued before signers were kept prints the User as they are now. */
+export function signerFor(db: Db, f: FrozenCopy): FrozenCopy {
+  return f.signer === undefined ? { ...f, signer: signer(db) } : f;
 }
 
 export function documents(db: Db, clock: () => number) {
@@ -284,6 +293,7 @@ export function documents(db: Db, clock: () => number) {
       ...customerPart(customerId),
       site: { name: s.name, address: s.address, contactName: s.contactName, contactPhone: s.contactPhone },
       job: { title: j.title },
+      signer: signer(db),
     };
   }
 
@@ -771,6 +781,7 @@ export function documents(db: Db, clock: () => number) {
           problems.creditReceipt = 'The two Receipts have different numbers.';
         const frozen = draft.jobId && !problems.job ? frozenCopy(draft.customerId, draft.jobId, issueDate) : null;
         if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
+        if (!signer(db)) problems.signature = SIGNATURE_NEEDED;
         if (Object.keys(problems).length > 0 || !totals) throw new InputError(problems);
 
         let number: number;
@@ -1045,7 +1056,7 @@ export function documents(db: Db, clock: () => number) {
         const quotation = inv.type === 'QUO' ? quotationTerms({ ...inv, validUntil: inv.validUntil! }) : undefined;
         const mark = asCancelled ? cancelMark(id, inv) : null;
         const releasedSince = mark && inv.cancelled ? String(db.get('SELECT created_at FROM cancellation WHERE document_id = ?', [id])!.created_at) : undefined;
-        const printed = printOf(inv.frozen, {
+        const printed = printOf(signerFor(db, inv.frozen), {
           number: inv.number,
           issueDate: inv.issueDate,
           dueDate: inv.dueDate,
@@ -1076,6 +1087,7 @@ export function documents(db: Db, clock: () => number) {
         ...customerPart(draft.customerId),
         site: { name: '', address: noAddress, contactName: '', contactPhone: '' },
         job: { title: '' },
+        signer: signer(db),
       };
       return printOf(frozen, {
         number: null,

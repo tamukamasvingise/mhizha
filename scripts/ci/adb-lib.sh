@@ -86,6 +86,24 @@ tap_field() {
   adb shell input tap $xy
 }
 
+# sign_at_first_issue <name>: the first Issue asks "Draw your signature"; draw
+# two strokes in the Signature box, screenshot the sheet as <name>, then tap
+# Save and issue. Fails (returns 1) when the sheet does not show.
+sign_at_first_issue() {
+  local name="$1" b
+  wait_for 'Draw your signature' || return 1
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E 'content-desc="Signature box"' | head -1 |
+    grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
+  # shellcheck disable=SC2086
+  set -- $b
+  [ $# -eq 4 ] || return 1
+  local x1=$(( $1 + 40 )) x2=$(( $3 - 40 )) y1=$(( $2 + 40 )) y2=$(( $4 - 40 ))
+  adb shell input swipe "$x1" "$y2" "$(( (x1 + x2) / 2 ))" "$y1" 400
+  adb shell input swipe "$(( (x1 + x2) / 2 ))" "$y1" "$x2" "$y2" 400
+  capture "$name"
+  tap 'Save and issue'
+}
+
 # Tap the first text field on the screen.
 tap_first_field() {
   local xy

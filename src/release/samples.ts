@@ -16,7 +16,7 @@ import { payments } from '../payments';
 import { noAddress, people, untagged } from '../people';
 import { addPriceItem } from '../prices/priceList';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
-import { countingBytes } from '../testing';
+import { countingBytes, signedUser } from '../testing';
 
 export const SAMPLES_DIR = join(__dirname, 'samples');
 
@@ -53,6 +53,7 @@ export function makeSample(file: string, appVersion: string): void {
   try {
     startNew(db, '2026-09-01');
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Sample Plumbing and Building' }, '2026-09-01');
+    signedUser(db, { name: 'Sample Owner', position: 'Director' });
     addPriceItem(db, { name: 'Labour', unit: 'day', unitPrice: '45.00' });
     addPriceItem(db, { name: 'Copper pipe 15 mm', unit: 'm', unitPrice: '3.20' });
 

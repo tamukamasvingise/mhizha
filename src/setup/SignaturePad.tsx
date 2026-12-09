@@ -7,7 +7,7 @@ import { radius, size, space } from '../ui/tokens';
 import { signaturePath, signatureSvg, type Stroke } from './signature';
 
 /** A pad to draw a signature on with a finger. `onKeep` gets the SVG file text. */
-export function SignaturePad({ onKeep }: { onKeep: (svg: string) => void }) {
+export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep: (svg: string) => void; keepLabel?: string }) {
   const c = useColours();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -65,7 +65,7 @@ export function SignaturePad({ onKeep }: { onKeep: (svg: string) => void }) {
           <Button label="Clear" onPress={clear} />
         </View>
         <View style={local.grow}>
-          <Button label="Keep signature" onPress={() => svg && onKeep(svg)} primary={!!svg} />
+          <Button label={keepLabel} onPress={() => svg && onKeep(svg)} primary={!!svg} />
         </View>
       </View>
     </View>

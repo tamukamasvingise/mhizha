@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { untagged } from '../people/phones';
 import { freshDb } from '../testing';
-import { saveFile, SetupError } from './store';
-import { saveUser, setSignature, theUser, userProblems, type UserDetails } from './user';
+import { startWithUser } from './quickStart';
+import { emptyBusiness, saveBusinessDetails, saveFile, SetupError } from './store';
+import { saveUser, setSignature, signer, theUser, userProblems, type UserDetails } from './user';
 
 let db: Db;
 beforeEach(() => {
@@ -60,6 +61,28 @@ describe('the User', () => {
   });
 
   it('cannot keep a signature before the name and number are saved', () => {
+    expect(() => setSignature(db, signature())).toThrow(SetupError);
+  });
+});
+
+describe('the signature drawn at the first Issue', () => {
+  it('signs as the User once drawn: name, position and signature', () => {
+    saveUser(db, { ...tendai, position: 'Director' });
+    expect(signer(db)).toBeNull();
+    const sig = signature();
+    setSignature(db, sig);
+    expect(signer(db)).toEqual({ name: 'Tendai Moyo', position: 'Director', signatureFileId: sig });
+  });
+
+  it('signs with the name given in the quick start, not the Business name', () => {
+    startWithUser(db, { name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }] }, '2026-12-09');
+    saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [] }, '2026-12-09');
+    const sig = signature();
+    setSignature(db, sig);
+    expect(signer(db)).toEqual({ name: 'Tendai Moyo', position: '', signatureFileId: sig });
+  });
+
+  it('needs the User to have given their name first', () => {
     expect(() => setSignature(db, signature())).toThrow(SetupError);
   });
 });

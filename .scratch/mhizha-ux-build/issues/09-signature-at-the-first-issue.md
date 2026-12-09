@@ -4,13 +4,19 @@
 
 **Blocked by:** 01
 
-**Branch:** build/ux-09-signature-at-first-issue
+**Branch:** build/ux-09-signature-at-the-first-issue
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] First Issue with no signature opens the sheet, then Issues
-- [ ] Nothing Issues without a signature
-- [ ] Not asked again once drawn (in Settings › You or at an Issue)
-- [ ] Prepared by, Authorised signature, Received by, Issued by, Paid by: signature, name, position (left out when empty)
-- [ ] No phone or contact line in signature sections
-- [ ] An Issued Document keeps the name and signature it was issued with
+- [x] First Issue with no signature opens the sheet, then Issues
+- [x] Nothing Issues without a signature
+- [x] Not asked again once drawn (in Settings › You or at an Issue)
+- [x] Prepared by, Authorised signature, Received by, Issued by, Paid by: signature, name, position (left out when empty)
+- [x] No phone or contact line in signature sections
+- [x] An Issued Document keeps the name and signature it was issued with
+
+## Comments
+
+- The signature drawn at the first Issue is kept on the User, whose own name the quick start (05) asks; signature sections print that name, not the Business's.
+- Each Issued Document keeps its signer (name, position, signature file) in its frozen copy, so a CANCELLED copy made later still prints who signed at issue. Documents issued before this change print the User as they are now.
+- The emulator scripts draw the signature at the first Issue (launch check: INV-0001 in light and dark; smoke run: QUO-0001).

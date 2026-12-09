@@ -57,6 +57,19 @@ export function saveUser(db: Db, u: UserDetails): void {
   else db.insert('app_user', values);
 }
 
+/** Who signs a Document, as it is issued: kept in its frozen copy, so later changes never reach it. */
+export type Signer = { name: string; position: string; signatureFileId: string };
+
+/** Why a Document can't be issued yet: the User has not drawn their signature. */
+export const SIGNATURE_NEEDED = 'Draw your signature first. It goes on every Document you issue.';
+
+/** The User as they sign a Document now, or null while no signature is drawn. */
+export function signer(db: Db): Signer | null {
+  const u = theUser(db);
+  if (!u?.signatureFileId) return null;
+  return { name: u.name, position: u.position, signatureFileId: u.signatureFileId };
+}
+
 /** Keeps the User's signature (a kept file), or removes it with null. */
 export function setSignature(db: Db, fileId: string | null): void {
   const r = row(db);
