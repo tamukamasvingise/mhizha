@@ -4,6 +4,7 @@ import { PreviewScreen } from '../../documents/screens/PreviewScreen';
 import { PaymentScreen } from '../../payments/screens/PaymentScreen';
 import { RefundScreen } from '../../payments/screens/RefundScreen';
 import { ReviewScreen } from '../../review/screens/ReviewScreen';
+import { SettingsPageScreen } from '../../setup/SettingsPages';
 import type { Sub } from '../../shell/navigation';
 import type { Nav } from './common';
 import { CustomerForm } from './CustomerForm';
@@ -12,7 +13,7 @@ import { JobForm } from './JobForm';
 import { JobScreen } from './JobScreen';
 import { SiteForm } from './SiteForm';
 
-/** The Customer, Site, Job, Document, Payment and Refund screens opened over a tab. */
+/** The Customer, Site, Job, Document, Payment and Refund screens opened over a tab, and Settings pages opened from Home or a Document. */
 export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
   switch (sub.screen) {
     case 'customer':
@@ -37,5 +38,7 @@ export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
       return <RefundScreen customerId={sub.customerId} quotationId={sub.quotationId} reentry={sub.reentry} nav={nav} />;
     case 'review':
       return <ReviewScreen nav={nav} />;
+    case 'settings-page':
+      return <SettingsPageScreen page={sub.page} onBack={nav.back} onOpen={(page) => nav.replace({ screen: 'settings-page', page })} />;
   }
 }

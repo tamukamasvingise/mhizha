@@ -7,7 +7,8 @@ import { useMoney, VatNotice } from '../../money/screens/MoneyTab';
 import { ReviewCard, useReview } from '../../review/screens/ReviewScreen';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { tabs } from '../../shell/navigation';
+import { tabs, type SettingsPage } from '../../shell/navigation';
+import { SetupCard } from '../../setup/SetupCard';
 import { Choice } from '../../ui/fields';
 import { List, Row, Section } from '../../ui/forms';
 import { EmptyState, styles as parts } from '../../ui/parts';
@@ -19,12 +20,22 @@ import { DocumentList, useDocuments } from './common';
 // Home's big figure and the Documents tab.
 
 /**
- * Home: "Customers owe you" is the one big figure, with the VAT threshold
+ * Home: the Finish setting up card until it goes, then "Customers owe you", the one big figure, with the VAT threshold
  * notice (until Got it), the Open review card while a Review waits, and the
  * "Needs you" section under it (its list, or a line saying what goes there).
  * Until there is any Document, it says what to do first.
  */
-export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => void; onBackup: () => void }) {
+export function HomeTab({
+  nav,
+  onMoney,
+  onBackup,
+  onSetup,
+}: {
+  nav: Nav;
+  onMoney: () => void;
+  onBackup: () => void;
+  onSetup: (page: SettingsPage) => void;
+}) {
   const c = useColours();
   const db = useDb();
   const d = useDocuments();
@@ -44,6 +55,7 @@ export function HomeTab({ nav, onMoney, onBackup }: { nav: Nav; onMoney: () => v
   };
   return (
     <>
+      <SetupCard onOpen={onSetup} />
       <View accessible accessibilityLabel={`Customers owe you ${formatUsd(owed)}`} style={styles.figure}>
         <Text style={[parts.body, styles.figureLabel, { color: c.label }]}>Customers owe you</Text>
         <Text style={[styles.big, { color: c.fg }]}>{formatUsd(owed)}</Text>

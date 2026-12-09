@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mark } from '../ui/Icon';
 import { CustomersTab } from '../people/screens/CustomersTab';
@@ -15,9 +15,10 @@ import { IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as 
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
-import { BackupScreen, BackupSettings } from '../backup/screens/BackupScreen';
+import { BackupRows, BackupScreen } from '../backup/screens/BackupScreen';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
-import { SettingsPageScreen, SetupSettings } from '../setup/SettingsPages';
+import { SettingsGroups, SettingsPageScreen } from '../setup/SettingsPages';
+import { openLink } from '../people/screens/common';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
 import { UpdateBanner, UpdateSettings } from '../updates/UpdateParts';
@@ -103,7 +104,7 @@ export function Shell() {
         ) : place.screen === 'report' ? (
           <Report onBack={goBack} />
         ) : place.page ? (
-          <SettingsPageScreen key={place.page} page={place.page} onBack={goBack} />
+          <SettingsPageScreen key={place.page} page={place.page} onBack={goBack} onOpen={(page) => setPlace(openSettingsPage(place, page))} />
         ) : (
           <Settings
             onBack={goBack}
@@ -142,7 +143,12 @@ export function Shell() {
           {tab.id === 'customers' ? (
             <CustomersTab nav={nav} />
           ) : tab.id === 'home' ? (
-            <HomeTab nav={nav} onMoney={() => setPlace(selectTab(place, 'money'))} onBackup={() => setPlace(openBackup(place))} />
+            <HomeTab
+              nav={nav}
+              onMoney={() => setPlace(selectTab(place, 'money'))}
+              onBackup={() => setPlace(openBackup(place))}
+              onSetup={(page) => nav.open({ screen: 'settings-page', page })}
+            />
           ) : tab.id === 'documents' ? (
             <DocumentsTab nav={nav} />
           ) : (
@@ -303,52 +309,27 @@ function Settings({
     <>
       <SubTopBar title="Settings" onBack={onBack} />
       <ScrollView contentContainerStyle={local.main}>
-        <SetupSettings
+        <SettingsGroups
           onOpen={onOpen}
-          priceList={
+          documentRows={
             <>
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel={`Price list, ${countText}`}
-              onPress={onPriceList}
-              style={({ pressed }) => [local.item, local.linkItem, pressed && { backgroundColor: c.tint }]}
-            >
-              <View style={local.itemText}>
-                <Text style={[local.itemTitle, { color: c.fg }]}>Price list</Text>
-                <Text style={[parts.small, { color: c.label }]}>{countText}</Text>
-              </View>
-              <Icon name="next" colour={c.label} px={size.iconS} />
-            </Tappable>
-            <Row title="Payment methods" subtitle={methodsText} onPress={onMethods} />
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Price list, ${countText}`}
+                onPress={onPriceList}
+                style={({ pressed }) => [local.item, local.linkItem, pressed && { backgroundColor: c.tint }]}
+              >
+                <View style={local.itemText}>
+                  <Text style={[local.itemTitle, { color: c.fg }]}>Price list</Text>
+                  <Text style={[parts.small, { color: c.label }]}>{countText}</Text>
+                </View>
+                <Icon name="next" colour={c.label} px={size.iconS} />
+              </Tappable>
+              <Row title="Payment methods" subtitle={methodsText} onPress={onMethods} />
             </>
           }
+          phoneRows={<BackupRows onOpen={onBackup} onRestore={onRestore} />}
         />
-        <BackupSettings onOpen={onBackup} onRestore={onRestore} />
-        <View style={local.section}>
-          <Text accessibilityRole="header" style={[local.sectionTitle, { color: c.label }]}>
-            About
-          </Text>
-          <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>
-            <View accessible style={local.item}>
-              <Text style={[local.itemTitle, { color: c.fg }]}>
-                Mhizha {version} (build {build})
-              </Text>
-              <Text style={[parts.small, { color: c.label }]}>
-                {Constants.expoConfig?.extra?.release === true ? '' : 'Test build. '}Light and dark follow your phone.
-              </Text>
-            </View>
-            {changesIn(version).length > 0 && (
-              <View accessible style={[local.item, { borderTopWidth: size.hairline, borderTopColor: c.line }]}>
-                <Text style={[local.itemTitle, { color: c.fg }]}>What changed in {shortVersion(version)}</Text>
-                {changesIn(version).map((note) => (
-                  <Text key={note} style={[parts.small, { color: c.label }]}>
-                    {note}
-                  </Text>
-                ))}
-              </View>
-            )}
-          </View>
-        </View>
         <UpdateSettings />
         <View style={local.section}>
           <Text accessibilityRole="header" style={[local.sectionTitle, { color: c.label }]}>
@@ -368,8 +349,62 @@ function Settings({
             </Tappable>
           </View>
         </View>
+        <AboutMhizha version={version} build={build} />
       </ScrollView>
     </>
+  );
+}
+
+/** About Mhizha: the version, what changed, the licence and the credits for the suburb list's data. */
+function AboutMhizha({ version, build }: { version: string; build: string }) {
+  const c = useColours();
+  const [note, setNote] = useState('');
+  const failed = (text: string) => {
+    setNote(text);
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+  return (
+    <View style={local.section}>
+      <Text accessibilityRole="header" style={[local.sectionTitle, { color: c.label }]}>
+        About Mhizha
+      </Text>
+      <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>
+        <View accessible style={local.item}>
+          <Text style={[local.itemTitle, { color: c.fg }]}>
+            Mhizha {version} (build {build})
+          </Text>
+          <Text style={[parts.small, { color: c.label }]}>
+            {Constants.expoConfig?.extra?.release === true ? '' : 'Test build. '}Light and dark follow your phone.
+          </Text>
+        </View>
+        {changesIn(version).length > 0 && (
+          <View accessible style={[local.item, { borderTopWidth: size.hairline, borderTopColor: c.line }]}>
+            <Text style={[local.itemTitle, { color: c.fg }]}>What changed in {shortVersion(version)}</Text>
+            {changesIn(version).map((note) => (
+              <Text key={note} style={[parts.small, { color: c.label }]}>
+                {note}
+              </Text>
+            ))}
+          </View>
+        )}
+        <Row title="Licence" subtitle="Free software under the GNU GPL-3.0" />
+        <Row
+          title="© OpenStreetMap contributors"
+          subtitle="Suburb names, under the ODbL"
+          onPress={() => openLink('https://www.openstreetmap.org/copyright', failed, 'the OpenStreetMap page')}
+        />
+        <Row
+          title="GeoNames"
+          subtitle="Place names, under CC BY 4.0"
+          onPress={() => openLink('https://www.geonames.org', failed, 'the GeoNames page')}
+        />
+      </View>
+      {note ? (
+        <Text accessibilityLiveRegion="polite" style={[parts.small, { color: c.bad }]}>
+          {`! ${note}`}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

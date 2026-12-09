@@ -3,13 +3,14 @@
 // a new install opens on the quick start, quickStart.ts.)
 import { problemsWith, type BusinessDetails, type BusinessProblems } from './store';
 
-export type StepId = 'business' | 'contact' | 'look' | 'payment' | 'signature' | 'numbers' | 'start' | 'period' | 'opening' | 'presales' | 'lock';
+export type StepId = 'business' | 'you' | 'contact' | 'look' | 'payment' | 'signature' | 'validity' | 'numbers' | 'start' | 'period' | 'opening' | 'presales' | 'lock';
 
 /** Which Business details fields each page asks for. */
 const FIELDS: Partial<Record<StepId, readonly (keyof BusinessProblems)[]>> = {
   business: ['name'],
   contact: ['email'],
   look: ['brandColour'],
+  validity: ['quotationValidDays'],
 };
 
 /** What must be fixed on this step before moving on. Empty when none. */
