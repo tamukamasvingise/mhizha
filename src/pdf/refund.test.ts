@@ -48,6 +48,11 @@ describe('the Refund page', () => {
     expect(text).toContain('REFUND REF-0001 Page 1 of 1');
   });
 
+  it('prints "Paid by" over the signature, with the name and position under it', () => {
+    const [text] = pageTexts(refundHtml({ ...refund, signedBy: { name: 'Farai Chikore', position: 'Director', signatureFileId: 'f1' } }, noAssets).html);
+    expect(text).toContain('Paid by Farai Chikore Director Electrical installations REFUND REF-0001');
+  });
+
   it('shows the date paid only when it differs from the Refund date', () => {
     const [text] = pageTexts(refundHtml({ ...refund, date: '2026-11-27' }, noAssets).html);
     expect(text).not.toContain('Date paid');
