@@ -512,7 +512,8 @@ export function SignatureForm({ form }: { form: SetupForm }) {
           try {
             const id = await keepSignature(db, text);
             if (keep(id)) setDrawing(false);
-          } catch {
+          } catch (e) {
+            console.warn('MHIZHA_SIGNATURE_ERROR ' + (e instanceof Error ? e.message : String(e)));
             setErrors({ signature: 'Mhizha could not keep the signature. Try again.' });
           }
         }}

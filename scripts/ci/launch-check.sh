@@ -379,6 +379,16 @@ for mode in light dark; do
   # No signature is drawn yet (setup skipped it), so the first Issue asks for it, then issues.
   if sign_at_first_issue "$mode-invoice-signature"; then pass "$mode: the first Issue asks for the signature, then issues"; else
     fail "$mode: the first Issue asks for the signature, then issues"; fi
+  # "Could not keep the signature" leaves the sheet open: log why, then try once more.
+  capture "$mode-invoice-signed"
+  if has "$mode-invoice-signed" 'could not keep the signature'; then
+    fail "$mode: the signature is kept"
+    PID=$(adb shell pidof "$PKG" | tr -d '
+')
+    [ -n "$PID" ] && adb logcat -d --pid="$PID" > "$OUT/$mode-signature-logcat.txt" 2>/dev/null
+    note "  $(grep -h 'MHIZHA_SIGNATURE_ERROR' "$OUT/$mode-signature-logcat.txt" 2>/dev/null | head -3)"
+    tap 'Save and issue' || true
+  fi
   wait_for 'Unpaid · US\$40\.50' && pass "$mode: the Invoice is issued as INV-0001, Unpaid" || fail "$mode: the Invoice is issued as INV-0001, Unpaid"
   if wait_for 'text="Share PDF"'; then pass "$mode: the PDF is made at issue"; else
     fail "$mode: the PDF is made at issue"
