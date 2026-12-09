@@ -114,14 +114,9 @@ export function SettingsGroups({
       <Section title="Your business" note={notFinishedLine(db)}>
         <Row
           first
-          title="Name, phone and address"
-          sub={businessSetUp(db) && b ? b.name : 'Not set up yet'}
-          onPress={() => onOpen('business')}
-        />
-        <Row
-          title="Logo and colours"
-          sub={`${logo ? 'Logo, ' : ''}${colour}, ${b?.font ?? 'Inter'}`}
-          onPress={() => onOpen('look')}
+          title="Name and logo"
+          sub={b?.name ?? 'Not set up yet'}
+          onPress={() => onOpen('name')}
           lead={
             logo ? (
               <View style={[local.logo, { borderColor: c.line }]}>
@@ -130,6 +125,12 @@ export function SettingsGroups({
             ) : null
           }
         />
+        <Row
+          title="Contact and address"
+          sub={businessSetUp(db) && b ? [b.address.suburb, b.address.city].filter((x) => x.trim()).join(', ') || 'Saved' : 'Not set up yet'}
+          onPress={() => onOpen('contact')}
+        />
+        <Row title="Look" sub={`${colour}, ${b?.font ?? 'Inter'}`} onPress={() => onOpen('look')} />
         <Row
           title="How customers pay you"
           sub={hasPaymentDetails(b) ? [b!.bankName, b!.mobileMoney].filter((x) => x.trim()).join(', ') || 'Bank details saved' : 'None yet'}
@@ -211,7 +212,11 @@ function AppLockSwitch() {
 function titleOf(page: SettingsPage, setUp: boolean): string {
   switch (page) {
     case 'business':
-      return setUp ? 'Name, phone and address' : 'Set up your business';
+      return setUp ? 'Your business' : 'Set up your business';
+    case 'name':
+      return 'Name and logo';
+    case 'contact':
+      return 'Contact and address';
     case 'you':
       return 'Your profile';
     case 'look':
@@ -236,6 +241,8 @@ function titleOf(page: SettingsPage, setUp: boolean): string {
 /** The grey line under each page's title; none where the title says it. */
 const PAGE_LEADS: Record<SettingsPage, string | null> = {
   business: 'Your business name and phone, as customers know them.',
+  name: 'Printed on your Documents. Issued Documents keep what they had.',
+  contact: 'Printed under your name on your Documents.',
   you: 'Your name and signature go on the Documents you issue.',
   look: 'Your logo, colour and font on your Documents.',
   payment: 'Printed on your Invoices so customers know how to pay.',
@@ -248,7 +255,9 @@ const PAGE_LEADS: Record<SettingsPage, string | null> = {
 };
 
 function PageBody({ page, form }: { page: SettingsPage; form: SetupForm }) {
-  if (page === 'business') return <BusinessForm form={form} />;
+  if (page === 'business') return <BusinessForm form={form} part="setup" />;
+  if (page === 'name') return <BusinessForm form={form} part="name" />;
+  if (page === 'contact') return <BusinessForm form={form} part="contact" />;
   if (page === 'you') return <YouForm form={form} />;
   if (page === 'look')
     return (
@@ -284,7 +293,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
     if (form.moreRef.current && !form.moreRef.current.ready()) return;
     if (!form.commit(page)) return;
     setSaved(true);
-    if (page === 'business' && needsOpeningQuestion(db)) setAsking(true);
+    if ((page === 'business' || page === 'contact') && needsOpeningQuestion(db)) setAsking(true);
   }
   const answer = (yes: boolean) => {
     markOpeningQuestionAsked(db);

@@ -54,8 +54,8 @@ export const tabs: readonly Tab[] = [
 /** What the New button offers, in this order. */
 export const newChoices = ['Quotation', 'Invoice', 'Payment', 'Customer'] as const;
 
-/** The pages reached from Settings. `business`, `you`, `look` and `payment` are also the Finish setting up card's items. */
-export type SettingsPage = 'business' | 'you' | 'look' | 'payment' | 'numbers' | 'validity' | 'start' | 'period' | 'opening' | 'presales';
+/** The pages reached from Settings. `business` (Set up your business), `you`, `look` and `payment` are the Finish setting up card's items; `name` and `contact` are Your business's own pages. */
+export type SettingsPage = 'business' | 'name' | 'contact' | 'you' | 'look' | 'payment' | 'numbers' | 'validity' | 'start' | 'period' | 'opening' | 'presales';
 
 /** A screen opened over a tab, with a back button and no tabs or New button. */
 export type Sub =

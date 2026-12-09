@@ -48,7 +48,7 @@ import { clearFixed, stepProblems, type StepId } from './wizard';
 export const today = (): PlainDate => todayAt(Date.now());
 
 type Errors = Record<string, string>;
-const BUSINESS_STEPS: readonly StepId[] = ['contact', 'look', 'payment', 'signature'];
+const BUSINESS_STEPS: readonly StepId[] = ['name', 'look', 'payment', 'signature'];
 
 function message(e: unknown): string {
   if (e instanceof SetupError) return e.message;
@@ -101,7 +101,7 @@ export function useSetupForm(db: Db) {
   function commit(step: StepId | 'allBusiness'): boolean {
     setErrors({});
     if (step === 'allBusiness') return saveBusiness(problemsWith(business));
-    if (step === 'business') {
+    if (step === 'business' || step === 'contact') {
       const problems = businessSetUpProblems(business) as Errors;
       if (Object.keys(problems).length) {
         setErrors(problems);
@@ -255,57 +255,86 @@ function PhoneFields({
   );
 }
 
-/** Set up your business: its own name, phone and address; the rest behind More details. */
-export function BusinessForm({ form }: { form: SetupForm }) {
+/**
+ * The Business's own details. `setup` is Set up your business (name, phone and
+ * address); `name` is Name and logo; `contact` is Contact and address. On each,
+ * the optional fields of that part sit behind More details.
+ */
+export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 'name' | 'contact' }) {
   const { business: b, edit, errors } = form;
   const address = (change: Partial<BusinessDetails['address']>) => {
     edit({ address: { ...b.address, ...change } });
     form.setErrors((e) => clearFixed(e, change));
   };
+  const naming = part !== 'contact';
+  const contact = part !== 'name';
   const more = useMoreDetails({
     groups: [
-      { name: 'trading name', summary: b.tradingAs ? `Trading as ${b.tradingAs}` : '', fields: [{ key: 'tradingAs', label: 'Trading as' }] },
-      { name: 'what you do', summary: b.whatWeDo, fields: [{ key: 'whatWeDo', label: 'What you do' }] },
-      { name: 'building', summary: b.address.building, fields: [{ key: 'building', label: 'Building or complex' }] },
-      { name: 'email', summary: b.email, fields: [{ key: 'email', label: 'Email' }] },
-      { name: 'tax number', summary: b.taxNumber ? `Tax number ${b.taxNumber}` : '', fields: [{ key: 'taxNumber', label: 'Tax number' }] },
+      ...(naming
+        ? [
+            { name: 'trading name', summary: b.tradingAs ? `Trading as ${b.tradingAs}` : '', fields: [{ key: 'tradingAs', label: 'Trading as' }] },
+            { name: 'what you do', summary: b.whatWeDo, fields: [{ key: 'whatWeDo', label: 'What you do' }] },
+          ]
+        : []),
+      ...(contact
+        ? [
+            { name: 'building', summary: b.address.building, fields: [{ key: 'building', label: 'Building or complex' }] },
+            { name: 'email', summary: b.email, fields: [{ key: 'email', label: 'Email' }] },
+            { name: 'tax number', summary: b.taxNumber ? `Tax number ${b.taxNumber}` : '', fields: [{ key: 'taxNumber', label: 'Tax number' }] },
+          ]
+        : []),
     ],
     check: () => problemsWith(b),
   });
   form.moreRef.current = more;
   return (
     <>
-      <TextField label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
-      <PhoneFields phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} />
-      <TextField
-        label="Street address"
-        hint="Stand number and street"
-        value={b.address.line1}
-        onChange={(line1) => address({ line1 })}
-        error={errors.line1}
-      />
-      <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} error={errors.suburb} />
-      <TextField label="Town or city" value={b.address.city} onChange={(city) => address({ city })} error={errors.city} />
+      {naming ? (
+        <TextField label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
+      ) : null}
+      {part === 'name' ? <LogoPicker form={form} /> : null}
+      {contact ? (
+        <>
+          <PhoneFields phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} />
+          <TextField
+            label="Street address"
+            hint="Stand number and street"
+            value={b.address.line1}
+            onChange={(line1) => address({ line1 })}
+            error={errors.line1}
+          />
+          <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} error={errors.suburb} />
+          <TextField label="Town or city" value={b.address.city} onChange={(city) => address({ city })} error={errors.city} />
+        </>
+      ) : null}
       <MoreDetailsRow more={more} />
       <MoreDetailsSheet more={more}>
-        <TextField label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
-        <TextField
-          label="What you do"
-          hint={'For example "Plumbing, tiling and building"'}
-          value={b.whatWeDo}
-          onChange={(whatWeDo) => edit({ whatWeDo })}
-        />
-        <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
-        <TextField
-          label="Email"
-          value={b.email}
-          onChange={(email) => edit({ email })}
-          error={more.problems.email}
-          autoFocus={more.focus === 'email'}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <TextField label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
+        {naming ? (
+          <>
+            <TextField label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
+            <TextField
+              label="What you do"
+              hint={'For example "Plumbing, tiling and building"'}
+              value={b.whatWeDo}
+              onChange={(whatWeDo) => edit({ whatWeDo })}
+            />
+          </>
+        ) : null}
+        {contact ? (
+          <>
+            <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
+            <TextField
+              label="Email"
+              value={b.email}
+              onChange={(email) => edit({ email })}
+              error={more.problems.email}
+              autoFocus={more.focus === 'email'}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <TextField label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
+          </>
+        ) : null}
       </MoreDetailsSheet>
     </>
   );
