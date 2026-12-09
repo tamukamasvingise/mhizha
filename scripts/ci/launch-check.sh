@@ -166,10 +166,15 @@ for mode in light dark; do
   # One item: listed with its price, and tapping it opens the change or delete sheet.
   tap_field Name && adb shell input text 'Labour' || fail "$mode: type the item's name"
   hide_keyboard
-  tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
-  hide_keyboard
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
   hide_keyboard
+  # The Unit sits behind More details, a second page of the item's sheet.
+  tap 'More details[^"]*' || fail "$mode: open the item's More details"
+  tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
+  hide_keyboard
+  tap Done || fail "$mode: back from the item's More details"
+  capture "$mode-price-more"
+  has "$mode-price-more" 'More details. Per day' && pass "$mode: More details sums up the Unit" || fail "$mode: More details sums up the Unit"
   tap 'Add to Price list' && capture "$mode-prices-item" || fail "$mode: add the item"
   has "$mode-prices-item" 'Labour, US\$45\.00 per day' && pass "$mode: the Price list shows the item and its price" ||
     fail "$mode: the Price list shows the item and its price"
@@ -292,11 +297,10 @@ for mode in light dark; do
   wait_for 'Who is it for?' && pass "$mode: New Invoice asks who it is for" || fail "$mode: New Invoice asks who it is for"
   capture "$mode-invoice-who"
   tap 'Test Customer' || fail "$mode: pick the Customer"
-  wait_for 'Which Job?' && pass "$mode: then which Job" || fail "$mode: then which Job"
-  capture "$mode-invoice-job"
-  tap 'Kitchen rewiring, Main site, Open' || fail "$mode: pick the Job"
-  wait_for 'What are you charging for?' && pass "$mode: then the lines" || fail "$mode: then the lines"
+  # The Customer has one open Job, so it is chosen and the Job step is skipped.
+  wait_for 'What are you charging for?' && pass "$mode: one open Job is chosen, then the lines" || fail "$mode: one open Job is chosen, then the lines"
   capture "$mode-invoice-lines-empty"
+  has "$mode-invoice-lines-empty" 'Which Job\?' && fail "$mode: the Job step is skipped" || pass "$mode: the Job step is skipped"
   tap 'Type a line' || fail "$mode: open Type a line"
   tap_field Description && adb shell input text 'Labour' || fail "$mode: type a description"
   hide_keyboard
@@ -308,7 +312,13 @@ for mode in light dark; do
   capture "$mode-invoice-lines"
   tap Next || fail "$mode: tap Next to Check and issue"
   wait_for 'Check and issue' && capture "$mode-invoice-check" || fail "$mode: Check and issue opens"
-  # The Discount is on Check and issue, as an amount or a percentage (US$ | %).
+  has "$mode-invoice-check" 'Kitchen rewiring' && pass "$mode: Check and issue shows the Job chosen" || fail "$mode: Check and issue shows the Job chosen"
+  # The Discount is behind More details, as an amount or a percentage (US$ | %).
+  to_end
+  capture "$mode-invoice-check-more"
+  has "$mode-invoice-check-more" 'content-desc="More details. Due date, order No., Discount"' &&
+    pass "$mode: Due date, Order No. and Discount are behind More details" || fail "$mode: Due date, Order No. and Discount are behind More details"
+  tap 'More details[^"]*' || fail "$mode: open the Invoice's More details"
   found=1
   for _ in 1 2 3; do tap '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
@@ -316,10 +326,10 @@ for mode in light dark; do
   hide_keyboard
   capture "$mode-invoice-check-discount"
   has "$mode-invoice-check-discount" '10% = US\$4\.50' && pass "$mode: the Discount shows as it is typed" || fail "$mode: the Discount shows as it is typed"
+  tap Done || fail "$mode: back from the Invoice's More details"
   to_end
   capture "$mode-invoice-check-end"
-  { has "$mode-invoice-check-discount" 'Total US\$40\.50' || has "$mode-invoice-check-end" 'Total US\$40\.50'; } &&
-    pass "$mode: the Total is after the Discount" || fail "$mode: the Total is after the Discount"
+  has "$mode-invoice-check-end" 'Total US\$40\.50' && pass "$mode: the Total is after the Discount" || fail "$mode: the Total is after the Discount"
   # The Draft preview: its pages marked DRAFT, with nothing to share.
   tap 'Preview the Invoice' || fail "$mode: tap Preview the Invoice"
   wait_for 'marked DRAFT' && pass "$mode: the Draft previews marked DRAFT" || fail "$mode: the Draft previews marked DRAFT"
@@ -354,9 +364,12 @@ for mode in light dark; do
   # A part-payment from the Invoice: the amount fills it, Check Payment, then
   # the Receipt is issued with its PDF and the Invoice is Part-paid.
   tap 'Record Payment' || fail "$mode: tap Record Payment"
-  wait_for 'What it pays, oldest first' && capture "$mode-payment" || fail "$mode: Record Payment opens"
+  # One Invoice is owed, so the Payment names it instead of listing it; Change shows the list.
+  wait_for 'Pays INV-0001' && capture "$mode-payment" && pass "$mode: Record Payment opens on Pays INV-0001" || fail "$mode: Record Payment opens on Pays INV-0001"
   tap_field 'Amount received \(US\$\)' && adb shell input text '20' || fail "$mode: type the amount received"
   hide_keyboard
+  tap 'Change what this Payment pays' || fail "$mode: tap Change"
+  wait_for 'What it pays, oldest first' || fail "$mode: Change lists what it pays"
   capture "$mode-payment-filled"
   has "$mode-payment-filled" 'INV-0001, [^"]*US\$20\.00 from this Payment' &&
     pass "$mode: the amount fills the ticked Invoice" || fail "$mode: the amount fills the ticked Invoice"
@@ -391,7 +404,6 @@ for mode in light dark; do
   tap 'New Quotation, Invoice, Payment or Customer' && tap 'Quotation, Offer a price for a Job' || fail "$mode: New offers a Quotation"
   wait_for 'Who is it for?' || fail "$mode: New Quotation asks who it is for"
   tap 'Test Customer' || fail "$mode: pick the Quotation's Customer"
-  wait_for 'Which Job?' && tap 'Kitchen rewiring, Main site, Open' || fail "$mode: pick the Quotation's Job"
   wait_for 'What are you quoting for?' && pass "$mode: New Quotation asks what you are quoting for" || fail "$mode: New Quotation asks what you are quoting for"
   tap 'Type a line' || fail "$mode: open Type a line on the Quotation"
   tap_field Description && adb shell input text 'Wiring' || fail "$mode: type the Quotation line"
@@ -400,8 +412,11 @@ for mode in light dark; do
   hide_keyboard
   tap 'Add line' || fail "$mode: add the Quotation line"
   tap Next || fail "$mode: tap Next to check the Quotation"
-  wait_for 'Valid until' && capture "$mode-quotation-check" || fail "$mode: the Quotation's check step asks Valid until"
+  wait_for 'Check and issue' && to_end || fail "$mode: the Quotation's check step opens"
+  # Valid until, Deposit asked, Lead time and Discount are behind More details.
+  tap 'More details. Valid until[^"]*' && capture "$mode-quotation-check" || fail "$mode: the Quotation's More details offer Valid until"
   has "$mode-quotation-check" '30 days after issue' && pass "$mode: a Quotation is valid for 30 days unless changed" || fail "$mode: a Quotation is valid for 30 days unless changed"
+  tap Done || fail "$mode: back from the Quotation's More details"
   to_end
   capture "$mode-quotation-check-end"
   tap 'Issue QUO-0001' || fail "$mode: tap Issue QUO-0001"
@@ -468,6 +483,9 @@ for mode in light dark; do
   has "$mode-customer-credit" 'US\$9\.50' && pass "$mode: the Customer shows the Credit held apart" || fail "$mode: the Customer shows the Credit held apart"
   tap 'Refund money you hold' || fail "$mode: tap Refund money you hold"
   wait_for 'Pay back to' && capture "$mode-refund" || fail "$mode: the Refund opens"
+  # Only Credit is held, so it is chosen, with all of it as the amount.
+  has "$mode-refund" 'Credit, US\$9\.50 held, chosen' && has "$mode-refund" 'text="9\.50"' &&
+    pass "$mode: the one Credit held is chosen, all of it filled in" || fail "$mode: the one Credit held is chosen, all of it filled in"
   to_end
   tap_field Reason && adb shell input text 'Not%sneeded' || fail "$mode: type the Refund reason"
   hide_keyboard
@@ -484,11 +502,15 @@ for mode in light dark; do
   to_end
   tap 'Add opening balance' && capture "$mode-opening-add" || fail "$mode: open Add opening balance"
   has "$mode-opening-add" 'From your old records' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
-  tap_field 'Old invoice number' && adb shell input text '1234' || fail "$mode: type the old invoice number"
-  hide_keyboard
   tap_field 'Amount still owed \(US\$\)' || { to_end; tap_field 'Amount still owed \(US\$\)'; } || fail "$mode: find the amount owed"
   adb shell input text '450'
   hide_keyboard
+  to_end
+  # The old invoice number is on the sheet's second page, behind More details.
+  tap 'More details[^"]*' || fail "$mode: open the Opening balance's More details"
+  tap_field 'Old invoice number' && adb shell input text '1234' || fail "$mode: type the old invoice number"
+  hide_keyboard
+  tap Done || fail "$mode: back from the Opening balance's More details"
   to_end
   tap Save || fail "$mode: save the Opening balance"
   sleep 2

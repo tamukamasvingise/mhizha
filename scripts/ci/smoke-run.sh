@@ -141,7 +141,7 @@ step "Quotation, Accepted"
 tap Home
 tap 'New Quotation, Invoice, Payment or Customer' && tap 'Quotation, Offer a price for a Job' || fail "New offers a Quotation"
 wait_for 'Who is it for?' && tap 'Test Customer' || fail "pick the Quotation's Customer"
-wait_for 'Which Job?' && tap 'Kitchen rewiring, Main site, Open' || fail "pick the Quotation's Job"
+# One open Job: it is chosen and the Job step is skipped.
 wait_for 'What are you quoting for?' || fail "the Quotation asks for its lines"
 tap 'Type a line' || fail "open Type a line"
 tap_field Description && adb shell input text 'Wiring' || fail "type the line"
@@ -179,7 +179,7 @@ wait_for 'Unpaid · US\$100\.00' || fail "back from the Share menu"
 
 step "Payment, with its Receipt"
 tap 'Record Payment' || fail "tap Record Payment"
-wait_for 'What it pays, oldest first' || fail "Record Payment opens"
+wait_for 'Pays INV-0001' || fail "Record Payment opens on Pays INV-0001"
 tap_field 'Amount received \(US\$\)' && adb shell input text '100' || fail "type the amount"
 hide_keyboard
 tap 'Check Payment' && wait_for 'Save and issue Receipt' || fail "check the Payment"
