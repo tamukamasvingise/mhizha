@@ -215,7 +215,9 @@ for mode in light dark; do
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
   hide_keyboard
   # The Unit sits behind More details, a second page of the item's sheet.
-  tap 'More details[^"]*' || fail "$mode: open the item's More details"
+  # A busy emulator now and then drops this tap: tap again if the Unit field is not there.
+  { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } ||
+    { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } || fail "$mode: open the item's More details"
   tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
   hide_keyboard
   tap Done || fail "$mode: back from the item's More details"
