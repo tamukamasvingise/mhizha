@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDb } from '../shell/Records';
 import type { SettingsPage } from '../shell/navigation';
+import { HowThisWorks } from '../help/HowThisWorks';
+import type { HowTopicId } from '../help/help';
 import { Toggle } from '../ui/fields';
 import { Icon } from '../ui/Icon';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../ui/parts';
@@ -254,6 +256,9 @@ const PAGE_LEADS: Record<SettingsPage, string | null> = {
   presales: 'Your sales each month for the last year, for the VAT limit.',
 };
 
+/** The How this works topic a page links to, below its lead. */
+const PAGE_TOPICS: Partial<Record<SettingsPage, HowTopicId>> = { start: 'start-date', opening: 'opening-balances', presales: 'sales-before' };
+
 function PageBody({ page, form }: { page: SettingsPage; form: SetupForm }) {
   if (page === 'business') return <BusinessForm form={form} part="setup" />;
   if (page === 'name') return <BusinessForm form={form} part="name" />;
@@ -308,6 +313,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
       <KeyboardAvoidingView behavior="padding" style={local.root}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
           {lead ? <Lead>{lead}</Lead> : null}
+          {PAGE_TOPICS[page] ? <HowThisWorks topic={PAGE_TOPICS[page]} /> : null}
           <PageBody page={page} form={form} />
           {fixed ? null : <Button primary label="Save" onPress={save} />}
           <FormError text={form.errors.form ?? (problems ? 'Fix what is marked above, then Save again.' : undefined)} />

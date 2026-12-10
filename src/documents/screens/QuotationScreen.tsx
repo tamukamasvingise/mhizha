@@ -64,7 +64,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
     ['Valid until', longDate(q.validUntil)],
   ];
   if (q.depositAsked) facts.push(['Deposit asked', formatUsd(q.depositAsked)]);
-  if (q.depositHeld > 0) facts.push(['Deposit held', `${formatUsd(q.depositHeld)}, applied when you issue an Invoice from it`]);
+  if (q.depositHeld > 0) facts.push(['Deposit held', `${formatUsd(q.depositHeld)}, taken off its Invoice`]);
   if (q.leadTime) facts.push(['Lead time', q.leadTime]);
 
   const open = q.status === 'issued' || q.status === 'expired' || q.status === 'declined';
@@ -95,7 +95,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
         {q.status === 'expired' ? (
           <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
             <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This Quotation expired on ${longDate(q.validUntil)}.`}</Text>
-            <Text style={[parts.small, { color: c.label }]}>You can still mark it Accepted, or make a Revision with new prices.</Text>
+            <Text style={[parts.small, { color: c.label }]}>You can still mark it Accepted, or make a Revision.</Text>
           </View>
         ) : null}
 
@@ -180,7 +180,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
       />
       <DeclineSheet visible={sheet === 'decline'} q={q} onClose={() => setSheet(null)} onDone={(date) => attempt(() => d.decline(id, date), `${q.number} marked Declined.`)} />
       <Sheet visible={sheet === 'undo'} title="Undo Accepted?" onClose={() => setSheet(null)}>
-        <Text style={[parts.body, { color: c.fg }]}>{`${q.number} goes back to waiting for an answer. Nothing is invoiced from it yet.`}</Text>
+        <Text style={[parts.body, { color: c.fg }]}>{`${q.number} goes back to waiting for an answer.`}</Text>
         <DepositMoves q={q} />
         <Button primary label="Undo Accepted" onPress={() => attempt(() => d.undoAccept(id), `${q.number} is waiting for an answer again.`)} />
       </Sheet>
@@ -197,7 +197,7 @@ function DepositMoves({ q }: { q: Quotation }) {
     <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
       <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`The ${formatUsd(q.depositHeld)} Deposit moves to Credit`}</Text>
       <Text style={[parts.small, { color: c.label }]}>
-        It stays the Customer's money, held for them. You can apply it to another Invoice or refund it.
+        Still their money. Use it on another Invoice, or refund it.
       </Text>
     </View>
   );
@@ -243,7 +243,7 @@ function AnswerSheet({
   return (
     <Sheet visible={visible} title={invoiceAfter ? `Accept ${q.number} first?` : `Mark ${q.number} Accepted`} onClose={onClose}>
       {invoiceAfter ? (
-        <Text style={[parts.body, { color: c.fg }]}>An Invoice comes from an Accepted Quotation. Mark it Accepted, then the Draft Invoice opens.</Text>
+        <Text style={[parts.body, { color: c.fg }]}>Mark it Accepted first. Then the Draft Invoice opens.</Text>
       ) : null}
       {warning ? (
         <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -262,7 +262,7 @@ function DeclineSheet({ visible, q, onClose, onDone }: { visible: boolean; q: Qu
   const [date, setDate] = useState(today);
   return (
     <Sheet visible={visible} title={`Mark ${q.number} Declined`} onClose={onClose}>
-      <Text style={[parts.body, { color: c.fg }]}>It stays in your records, and can still be marked Accepted if the Customer changes their mind.</Text>
+      <Text style={[parts.body, { color: c.fg }]}>It stays in your records and can still be Accepted later.</Text>
       <DepositMoves q={q} />
       <DateField label="Date declined" value={date} min={q.issueDate} max={today} onChange={setDate} />
       <Button primary label="Mark Declined" onPress={() => onDone(date)} />
@@ -277,7 +277,7 @@ function CancelSheet({ visible, q, onClose, onDone }: { visible: boolean; q: Quo
   return (
     <Sheet visible={visible} title={`Cancel ${q.number}?`} onClose={onClose}>
       <Text style={[parts.body, { color: c.fg }]}>
-        For a Quotation issued by mistake. It stays in your records marked Cancelled, and its number is never used again.
+        For a Quotation issued by mistake. It stays marked Cancelled; its number is never used again.
       </Text>
       <DepositMoves q={q} />
       <TextField label="Why is it cancelled?" hint='For example "Sent to the wrong Customer"' value={reason} onChange={setReason} error={error} />

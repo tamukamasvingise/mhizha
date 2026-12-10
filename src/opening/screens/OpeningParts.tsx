@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { formatUsd, parseUsd } from '../../core';
 import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
@@ -217,7 +218,7 @@ export function AddOpeningSheet({
   return (
     <Sheet visible={visible} title="Add opening balance" onClose={onClose}>
       <Text style={[parts.body, { color: c.label }]}>
-        {`From your old records: money a customer owed you, or you held for them, on your Start date, ${longDate(start)}.`}
+        {`Money customers owed you, or you held for them, on ${longDate(start)}.`}
       </Text>
       {customerId ? null : (
         <>
@@ -235,7 +236,7 @@ export function AddOpeningSheet({
           {who === NEW_CUSTOMER ? (
             <TextField
               label="Customer's name"
-              hint="You can add their phone and address later, from the Customer."
+              hint="Add their phone later, from the Customer"
               value={newName}
               onChange={setNewName}
               error={problems.newName ?? problems.name}
@@ -368,7 +369,7 @@ export function OpeningItemSheet({
                 </List>
               ) : (
                 <Text style={[parts.small, { color: c.label }]}>
-                  If you make the Quotation for this money again in Mhizha and it is Accepted, this Credit can become its Deposit here.
+                  An Accepted Quotation for this work can take it as its Deposit.
                 </Text>
               )}
               {problems.quotation ? <ProblemLine text={problems.quotation} /> : null}
@@ -381,7 +382,7 @@ export function OpeningItemSheet({
             <View style={local.group}>
               <TextField
                 label="Never going to be paid? Say why"
-                hint='For example "Business closed down". It shows as Closed, and can be undone.'
+                hint='For example "Business closed down"'
                 value={why}
                 onChange={setWhy}
                 error={problems.writeOff}
@@ -426,7 +427,8 @@ export function OpeningItemSheet({
             <View style={local.group}>
               <TextField label="Reason to cancel" value={reason} onChange={setReason} error={problems.reason} />
               <Button danger label="Cancel this opening balance" onPress={() => attempt(() => ob.cancel(x.id, reason), 'Opening balance cancelled.')} />
-              <Text style={[parts.small, { color: c.label }]}>If it was wrong, cancel it and add it again. A debt that will never be paid is written off instead.</Text>
+              <Text style={[parts.small, { color: c.label }]}>If it was wrong, cancel it and add it again.</Text>
+              <HowThisWorks topic="opening-balances" />
             </View>
           ) : null}
           {problems.clock ? <ProblemLine text={problems.clock} /> : null}

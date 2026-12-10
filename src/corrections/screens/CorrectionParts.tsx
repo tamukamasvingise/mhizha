@@ -121,7 +121,7 @@ export function CancelSheet({
           ))}
           <Text style={[parts.small, { color: c.label }]}>
             {replace
-              ? 'It stays in your records marked Cancelled, dated today. A Draft copy opens for you to put right and issue under a new number.'
+              ? 'It stays marked Cancelled, dated today. A Draft copy opens to correct and issue.'
               : 'It stays in your records marked Cancelled, dated today, and its number is never used again.'}
           </Text>
           <TextField
@@ -177,7 +177,7 @@ export function WriteOffSheet({
   };
   return (
     <Sheet visible={visible} title={`Write off ${name}?`} onClose={onClose}>
-      <Text style={[parts.body, { color: c.fg }]}>{`${formatUsd(amount)} is closed as never going to be paid. It shows as Closed, and you can undo this.`}</Text>
+      <Text style={[parts.body, { color: c.fg }]}>{`${formatUsd(amount)} is closed as never to be paid. You can undo this.`}</Text>
       <Text style={[parts.small, { color: c.label }]}>For a price change or a mistake, cancel and replace it instead.</Text>
       <TextField
         label="Why will it never be paid?"

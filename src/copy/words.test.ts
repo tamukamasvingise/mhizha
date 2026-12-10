@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lossWarnings, toShortenInTicket10 } from './allowList';
+import { lossWarnings } from './allowList';
 import { countWords, LIMITS, LOSS_WARNING_LIMIT, readLines, type Line } from './lines';
 
 // The words test: every lead and hint in the screens and in Help keeps to the
@@ -12,7 +12,7 @@ const appLines: Line[] = readdirSync('src', { recursive: true, encoding: 'utf8' 
   .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && !f.startsWith('copy/'))
   .flatMap((f) => readLines(readFileSync(join('src', f), 'utf8'), `src/${f}`));
 
-const allowed = new Set([...lossWarnings, ...toShortenInTicket10]);
+const allowed = new Set(lossWarnings);
 const tooLong = (l: Line) => l.words > LIMITS[l.kind];
 const show = (l: Line) => `${l.file}:${l.line} ${l.kind} of ${l.words} words: ${l.text}`;
 

@@ -37,8 +37,8 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
       <View style={[styles.note, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
         <Text style={[parts.small, { color: c.label }]}>
           {page
-            ? `${page.pages === 1 ? 'One page' : `${page.pages} pages`}, marked DRAFT. A Draft can't be shared. Issue it to share the PDF.`
-            : 'The preview could not be made. Go back and try again; if it keeps happening, send a problem report from Settings.'}
+            ? `${page.pages === 1 ? 'One page' : `${page.pages} pages`}, marked DRAFT. Issue it to share the PDF.`
+            : 'Could not make the preview. Try again, or send a problem report.'}
         </Text>
       </View>
       {page ? (

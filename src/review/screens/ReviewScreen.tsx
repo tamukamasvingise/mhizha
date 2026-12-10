@@ -1,5 +1,6 @@
 import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { longDate, today } from '../../dates';
 import { useDocuments } from '../../documents/screens/common';
 import { WriteOffSheet } from '../../corrections/screens/CorrectionParts';
@@ -31,7 +32,7 @@ export function useReview(): Review {
 /** Home's "Open review" card: a grey notice, never a pop-up. */
 export function ReviewCard({ card, onOpen }: { card: Card; onOpen: () => void }) {
   const c = useColours();
-  const body = 'A few questions about your records. Answer them when it suits you; nothing waits for them.';
+  const body = 'Questions about your records. Answer them when it suits you.';
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
       <View accessible accessibilityRole="summary" accessibilityLabel={`${card.title}. ${body}`} style={styles.text}>
@@ -80,7 +81,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
             />
           ))}
         </List>
-        <Text style={[parts.small, { color: c.label }]}>A Lost number stays used and carries no money. If a copy turns up, enter it again.</Text>
+        <Text style={[parts.small, { color: c.label }]}>Lost numbers stay used. Enter one again if a copy turns up.</Text>
       </Section>
     ) : null;
 
@@ -94,7 +95,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
             title="No review yet"
             body={
               first
-                ? `Your first review is ready on ${longDate(first)}, when your first Accounting period ends.`
+                ? `Your first review is ready on ${longDate(first)}.`
                 : 'Your first review is ready when your first Accounting period ends.'
             }
           />
@@ -153,8 +154,8 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
       <ScrollView contentContainerStyle={styles.main}>
         <Text style={[parts.body, { color: c.label }]}>
           {open.name
-            ? `${longDate(open.start)} to ${longDate(open.end)}. Answer what you can now; the rest waits, and nothing is locked.`
-            : 'Account for every number issued after your last Backup: enter each again from the copy the Customer has, or mark it lost.'}
+            ? `${longDate(open.start)} to ${longDate(open.end)}. Answer what you can now; the rest waits.`
+            : 'Enter again, or mark lost, each number issued after your Backup.'}
         </Text>
         {open.items.length === 0 ? (
           <View accessible style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -162,7 +163,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
               {open.finishedOn ? `✓ Review finished on ${longDate(open.finishedOn)}` : '✓ Nothing to answer'}
             </Text>
             <Text style={[parts.body, { color: c.fg }]}>
-              {`Nothing is left to answer for ${open.name}. New questions show here if your records change.`}
+              {`Nothing is left to answer for ${open.name}.`}
             </Text>
           </View>
         ) : (
@@ -174,8 +175,9 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
               {item.numbers ? (
                 <>
                   <Text style={[parts.small, { color: c.label }]}>
-                    Enter each again on the day it was first issued, from the copy the Customer has. Invoices first, then Receipts.
+                    From the Customer's copy, Invoices first, then Receipts.
                   </Text>
+                  <HowThisWorks topic="reentry" />
                   {item.numbers.map((n) => (
                     <View key={n.label} style={styles.number}>
                       <View accessible style={styles.numberText}>
@@ -249,7 +251,7 @@ function LostSheet({ printed, onClose, onSave }: { printed: string; onClose: () 
   return (
     <Sheet visible title={`Mark ${printed} as lost?`} onClose={onClose}>
       <Text style={[parts.body, { color: c.fg }]}>
-        {`The number stays used and shows as Lost. It carries no money. If a copy turns up, you can still enter it again.`}
+        The number stays used, shows as Lost and carries no money. You can still enter it later.
       </Text>
       <TextField label="Why it can't be entered again" hint='For example "No copy survives"' value={reason} onChange={setReason} error={problems.reason ?? problems.number} />
       <Button primary label="Mark as lost" onPress={() => attempt(() => onSave(reason))} />

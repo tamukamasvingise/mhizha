@@ -1,3 +1,4 @@
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
@@ -87,8 +88,8 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
       lead = fixed
         ? `It is for the Customer of its Quotation.`
         : draft?.reentry || reentry !== undefined
-          ? `Pick the Customer named on their copy of ${draft?.reentry?.printed ?? d.printedNumber(kind, reentry!)}. It is saved as a Draft as you go.`
-          : `Pick the Customer. The ${name} is saved as a Draft as you go.`;
+          ? `Pick the Customer named on their copy of ${draft?.reentry?.printed ?? d.printedNumber(kind, reentry!)}.`
+          : undefined;
       body = fixed ? <FixedChoice title={p.customer(draft!.customerId).name} /> : <WhoStep draft={draft} kind={kind} reentry={reentry} nav={nav} />;
       if (draft) next = { label: 'Next', onPress: () => goTo('job', draft.id) };
       break;
@@ -114,18 +115,18 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
       break;
     case 'lines':
       lead = draft!.quotationId
-        ? 'Copied from the Quotation. Change the lines if the work changed, or keep only the part you are invoicing now.'
+        ? 'Copied from the Quotation. Change them to match the work done.'
         : draft!.reentry
-          ? `Type the lines as they are on the Customer's copy. If no copy survives, tap Details lost and enter the real total.`
-          : `Add lines from your Price list or type them. Prices can be changed for this ${name} only.`;
+          ? "Type the lines from the Customer's copy, or tap Details lost."
+          : 'Pick from your Price list, or type your own.';
       body = <LinesStep draft={draft!} onChange={refresh} />;
       next = { label: 'Next', onPress: () => goTo('check', draft!.id) };
       break;
     case 'check':
       lead =
         kind === 'QUO'
-          ? 'Once issued, the Quotation gets its number and can no longer be changed. To change it later, make a Revision.'
-          : 'Once issued, the Invoice gets its number and can no longer be changed.';
+          ? "Once issued it can't be changed. Make a Revision instead."
+          : "Once issued, an Invoice can't be changed.";
       body = <CheckStep draft={draft!} nav={nav} onChange={refresh} />;
       break;
   }
@@ -271,7 +272,7 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
       {fromQuotations.length > 0 ? (
         <Section title="Or from an Accepted Quotation">
           <Text style={[parts.small, { color: c.label }]}>
-            {`If ${draft.reentry!.printed} was made from a Quotation, pick it. Its Job and lines are copied, and its Deposit is applied again.`}
+            {`If ${draft.reentry!.printed} came from a Quotation, pick it.`}
           </Text>
           <List>
             {fromQuotations.map((q, i) => (
@@ -419,7 +420,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
           </List>
         ) : (
           <Text style={[parts.body, { color: c.label }]}>
-            Your Price list is empty. Add items in Settings, Price list, or type a line here.
+            No Price list items. Type a line, or add them in Settings.
           </Text>
         )}
       </Sheet>
@@ -434,6 +435,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
         />
       ) : null}
       <LineSheet
+        name={DOCUMENT_TYPES[draft.type as Kind].name}
         editing={editing}
         onClose={() => setEditing(null)}
         onSave={(line) => {
@@ -466,8 +468,9 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
   return (
     <Sheet visible title="Details lost" onClose={onClose}>
       <Text style={[parts.body, { color: c.fg }]}>
-        No copy survives, but you know the Customer and the total. The lines become one line, "Details lost after a restore", at that total, so balances stay right.
+        No copy survives? Enter the real total. It becomes one line, "Details lost after a restore".
       </Text>
+      <HowThisWorks topic="reentry" />
       <TextField
         label="Real total (US$)"
         value={text}
@@ -486,11 +489,14 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
 const blankLine: LineInput = { priceListItemId: null, description: '', unit: '', quantity: 1000, unitPrice: 0 };
 
 function LineSheet({
+  name,
   editing,
   onClose,
   onSave,
   onRemove,
 }: {
+  /** The Document's name, such as Invoice. */
+  name: string;
   editing: Editing;
   onClose: () => void;
   onSave: (line: LineInput) => void;
@@ -539,7 +545,7 @@ function LineSheet({
         <>
           <TextField label="Description" value={f.description} onChange={set('description')} error={errors.description} autoFocus={f.description === ''} />
           <TextField label="Quantity" value={f.quantity} onChange={set('quantity')} error={errors.quantity} keyboardType="decimal-pad" />
-          <TextField label="Unit price (US$)" hint="Changes this Document only, not the Price list" value={f.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} keyboardType="decimal-pad" />
+          <TextField label="Unit price (US$)" hint={editing?.line.priceListItemId ? `Changes this ${name} only` : undefined} value={f.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} keyboardType="decimal-pad" />
           <MoreDetailsRow more={more} />
           <Button primary label={isNew ? 'Add line' : 'Save line'} onPress={save} />
           {!isNew ? <Button label="Remove line" onPress={onRemove} /> : null}
@@ -656,7 +662,7 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
     <View style={styles.group}>
       <TextField
         label="Discount (US$)"
-        hint={`This Invoice's share of the ${formatUsd(from.discount)} Discount on ${from.number}. ${formatUsd(from.discountLeft)} of it is left.`}
+        hint={`${formatUsd(from.discountLeft)} left of the ${formatUsd(from.discount)} Discount on ${from.number}`}
         value={text}
         onChange={apply}
         error={error}
@@ -667,7 +673,7 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
           <SmallButton label={`Use the share, ${formatUsd(from.suggestedShare)}`} onPress={() => apply((from.suggestedShare / 100).toFixed(2))} />
         </View>
       ) : null}
-      <Text style={[parts.small, { color: c.label }]}>The share is worked out from this Invoice's Subtotal; the last Invoice takes what is left.</Text>
+      <HowThisWorks topic="discount-share" />
     </View>
   );
 }
@@ -687,7 +693,7 @@ function OverNotice({ draft }: { draft: Draft }) {
       </Text>
       {from.over > 0 ? (
         <Text accessibilityLiveRegion="polite" style={[parts.small, parts.strong, { color: c.fg }]}>
-          {`This Invoice and earlier ones come to ${formatUsd(from.over)} more than ${from.number}. You can still issue it.`}
+          {`${formatUsd(from.over)} more than ${from.number} with earlier Invoices. You can still issue it.`}
         </Text>
       ) : null}
     </View>
@@ -836,7 +842,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       setProblems({ ...problems, ...e.problems });
     }
   };
-  const dated = re ? `dated ${longDate(issueDay)}, the day it was first issued` : `dated today, ${longDate(today)}`;
+  const owedFrom = re ? longDate(issueDay) : 'today';
 
   return (
     <View style={styles.group}>
@@ -845,12 +851,12 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
           <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
             <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${re.printed}`}</Text>
             <Text style={[parts.small, { color: c.label }]}>
-              {`It keeps the number it was first issued under, and its PDF says it was re-entered after a restore.`}
+              It keeps its number. Its PDF says it was entered again.
             </Text>
           </View>
           <DateField
             label="Date first issued"
-            hint={re.from ? `The date on the Customer's copy, from ${longDate(re.from)} to ${longDate(re.to)}` : "The date on the Customer's copy"}
+            hint={re.from ? `The date on their copy, ${longDate(re.from)} to ${longDate(re.to)}` : 'The date on their copy'}
             value={re.issueDate ?? ''}
             empty="Pick the date"
             min={re.from || undefined}
@@ -905,7 +911,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             ))}
           </List>
         ) : (
-          <Text style={[parts.body, { color: c.label }]}>{`No lines yet. Tap Change lines to add what you are ${quotation ? 'quoting' : 'charging'} for.`}</Text>
+          <Text style={[parts.body, { color: c.label }]}>No lines yet. Tap Change lines to add them.</Text>
         )}
         {problems.lines ? <ProblemText text={problems.lines} /> : null}
       </Section>
@@ -921,7 +927,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             <View style={styles.group}>
               <TextField
                 label="Deposit to apply (US$)"
-                hint={`${formatUsd(from.depositHeld)} Deposit is held on ${from.number}. Up to the Invoice Total is applied; the rest waits for the next Invoice.`}
+                hint={`${formatUsd(from.depositHeld)} Deposit held on ${from.number}.`}
                 value={depositText ?? (depositMost / 100).toFixed(2)}
                 onChange={(t) => {
                   setDepositText(t);
@@ -936,13 +942,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                   <SmallButton label={`Apply ${formatUsd(depositMost)}`} onPress={() => setDepositText(null)} />
                 </View>
               ) : null}
+              <HowThisWorks topic="deposit-credit" />
             </View>
           ) : null}
           {replacing && creditMost > 0 ? (
             <View style={styles.group}>
               <TextField
                 label="Credit to apply (US$)"
-                hint={`${customer.name} has ${formatUsd(replacing.creditHeld)} Credit with you. Apply it only if they agree; a "Credit applied" Receipt is issued. Enter 0 to apply none.`}
+                hint={`${customer.name} has ${formatUsd(replacing.creditHeld)} Credit. Use if they agree.`}
                 value={creditText ?? (creditSuggested / 100).toFixed(2)}
                 onChange={(t) => {
                   setCreditText(t);
@@ -957,12 +964,13 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                   <SmallButton label={`Apply ${formatUsd(creditSuggested)}`} onPress={() => setCreditText(null)} />
                 </View>
               ) : null}
+              {from && from.depositHeld > 0 ? null : <HowThisWorks topic="deposit-credit" />}
             </View>
           ) : null}
           {needsDepositReceipt ? (
             <TextField
               label={'"Deposit applied" Receipt number'}
-              hint={`The REC number in "Deposit applied (REC-…)" on the Customer's copy of ${re!.printed}`}
+              hint={'From "Deposit applied (REC-…)" on their copy'}
               value={depositReceiptText}
               onChange={(t) => {
                 setDepositReceipt(t);
@@ -976,7 +984,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
           {needsCreditReceipt ? (
             <TextField
               label={'"Credit applied" Receipt number'}
-              hint={`The REC number in "Credit applied (REC-…)" on the Customer's copy of ${re!.printed}`}
+              hint={'From "Credit applied (REC-…)" on their copy'}
               value={creditReceiptText}
               onChange={(t) => {
                 setCreditReceipt(t);
@@ -987,6 +995,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               keyboardType="number-pad"
             />
           ) : null}
+          {needsDepositReceipt || needsCreditReceipt ? <HowThisWorks topic="reentry" /> : null}
         </>
       )}
       {problems.clock ? <ProblemText text={problems.clock} /> : null}
@@ -1011,19 +1020,19 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
           <>
             <Text style={[parts.body, { color: c.fg }]}>
               {quotation
-                ? `${formatUsd(draft.totals.total)} for ${customer.name}, ${dated}, valid until ${longDate(validUntil)}. Nobody owes anything until you invoice it. It can no longer be changed or deleted; its PDF is made once, ready to share.`
-                : `${customer.name} will owe you ${formatUsd(draft.totals.total)}. The Invoice is ${dated}, and can no longer be changed or deleted. Its PDF is made once, ready to share.`}
+                ? `${formatUsd(draft.totals.total)} for ${customer.name}, valid until ${longDate(validUntil)}. It can't be changed or deleted after this.`
+                : `${customer.name} will owe you ${formatUsd(draft.totals.total)} from ${owedFrom}. It can't be changed or deleted after this.`}
             </Text>
             {!quotation && toApply ? (
               <Text style={[parts.body, { color: c.fg }]}>
-                {`${formatUsd(toApply)} of the Deposit is applied, with a "Deposit applied" Receipt, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
+                {`Uses ${formatUsd(toApply)} of the Deposit, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
                   from && from.depositHeld > toApply ? ` ${formatUsd(from.depositHeld - toApply)} stays held for the next Invoice.` : ''
                 }`}
               </Text>
             ) : null}
             {!quotation && creditToApply ? (
               <Text style={[parts.body, { color: c.fg }]}>
-                {`${formatUsd(creditToApply)} of ${customer.name}'s Credit is applied, with a "Credit applied" Receipt. No new money is received.`}
+                {`Uses ${formatUsd(creditToApply)} of ${customer.name}'s Credit. No new money comes in.`}
               </Text>
             ) : null}
             {draft.revisesId ? (

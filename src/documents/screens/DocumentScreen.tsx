@@ -218,7 +218,7 @@ export function PdfPart({ id, number, primary = true }: { id: string; number: st
         console.warn('MHIZHA_PDF_ERROR ' + (e instanceof Error ? e.message : String(e)));
         if (!live) return;
         setState('failed');
-        const text = `The ${cancelled ? 'CANCELLED copy of the ' : ''}PDF of ${number} could not be made. Tap Try again.`;
+        const text = `The ${cancelled ? 'CANCELLED copy of the ' : ''}PDF of ${number} could not be made. Try again, or send a problem report.`;
         setProblem(text);
         AccessibilityInfo.announceForAccessibility(text);
       },
@@ -233,7 +233,7 @@ export function PdfPart({ id, number, primary = true }: { id: string; number: st
     setProblem(null);
     shareDocumentPdf(db, d, id).catch((e: unknown) => {
       db.logError('share pdf', e);
-      const text = 'The PDF could not be shared. Try again; if it keeps happening, send a problem report from Settings.';
+      const text = 'The PDF could not be shared. Try again, or send a problem report.';
       setProblem(text);
       AccessibilityInfo.announceForAccessibility(text);
     });

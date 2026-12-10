@@ -85,12 +85,12 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
         {items.length === 0 ? (
           <EmptyState
             title="No items yet"
-            body="Save the work and materials you charge for often, like labour per day or a bag of cement. They fill in Document lines."
+            body="Save what you charge for often, like a day's labour or cement."
           />
         ) : (
           <>
             <Text style={[parts.body, { color: c.label }]}>
-              Saved items fill in Document lines. Prices can still be changed on each Document. Not stock.
+              They fill in Document lines, where prices can still change.
             </Text>
             <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>
               {items.map((item, i) => (

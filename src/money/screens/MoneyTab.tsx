@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { longDate, shortDate, todayAt } from '../../dates';
 import { lastRecordedAt } from '../../ledger';
 import { useReview } from '../../review/screens/ReviewScreen';
@@ -95,7 +96,7 @@ export function MoneyTab({ onReview }: { onReview: () => void }) {
               <Text style={[parts.small, { color: c.label }]}>{[`Payments ${formatUsd(f.payments)}`, ...takenOff].join(' · ')}</Text>
             ) : null}
             <Text style={[parts.small, { color: c.label }]}>
-              After Refunds. “Deposit applied” and “Credit applied” Receipts are not new money and are left out.
+              After Refunds, without Deposits or Credit used on Invoices.
             </Text>
           </View>
           <List>
@@ -117,8 +118,9 @@ export function MoneyTab({ onReview }: { onReview: () => void }) {
               <Row title="Credit you hold" right={<Amount cents={f.on.credit} />} />
             </List>
             <Text style={[parts.small, { color: c.label }]}>
-              Deposits and Credit are your Customers' money until used. They are not counted as earned.
+              Your Customers' money until used, so not counted as earned.
             </Text>
+            <HowThisWorks topic="deposit-credit" />
           </Section>
         </>
       ) : null}
@@ -173,16 +175,19 @@ function VatLimit({ vat }: { vat: VatThreshold }) {
         />
       </List>
       <Text style={[parts.small, { color: c.label }]}>
-        {`A Business may have to register for VAT once its sales pass US$25,000 in 12 months. Mhizha warns you at US$20,000 and above US$25,000. It cannot see sales you expect, so ask ZIMRA or an accountant.${
-          vat.beforeStartBlank ? ' ' + BLANK : ''
-        }`}
+        VAT registration may apply above US$25,000. Ask ZIMRA or an accountant.
       </Text>
+      {vat.beforeStartBlank ? (
+        <>
+          <Text style={[parts.small, { color: c.label }]}>{BLANK}</Text>
+          <HowThisWorks topic="sales-before" />
+        </>
+      ) : null}
     </Section>
   );
 }
 
-const BLANK =
-  'This total leaves out your sales before your Start date, which were left blank. Enter them in Settings, Sales before your Start date.';
+const BLANK = 'Leaves out sales before your Start date. Add them in Settings, Records.';
 
 /** The VAT threshold warning: a grey card with a bold title. On Home it carries Got it and See sales. */
 export function VatNotice({ vat, onGotIt, onSeeSales }: { vat: VatThreshold; onGotIt?: () => void; onSeeSales?: () => void }) {

@@ -29,7 +29,7 @@ export function SignatureAsk({ onSigned }: { onSigned: () => void }) {
             setSignature(db, await keepSignature(db, svg));
           } catch (e) {
             console.warn('MHIZHA_SIGNATURE_ERROR ' + (e instanceof Error ? e.message : String(e)));
-            setError('Mhizha could not keep the signature. Try again.');
+            setError('Mhizha could not keep the signature. Try again, or send a problem report.');
             return;
           }
           setError('');

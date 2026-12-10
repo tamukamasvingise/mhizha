@@ -161,8 +161,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
           {phase.kind === 'confirm' ? (
             <>
               <Lead>
-                Restoring replaces everything on this phone with the records in the backup. Mhizha keeps a copy of the records here now
-                first.
+                This replaces everything on this phone. A copy of what's here is kept first.
               </Lead>
               <TextField
                 label={`Type ${CONFIRM_WORD} to go on`}
@@ -192,7 +191,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
           {phase.kind === 'pick' ? (
             <>
               <Lead>
-                Pick the backup file. Its name starts with "Mhizha backup". It may be in Google Drive, WhatsApp or Downloads.
+                Its name starts with "Mhizha backup". Look in Drive, WhatsApp or Downloads.
               </Lead>
               <FormError text={error} />
               <Button primary label="Pick the backup file" onPress={pick} />
@@ -281,8 +280,7 @@ function Preview({
       </Section>
       <Section title={`Did you issue any Documents after ${longDate(p.backupDate)}?`}>
         <Lead>
-          Enter the last number of each type you issued, so no number is used twice. Leave it blank if you issued none. You can enter
-          those Documents again later.
+          Enter the last number of each type you issued, so none is used twice. Leave blank if none.
         </Lead>
         {p.lastNumbers.map((l) => (
           <TextField

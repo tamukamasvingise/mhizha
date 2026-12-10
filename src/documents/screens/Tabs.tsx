@@ -79,7 +79,7 @@ export function HomeTab({
             </List>
           ) : (
             <Text style={[parts.body, { color: c.label }]}>
-              Nothing needs you now. Follow-ups due, overdue Invoices and Quotations waiting for an answer show here.
+              Nothing needs you now. Follow-ups, overdue Invoices and unanswered Quotations show here.
             </Text>
           )}
         </Section>

@@ -1,3 +1,4 @@
+import { HelpTopicScreen } from '../../help/HowThisWorks';
 import { DocumentScreen } from '../../documents/screens/DocumentScreen';
 import { InvoiceStepScreen } from '../../documents/screens/InvoiceSteps';
 import { PreviewScreen } from '../../documents/screens/PreviewScreen';
@@ -40,5 +41,7 @@ export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
       return <ReviewScreen nav={nav} />;
     case 'settings-page':
       return <SettingsPageScreen page={sub.page} onBack={nav.back} onOpen={(page) => nav.replace({ screen: 'settings-page', page })} />;
+    case 'help-topic':
+      return <HelpTopicScreen id={sub.id} onBack={nav.back} />;
   }
 }

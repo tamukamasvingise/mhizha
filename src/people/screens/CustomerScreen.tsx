@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
 import { DocumentList, useDocuments } from '../../documents/screens/common';
@@ -162,9 +163,9 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
             hint={
               followUp
                 ? followUp.dueDate <= today()
-                  ? 'Due now. Mark it done once you have been in touch.'
-                  : 'Your phone reminds you at 8 in the morning that day.'
-                : 'Pick a day to get back to this Customer. Your phone reminds you that morning.'
+                  ? 'Due now. Mark it done after you call.'
+                  : 'Your phone reminds you at 8 that morning.'
+                : 'Your phone reminds you that morning.'
             }
           />
           {followUp ? (
@@ -192,7 +193,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
             </List>
           ) : (
             <Text style={[parts.body, { color: c.label }]}>
-              {showArchivedJobs ? 'No archived Jobs.' : 'No Jobs yet. A Job is one piece of work at one Site. Tap Add Job.'}
+              {showArchivedJobs ? 'No archived Jobs.' : 'No Jobs yet. A Job is the work at one Site.'}
             </Text>
           )}
           {anyArchivedJobs ? (
@@ -258,6 +259,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
             action={x.archived ? null : <SmallButton icon="plus" label="Add" a11yLabel="Add opening balance" onPress={() => setAddingOpening(true)} />}
           >
             <OpeningList items={openings} onOpen={setOpeningOpen} />
+            <HowThisWorks topic="opening-balances" />
           </Section>
         ) : null}
 
@@ -285,7 +287,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
             <>
               <Button label="Archive Customer" onPress={archive} />
               <Text style={[parts.small, { color: c.label }]}>
-                Archived Customers are hidden from lists and pickers. Nothing about them is deleted.
+                Hidden from lists. Nothing is deleted.
               </Text>
             </>
           )}

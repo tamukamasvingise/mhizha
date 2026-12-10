@@ -51,7 +51,7 @@ export type BackupInfo = {
 
 export const BACKUP_FAILED = {
   space: 'The phone is full, so the backup was not made. Free some space, for example by deleting old videos, then try again.',
-  other: 'Mhizha could not make the backup, so nothing was saved. Try again. If it keeps failing, send a problem report.',
+  other: 'Mhizha could not make the backup. Try again, or send a problem report.',
 } as const;
 
 /** A Backup was not made. The message is plain words for the User; the cause is in the error log. */
