@@ -26,10 +26,10 @@ export type CardItemId = 'business' | 'you' | 'look' | 'payment';
 export type CardItem = { id: CardItemId; title: string; done: boolean };
 
 const ITEMS: readonly { id: CardItemId; title: string; missing: string }[] = [
-  { id: 'business', title: 'Set up your business', missing: 'business details' },
+  { id: 'business', title: 'Set up your Business', missing: 'Business details' },
   { id: 'you', title: 'Your profile', missing: 'signature' },
   { id: 'look', title: 'Logo and colours', missing: 'logo' },
-  { id: 'payment', title: 'How customers pay you', missing: 'payment details' },
+  { id: 'payment', title: 'How Customers pay you', missing: 'payment details' },
 ];
 
 /** Whether any bank or mobile money detail is saved. */
@@ -66,7 +66,7 @@ export function notFinishedLine(db: Db): string | null {
 
 export type SetUpProblems = Partial<Record<'name' | 'phones' | 'line1' | 'suburb' | 'city' | 'email' | 'brandColour' | 'quotationValidDays', string>>;
 
-/** What Set up your business needs: its own name, a phone, and the street, suburb and town. Empty when none. */
+/** What Set up your Business needs: its own name, a phone, and the street, suburb and town. Empty when none. */
 export function businessSetUpProblems(d: BusinessDetails): SetUpProblems {
   const p: SetUpProblems = { ...problemsWith(d) };
   if (cleanPhones(d.phones).length === 0) p.phones = 'Enter a phone number for your business.';
@@ -77,7 +77,7 @@ export function businessSetUpProblems(d: BusinessDetails): SetUpProblems {
   return p;
 }
 
-/** Saves Set up your business. From then on the Business has its own name and numbers. */
+/** Saves Set up your Business. From then on the Business has its own name and numbers. */
 export function saveYourBusiness(db: Db, d: BusinessDetails, today: PlainDate): void {
   const problems = Object.values(businessSetUpProblems(d));
   if (problems.length) throw new SetupError(problems[0]);

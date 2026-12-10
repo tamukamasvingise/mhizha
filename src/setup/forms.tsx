@@ -230,7 +230,7 @@ export function FormError({ text }: { text?: string }) {
 // --- Business details ---
 
 /**
- * The Business's own details. `setup` is Set up your business (name, phone and
+ * The Business's own details. `setup` is Set up your Business (name, phone and
  * address); `name` is Name and logo; `contact` is Contact and address. On each,
  * the optional fields of that part sit behind More details.
  */

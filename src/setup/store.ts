@@ -367,7 +367,7 @@ export function markAppLockAsked(db: Db): void {
 
 // --- Finishing setup later ---
 
-/** Whether "Set up your business" has been saved; until then the User's name and numbers stand in. */
+/** Whether "Set up your Business" has been saved; until then the User's name and numbers stand in. */
 export function businessSetUp(db: Db): boolean {
   return setupRow(db)?.business_set_up === 1;
 }

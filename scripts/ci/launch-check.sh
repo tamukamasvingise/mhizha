@@ -146,12 +146,12 @@ for mode in light dark; do
   # its own page. Hide takes it away for good, leaving Home as before.
   if wait_for 'Finish setting up'; then pass "$mode: Home opens with Finish setting up"; else fail "$mode: Home opens with Finish setting up"; fi
   capture "$mode-home-card"
-  has "$mode-home-card" 'content-desc="Set up your business"' && has "$mode-home-card" 'content-desc="Your profile"' &&
-    has "$mode-home-card" 'content-desc="Logo and colours"' && has "$mode-home-card" 'content-desc="How customers pay you"' &&
+  has "$mode-home-card" 'content-desc="Set up your Business"' && has "$mode-home-card" 'content-desc="Your profile"' &&
+    has "$mode-home-card" 'content-desc="Logo and colours"' && has "$mode-home-card" 'content-desc="How Customers pay you"' &&
     pass "$mode: the card lists what is left to set up" || fail "$mode: the card lists what is left to set up"
-  tap 'Set up your business' && wait_for 'Street address' && capture "$mode-card-business" || fail "$mode: open Set up your business from the card"
-  has "$mode-card-business" 'text="Set up your business"' && has "$mode-card-business" 'Town or city' && ! has "$mode-card-business" 'Brand colour' &&
-    pass "$mode: Set up your business opens only its own page" || fail "$mode: Set up your business opens only its own page"
+  tap 'Set up your Business' && wait_for 'Street address' && capture "$mode-card-business" || fail "$mode: open Set up your Business from the card"
+  has "$mode-card-business" 'text="Set up your Business"' && has "$mode-card-business" 'Town or city' && ! has "$mode-card-business" 'Brand colour' &&
+    pass "$mode: Set up your Business opens only its own page" || fail "$mode: Set up your Business opens only its own page"
   # The Suburb suggests its Town from the built-in list; a pick fills Town or city.
   tap_field 'Suburb' && adb shell input text 'Greend' || fail "$mode: type a Suburb"
   if wait_for 'Greendale, Harare'; then
@@ -161,7 +161,7 @@ for mode in light dark; do
     tap 'Greendale, Harare' && sleep 1 && capture "$mode-suburb-picked" || fail "$mode: pick the suggestion"
     has "$mode-suburb-picked" 'text="Harare"' && pass "$mode: the pick fills Town or city" || fail "$mode: the pick fills Town or city"
   else fail "$mode: a Suburb suggests its Town"; hide_keyboard; fi
-  back_until 'Finish setting up' 3 || fail "$mode: back from Set up your business to Home"
+  back_until 'Finish setting up' 3 || fail "$mode: back from Set up your Business to Home"
   tap 'Hide Finish setting up' || fail "$mode: tap Hide"
   if wait_for 'Welcome to Mhizha'; then pass "$mode: opens on Home"; else fail "$mode: opens on Home (no 'Welcome to Mhizha' within 90 s)"; fi
   capture "$mode-home"
@@ -189,7 +189,7 @@ for mode in light dark; do
   has "$mode-settings" "text=\"Demo Builder\"" && pass "$mode: Settings shows the business" || fail "$mode: Settings shows the business"
   has "$mode-settings" 'text="You"' && has "$mode-settings" 'text="Your business"' && has "$mode-settings" 'text="Documents"' &&
     pass "$mode: Settings is grouped as You, Your business, Documents and on" || fail "$mode: Settings is grouped as You, Your business, Documents and on"
-  has "$mode-settings" 'Not finished: business details' && pass "$mode: with the card hidden, Settings says what is not finished" ||
+  has "$mode-settings" 'Not finished: Business details' && pass "$mode: with the card hidden, Settings says what is not finished" ||
     fail "$mode: with the card hidden, Settings says what is not finished"
   tap "Document numbers" && capture "$mode-settings-numbers" || fail "$mode: open Document numbers"
   has "$mode-settings-numbers" "First Invoice number" && pass "$mode: Document numbers open from Settings" || fail "$mode: Document numbers open from Settings"
