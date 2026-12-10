@@ -1,0 +1,19 @@
+# 03: More details
+
+**What to build:** The shared More details component every form uses: the row, the sheet (or second page on forms that are already sheets) and the summary, with validation on Done. Applied first to the Customer form. See the [spec](../../mhizha-ux/spec.md), The more-details pattern.
+
+**Blocked by:** 00
+
+**Branch:** build/ux-03-more-details
+
+**Status:** in review
+
+- [x] Row above the main button; grey line naming what's inside while empty
+- [x] Sheet titled More details with Done; group headings only for groups
+- [x] Summary: one line per filled group, at most 3, then "and N more"
+- [x] Done, ✕ and back keep typing; nothing stored until the form's Save
+- [x] Done validates; an invalid field left on ✕ marks the row "! Check Email" and Save opens the sheet there
+- [x] Second-page mode for sheet forms; never a sheet on a sheet
+- [x] No label says "(optional)" anywhere
+- [x] Customer form: Name and Phone open, the rest behind More details (phone control stays as today until 07)
+- [x] "Fewer details" only if it is little work; say which in the pull request

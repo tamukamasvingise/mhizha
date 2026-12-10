@@ -1,0 +1,18 @@
+// Hands the reminder plan to the phone. The phone side (expo-notifications in
+// the app, a fake in tests) comes in as a Notifier.
+import type { PlannedReminder } from '.';
+
+export type Notifier = {
+  /** The IDs of the reminders the phone is holding to show later. */
+  scheduled(): Promise<string[]>;
+  schedule(r: PlannedReminder): Promise<void>;
+  cancel(id: string): Promise<void>;
+};
+
+/** Leaves the phone holding exactly the planned reminders; ones already held stay as they are. */
+export async function setReminders(plan: readonly PlannedReminder[], phone: Notifier): Promise<void> {
+  const held = new Set(await phone.scheduled());
+  const wanted = new Set(plan.map((r) => r.id));
+  for (const id of held) if (!wanted.has(id)) await phone.cancel(id);
+  for (const r of plan) if (!held.has(r.id)) await phone.schedule(r);
+}
