@@ -46,7 +46,7 @@ Every lead, hint and message follows short copy rules, enforced by a test. Expla
 19. As a User, I want Your business split into short pages (name and logo, contact and address, look, how customers pay you), so that each change is quick.
 20. As a User, I want to change my Document numbers, Start date and Accounting period later in Settings, so that the silent defaults never trap me.
 21. As a User, I want the Start date to lock once my first Document or Opening balance exists, so that my records stay consistent.
-22. As a User issuing my first Document of a type, I want the confirm sheet to show "Number: INV-1 · Change", so that I can carry on from my old numbering if I had one.
+22. As a User issuing my first Document of a type, I want the confirm sheet to show "Number: INV-0001 · Change", so that I can carry on from my old numbering if I had one.
 23. As a User issuing my first Invoice with no payment details saved, I want one ignorable "Add how customers pay you" link, so that I'm reminded without being blocked.
 
 ### Me, my signature and position
@@ -155,7 +155,7 @@ Each decision lives in its ticket on the map; these are the parts a builder need
 - Restore from backup: a new restore icon (a circular arrow in the app's icon style), "Restore" and "Skip". Restoring replaces the name just typed; re-entry works as today.
 - App lock: "Lock Mhizha?", "Lock with my phone's lock" / "Not now".
 - Silent defaults: Start date today, Accounting period as today's default, Document numbers 1, App lock as chosen.
-- The first Issue of each Document type shows "Number: INV-1 · Change" on its confirm sheet.
+- The first Issue of each Document type shows "Number: INV-0001 · Change" on its confirm sheet.
 - The Start date may change until the first Document or Opening balance exists, then locks.
 
 ### Finishing setup later ([Finishing setup later](issues/04-finishing-setup-later.md))
