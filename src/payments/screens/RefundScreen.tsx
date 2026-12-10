@@ -15,6 +15,7 @@ import { lineHeight, space, type } from '../../ui/tokens';
 import type { RefundInput, RefundSource } from '..';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
+import { refundStart } from '../shortcuts';
 import { usePayments, useReentry } from './PaymentScreen';
 
 // Paying back money held for a Customer (spec section 6): an unused Deposit
@@ -78,10 +79,12 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const customer = p.customer(customerId);
   const [sources] = useState(() => pay.refundSources(customerId));
   const shownMethods = pay.methods().filter((m) => !m.hidden);
-  const first = sources.find((s) => s.kind === 'deposit' && s.quotationId === quotationId) ?? sources[0];
-  const [from, setFrom] = useState<string>(first ? keyOf(first) : 'credit');
+  // With one Deposit or Credit held, it is chosen and the Amount is all of it.
+  const start = refundStart(sources, quotationId);
+  const first = sources.find((s) => keyOf(s) === start?.from);
+  const [from, setFrom] = useState<string>(start?.from ?? 'credit');
   const source = sources.find((s) => keyOf(s) === from);
-  const [amountText, setAmountText] = useState(first ? (first.held / 100).toFixed(2) : '');
+  const [amountText, setAmountText] = useState(start ? (start.amount / 100).toFixed(2) : '');
   const [date, setDate] = useState(today);
   const startMethod = first?.method && shownMethods.some((m) => m.code === first.method) ? first.method : (shownMethods[0]?.code ?? 'cash');
   const [method, setMethod] = useState<PaymentMethod>(startMethod);
@@ -153,13 +156,23 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
             </Text>
           ) : (
             <>
-              <Choice<string>
-                label="What you pay back"
-                options={sources.map((s) => ({ value: keyOf(s), label: `${s.title} (${formatUsd(s.held)})` }))}
-                value={from}
-                onChange={pick}
-                error={problems.from}
-              />
+              {start?.only && source ? (
+                <View style={styles.head}>
+                  <Text style={[parts.small, parts.strong, { color: c.label }]}>What you pay back</Text>
+                  <List>
+                    <Row first title={`✓ ${source.title}`} subtitle={`${formatUsd(source.held)} held`} label={`${source.title}, ${formatUsd(source.held)} held, chosen`} />
+                  </List>
+                  {problems.from ? <ProblemText text={problems.from} /> : null}
+                </View>
+              ) : (
+                <Choice<string>
+                  label="What you pay back"
+                  options={sources.map((s) => ({ value: keyOf(s), label: `${s.title} (${formatUsd(s.held)})` }))}
+                  value={from}
+                  onChange={pick}
+                  error={problems.from}
+                />
+              )}
               <TextField
                 label="Amount paid back (US$)"
                 hint={source ? `Up to ${formatUsd(source.held)}, all of what is held.` : undefined}

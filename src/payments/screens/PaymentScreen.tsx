@@ -8,6 +8,7 @@ import { usePeople, type Nav } from '../../people/screens/common';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { useDb } from '../../shell/Records';
 import { Choice, TextField, Toggle } from '../../ui/fields';
+import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
@@ -16,6 +17,7 @@ import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { payments, type PaymentInput } from '..';
+import { paysLine } from '../shortcuts';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
 // then what it pays: open Invoices oldest first, then Deposits on accepted
@@ -164,6 +166,13 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState(false);
   const [changing, setChanging] = useState<Payable | null>(null);
+  // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
+  const pays = again ? null : paysLine(payables);
+  const [listing, setListing] = useState(false);
+  const more = useMoreDetails({
+    groups: [{ name: 'separate receipts', summary: separate ? 'Separate receipts' : '', fields: [{ key: 'separate', label: 'Separate receipts' }] }],
+    check: () => ({}),
+  });
 
   const parsed = amountText.trim() === '' ? null : parseUsd(amountText);
   const amount = parsed?.ok ? parsed.cents : 0;
@@ -307,7 +316,13 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 <TextField label="Describe how they paid" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
               ) : null}
 
-              {owing.length > 0 ? (
+              {pays && !listing ? (
+                <View style={styles.pays}>
+                  <Text style={[parts.body, parts.strong, styles.grow, { color: c.fg }]}>{pays}</Text>
+                  <SmallButton label="Change" a11yLabel="Change what this Payment pays" onPress={() => setListing(true)} />
+                </View>
+              ) : null}
+              {owing.length > 0 && (!pays || listing) ? (
                 <Section title="What it pays, oldest first">
                   <List>
                     {owing.map((o, i) => (
@@ -324,7 +339,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                   </List>
                 </Section>
               ) : null}
-              {deposits.length > 0 ? (
+              {deposits.length > 0 && (!pays || listing) ? (
                 <Section title="Deposits on Accepted Quotations">
                   <List>
                     {deposits.map((o, i) => (
@@ -351,18 +366,14 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                   </Text>
                 </View>
               ) : null}
-              {split.parts.length > 1 && !again ? (
-                <Toggle
-                  label="Separate receipts"
-                  hint="One Receipt for each Invoice or Deposit instead of one for all"
-                  value={separate}
-                  onChange={setSeparate}
-                />
-              ) : null}
               {problems.clock ? <ProblemText text={problems.clock} /> : null}
               {problems.business ? <ProblemText text={problems.business} /> : null}
+              {split.parts.length > 1 && !again ? <MoreDetailsRow more={more} /> : null}
           </>}
         </ScrollView>
+        <MoreDetailsSheet more={more}>
+          <Toggle label="Separate receipts" hint="One Receipt for each Invoice or Deposit" value={separate} onChange={setSeparate} />
+        </MoreDetailsSheet>
         {asCredit ? null : <StepFoot next={{ label: 'Check Payment', onPress: toCheck }} />}
       </KeyboardAvoidingView>
       {changing ? (
@@ -604,6 +615,7 @@ const styles = StyleSheet.create({
   boxTick: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '700' },
   changeButton: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.s3, paddingBottom: space.s2 },
   notice: { borderWidth: size.hairline, borderRadius: radius.r, padding: space.s3, gap: space.s05 },
+  pays: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
 });
 
 /**

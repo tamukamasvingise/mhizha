@@ -4,6 +4,7 @@ import { formatUsd } from '../core';
 import { useDb } from '../shell/Records';
 import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../ui/parts';
 import { TextField } from '../ui/fields';
+import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../ui/MoreDetails';
 import { useColours } from '../ui/theme';
 import { lineHeight, radius, size, space, type } from '../ui/tokens';
 import {
@@ -12,6 +13,7 @@ import {
   editPriceItem,
   priceItems,
   undeletePriceItem,
+  unitDetails,
   type PriceItem,
   type PriceItemErrors,
   type PriceItemInput,
@@ -73,6 +75,8 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
 
   const set = (field: keyof PriceItemInput) => (text: string) =>
     editing && setEditing({ ...editing, input: { ...editing.input, [field]: text } });
+  // The Unit sits behind More details, a second page of the item's sheet.
+  const more = useMoreDetails({ groups: unitDetails(editing?.input.unit ?? ''), check: () => editing?.errors ?? {} });
 
   return (
     <View style={local.root}>
@@ -122,8 +126,13 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
           action={notice.undoId ? { label: 'Undo', onPress: () => undo(notice.undoId!) } : undefined}
         />
       ) : null}
-      <Sheet visible={editing !== null} title={editing?.id ? 'Change item' : 'Add an item'} onClose={() => setEditing(null)}>
-        {editing ? (
+      <Sheet
+        visible={editing !== null}
+        {...(more.open ? moreDetailsPage(more) : { title: editing?.id ? 'Change item' : 'Add an item', onClose: () => setEditing(null) })}
+      >
+        {editing && more.open ? (
+          <TextField label="Unit" hint='For example "day", "m" or "bag"' value={editing.input.unit} onChange={set('unit')} autoFocus />
+        ) : editing ? (
           <View style={local.form}>
             <TextField
               label="Name"
@@ -132,18 +141,13 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
               error={editing.errors.name}
             />
             <TextField
-              label="Unit"
-              hint="Like day, m or bag."
-              value={editing.input.unit}
-              onChange={set('unit')}
-            />
-            <TextField
               label="Unit price (US$)"
               value={editing.input.unitPrice}
               onChange={set('unitPrice')}
               error={editing.errors.unitPrice}
               keyboardType="decimal-pad"
             />
+            <MoreDetailsRow more={more} />
             <Button label={editing.id ? 'Save changes' : 'Add to Price list'} primary onPress={save} />
             {editing.id ? <Button label="Delete item" onPress={remove} /> : null}
           </View>

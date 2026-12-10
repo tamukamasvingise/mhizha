@@ -68,6 +68,12 @@ describe('issuing a Quotation', () => {
     expect(d.nextNumber('INV')).toBe('INV-0001');
   });
 
+  it("is valid for the Business's own number of days", () => {
+    saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }], quotationValidDays: 14 }, '2026-11-27');
+    const id = issuedQuotation();
+    expect(d.quotation(id).validUntil).toBe('2026-12-11');
+  });
+
   it('keeps a chosen valid-until date, Deposit asked and lead time, which lock at issue', () => {
     const id = issuedQuotation((x) => d.setTerms(x, { validUntil: '2027-01-15', depositAsked: 15_000, leadTime: '5 working days after the Deposit' }));
     expect(d.quotation(id)).toMatchObject({ validUntil: '2027-01-15', depositAsked: 15_000, leadTime: '5 working days after the Deposit' });
