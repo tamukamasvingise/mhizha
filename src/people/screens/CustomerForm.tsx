@@ -38,7 +38,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
     try {
       const allowed = await requestPermissionsAsync();
       if (!allowed.granted) {
-        toast.show('Mhizha may not read your contacts. Type the details instead, or allow it in the phone settings.');
+        toast.show('Contacts are blocked. Allow them in phone settings, or type the details.');
         return;
       }
       const picked = await Contact.presentPicker();

@@ -61,7 +61,7 @@ function RefundTo({ reentry, nav }: { reentry?: number; nav: Nav }) {
           </List>
         ) : (
           <Text style={[parts.body, { color: c.label }]}>
-            You hold no Deposit or Credit for anyone, so no Refund can be entered. Enter the Receipts it paid back first, or mark the number as lost.
+            Nothing is held yet. Enter the Receipts first, or mark it lost.
           </Text>
         )}
       </ScrollView>
@@ -152,7 +152,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
           </View>
           {sources.length === 0 ? (
             <Text style={[parts.body, { color: c.label }]}>
-              {`You hold no Deposit or Credit for ${customer.name}, so there is nothing to pay back.`}
+              {`You hold no Deposit or Credit for ${customer.name}.`}
             </Text>
           ) : (
             <>
@@ -187,7 +187,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               {again ? (
                 <DateField
                   label={`Date ${again.printed} was issued`}
-                  hint={`The date on the Customer's copy, from ${longDate(again.from)} to ${longDate(again.to)}. Its PDF says it was re-entered after a restore.`}
+                  hint={`The date on their copy, ${longDate(again.from)} to ${longDate(again.to)}`}
                   value={issueDate}
                   empty="Pick the date"
                   min={again.from}
@@ -201,7 +201,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               ) : null}
               <DateField
                 label="Date paid back"
-                hint={again && issueDate ? 'The day it was issued, or an earlier day' : 'Today, or an earlier day'}
+                hint="Today or an earlier day"
                 value={date}
                 max={again && issueDate ? issueDate : today}
                 onChange={setDate}
@@ -219,7 +219,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               ) : null}
               <TextField
                 label="Reason"
-                hint="Printed on the Refund, for example “Job dropped before work started”"
+                hint="For example “Job dropped before work started”"
                 value={reason}
                 onChange={setReason}
                 error={problems.reason}
@@ -227,7 +227,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               {problems.clock ? <ProblemText text={problems.clock} /> : null}
               {problems.business ? <ProblemText text={problems.business} /> : null}
               <Text style={[parts.small, { color: c.label }]}>
-                {`Issuing makes Refund ${number}. It can't be changed; a mistake is put right by cancelling it.`}
+                {`Issuing makes Refund ${number}. It can't be changed after this.`}
               </Text>
               {again ? null : <FirstNumber type="REF" onChanged={refresh} />}
             </>

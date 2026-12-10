@@ -24,7 +24,7 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
       <View style={local.gap}>
         <EmptyState
           title="No Customers yet"
-          body="Add the people and organisations you make Quotations and Invoices for. You can call or WhatsApp them from here."
+          body="Add the people and organisations you send Quotations and Invoices."
         />
         <Button primary label="Add a Customer" onPress={() => nav.open({ screen: 'customer-form' })} />
       </View>
@@ -65,7 +65,7 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
             ? `No Customer matches "${search.trim()}". Check the spelling, or search by phone number.`
             : archived
               ? 'No archived Customers.'
-              : 'Every Customer is archived. Tap Show archived to see them, or New to add one.'}
+              : 'Every Customer is archived. Tap Show archived to see them.'}
         </Text>
       )}
     </View>

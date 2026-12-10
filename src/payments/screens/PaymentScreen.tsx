@@ -245,14 +245,14 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
             <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                Type it as it is on the Customer's copy. It keeps its number, and its PDF says it was re-entered after a restore.
+                Type it as on the Customer's copy. It keeps its number.
               </Text>
             </View>
           ) : null}
           {again ? (
             <DateField
               label={`Date ${again.printed} was issued`}
-              hint={`The date on the Customer's copy, from ${longDate(again.from)} to ${longDate(again.to)}`}
+              hint={`The date on their copy, ${longDate(again.from)} to ${longDate(again.to)}`}
               value={issueDate}
               empty="Pick the date"
               min={again.from}
@@ -283,7 +283,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           ) : null}
           {payables.length === 0 && !asCredit ? (
             <Text style={[parts.body, { color: c.label }]}>
-              {`${customer.name} owes nothing now and has no Accepted Quotation. The whole Payment is kept as Credit for them, and suggested when you next invoice them.`}
+              {`${customer.name} owes nothing now. The whole Payment becomes their Credit.`}
             </Text>
           ) : null}
           {asCredit ? null : <>
@@ -299,7 +299,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               />
               <DateField
                 label="Date received"
-                hint={again && issueDate ? 'The day it was issued, or an earlier day' : 'Today, or an earlier day'}
+                hint="Today or an earlier day"
                 value={dateReceived}
                 max={again && issueDate ? issueDate : today}
                 onChange={setDateReceived}
@@ -354,7 +354,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                       />
                     ))}
                   </List>
-                  <Text style={[parts.small, { color: c.label }]}>A Deposit is held for the Customer and applied when you issue an Invoice from the Quotation.</Text>
+                  <Text style={[parts.small, { color: c.label }]}>Taken off the Invoice from this Quotation</Text>
                 </Section>
               ) : null}
               {problems.parts ? <ProblemText text={problems.parts} /> : null}
@@ -362,7 +362,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 <View accessible accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
                   <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${formatUsd(split.left)} is more than the ticked items take`}</Text>
                   <Text style={[parts.small, { color: c.label }]}>
-                    {`It is kept as Credit for ${customer.name}, and suggested when you next invoice them. Or lower the amount, tick another item, or change an amount.`}
+                    {`It becomes ${customer.name}'s Credit, unless you change the amounts.`}
                   </Text>
                 </View>
               ) : null}
@@ -469,7 +469,7 @@ function ChangeAmount({
     <Sheet visible title={`Amount on ${item.title}`} onClose={onClose}>
       <TextField
         label="Amount from this Payment (US$)"
-        hint={`${limitText(item)} The rest of the Payment goes on the other ticked items.`}
+        hint={limitText(item)}
         value={text}
         onChange={(t) => {
           setText(t);
@@ -487,8 +487,8 @@ function ChangeAmount({
 /** "INV-0001 owes US$100.00. Put no more than that on it." or the most a Deposit can be. */
 function limitText(item: Payable): string {
   return item.kind === 'deposit'
-    ? `${item.title.replace('Deposit on', 'A Deposit on')} can be at most ${formatUsd(item.owed)}.`
-    : `${item.title} owes ${formatUsd(item.owed)}. Put no more than that on it.`;
+    ? `${item.title} can be at most ${formatUsd(item.owed)}.`
+    : `${item.title} owes ${formatUsd(item.owed)}. Put no more on it.`;
 }
 
 /** What will be saved, before it is: the amount, how and when, what it pays, and the Receipts it issues. */
@@ -535,7 +535,7 @@ function CheckPayment({
           <Text style={[styles.big, { color: c.fg }]}>{formatUsd(input.amount)}</Text>
           <Text style={[parts.body, { color: c.label }]}>{`${how} · received ${longDate(input.dateReceived)}`}</Text>
           {input.reentry ? (
-            <Text style={[parts.body, { color: c.label }]}>{`Entered again, dated ${longDate(input.reentry.issueDate)}, the day it was first issued`}</Text>
+            <Text style={[parts.body, { color: c.label }]}>{`Entered again, dated ${longDate(input.reentry.issueDate)}`}</Text>
           ) : null}
         </View>
         <List>
@@ -562,7 +562,7 @@ function CheckPayment({
             <Row
               first={input.parts.length === 0}
               title="Kept as Credit"
-              subtitle={`${name}'s money, held for them and suggested when you next invoice them`}
+              subtitle={`${name}'s money, held for their next Invoice`}
               right={<Text style={[parts.amount, { color: c.fg }]}>{formatUsd(input.toCredit)}</Text>}
             />
           ) : null}
@@ -574,7 +574,7 @@ function CheckPayment({
           </View>
         ))}
         <Text style={[parts.body, { color: c.label }]}>
-          {`Saving issues ${many ? `${checked.receipts.length} Receipts, ${checked.receipts.join(', ')}, one for each part` : `Receipt ${checked.receipts[0]}`}. A Receipt can't be changed; a mistake is put right by cancelling it.`}
+          {`Saving issues ${many ? `${checked.receipts.length} Receipts, ${checked.receipts.join(', ')}, one for each part` : `Receipt ${checked.receipts[0]}`}. To correct one later, cancel it.`}
         </Text>
         {input.reentry ? null : <FirstNumber type="REC" onChanged={refresh} />}
       </ScrollView>
@@ -650,8 +650,8 @@ function CreditAppliedAgain({
     return (
       <Text style={[parts.body, { color: c.label }]}>
         {held <= 0
-          ? `This Customer holds no Credit now, so ${printed} can't be entered again as Credit applied. Enter first the Receipt the Credit came in on.`
-          : `This Customer owes nothing on an Invoice now, so ${printed} can't be entered again as Credit applied. Enter first the Invoice it applied Credit to.`}
+          ? 'No Credit is held. First enter the Receipt it came in on.'
+          : 'No Invoice is owed. First enter the Invoice the Credit went on.'}
       </Text>
     );
   const enter = () => {
@@ -675,7 +675,7 @@ function CreditAppliedAgain({
   return (
     <View style={styles.group}>
       <Text style={[parts.body, { color: c.label }]}>
-        {`No new money was received: it applied some of the ${formatUsd(held)} Credit held for this Customer to an Invoice.`}
+        {`No new money: it used some of their ${formatUsd(held)} Credit.`}
       </Text>
       <Choice<string>
         label="Applied to"

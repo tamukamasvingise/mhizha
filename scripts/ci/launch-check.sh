@@ -227,7 +227,7 @@ for mode in light dark; do
   has "$mode-settings-again" 'text="Your business"' &&
     pass "$mode: back from the Price list returns to Settings" || fail "$mode: back from the Price list returns to Settings"
   scroll_to_tap 'Payment methods, [^"]*' && capture "$mode-settings-methods" || fail "$mode: open Payment methods"
-  has "$mode-settings-methods" 'Switch off the ways you are never paid' && has "$mode-settings-methods" 'text="InnBucks"' &&
+  has "$mode-settings-methods" 'Switch off the ways you(&apos;|.)re never paid' && has "$mode-settings-methods" 'text="InnBucks"' &&
     pass "$mode: Payment methods open from Settings" || fail "$mode: Payment methods open from Settings"
   back_until 'text="Your business"' 2 || fail "$mode: back from Payment methods to Settings"
   adb shell input keyevent KEYCODE_BACK
@@ -297,7 +297,7 @@ for mode in light dark; do
     has "$mode-follow-up-set" 'Allow reminders\?' && fail "$mode: Android 10 allows notifications unasked" || pass "$mode: Android 10 allows notifications unasked"
   fi
   capture "$mode-follow-up"
-  has "$mode-follow-up" 'Follow-up set for|reminds you at 8 in the morning|Due now' && pass "$mode: the follow-up date is set" || fail "$mode: the follow-up date is set"
+  has "$mode-follow-up" 'Follow-up set for|reminds you at 8 that morning|Due now' && pass "$mode: the follow-up date is set" || fail "$mode: the follow-up date is set"
   adb shell dumpsys package "$PKG" | grep -q 'POST_NOTIFICATIONS: granted=true' || [ "$API" -lt 33 ] &&
     pass "$mode: notifications are allowed" || fail "$mode: notifications are allowed"
   if [ "$PICKED" = tomorrow ]; then
@@ -495,7 +495,7 @@ for mode in light dark; do
   capture "$mode-deposit-receipt"
   adb shell input keyevent KEYCODE_BACK
   wait_for 'Accepted · US\$100\.00' && capture "$mode-quotation-deposit" || fail "$mode: back to the Quotation after the Deposit"
-  has "$mode-quotation-deposit" 'US\$30\.00, applied when you issue an Invoice from it' &&
+  has "$mode-quotation-deposit" 'US\$30\.00, taken off its Invoice' &&
     pass "$mode: the Quotation shows the Deposit held" || fail "$mode: the Quotation shows the Deposit held"
   tap 'Make an Invoice' || fail "$mode: tap Make an Invoice"
   wait_for 'What are you charging for?' && capture "$mode-invoice-from-quotation" || fail "$mode: Make an Invoice opens the Draft's lines"
@@ -524,7 +524,7 @@ for mode in light dark; do
   hide_keyboard
   to_end
   capture "$mode-overpayment"
-  has "$mode-overpayment" 'US\$9\.50 is more than the ticked items take' && has "$mode-overpayment" 'kept as Credit for Test Customer' &&
+  has "$mode-overpayment" 'US\$9\.50 is more than the ticked items take' && has "$mode-overpayment" 'It becomes Test Customer(&apos;|.)s Credit' &&
     pass "$mode: money above what is owed is offered as Credit" || fail "$mode: money above what is owed is offered as Credit"
   tap 'Check Payment' && wait_for 'Save and issue Receipt' && capture "$mode-overpayment-check" || fail "$mode: check the overpayment"
   has "$mode-overpayment-check" 'Kept as Credit' && pass "$mode: Check Payment confirms the Credit kept" || fail "$mode: Check Payment confirms the Credit kept"
@@ -554,7 +554,7 @@ for mode in light dark; do
   tap Customers && tap 'Test Customer, Main site[^"]*' || fail "$mode: open the Customer for an Opening balance"
   to_end
   tap 'Add opening balance' && capture "$mode-opening-add" || fail "$mode: open Add opening balance"
-  has "$mode-opening-add" 'From your old records' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
+  has "$mode-opening-add" 'Money customers owed you' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
   tap_field 'Amount still owed \(US\$\)' || { to_end; tap_field 'Amount still owed \(US\$\)'; } || fail "$mode: find the amount owed"
   adb shell input text '450'
   hide_keyboard
@@ -694,7 +694,7 @@ for mode in light dark; do
   found=1
   for _ in 1 2 3 4; do tap 'Restore from a backup, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
   [ $found -eq 0 ] && capture "$mode-restore" || fail "$mode: open Restore from Settings"
-  has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'keeps a copy of the records here now' &&
+  has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'A copy of what[^"]*s here is kept first' &&
     pass "$mode: Restore from Settings asks for RESTORE and says a copy is kept" || fail "$mode: Restore from Settings asks for RESTORE and says a copy is kept"
   tap_field 'Type RESTORE to go on' && adb shell input text 'restor' || fail "$mode: type the wrong word"
   hide_keyboard
@@ -737,11 +737,11 @@ for mode in light dark; do
   tap 'Check for updates, [^"]*' || fail "$mode: tap Check for updates"
   sleep 15
   capture "$mode-update-check"
-  has "$mode-update-check" 'is the latest version|Could not reach the Mhizha site|is ready\. Make a Backup' &&
+  has "$mode-update-check" 'is the latest version|Could not reach the site|is ready\. Make a Backup' &&
     pass "$mode: Check for updates answers" || fail "$mode: Check for updates answers"
   tap 'Help and guides, [^"]*' && capture "$mode-help" || fail "$mode: open Help"
   has "$mode-help" 'Make a Quotation' && pass "$mode: Help shows the tutorials" || fail "$mode: Help shows the tutorials"
-  to_end && to_end && capture "$mode-help-end"
+  to_end && to_end && to_end && to_end && capture "$mode-help-end"
   has "$mode-help-end" 'issues are public' && pass "$mode: Help warns that GitHub issues are public" || fail "$mode: Help warns that GitHub issues are public"
 
   # The red banner when a check on open fails, through the test build's link.

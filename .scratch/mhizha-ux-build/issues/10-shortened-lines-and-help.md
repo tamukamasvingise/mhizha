@@ -6,9 +6,9 @@
 
 **Branch:** build/ux-10-shortened-lines-and-help
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] Sections 1–7 of the copy-table in the app; errors end "Try again, or send a problem report."
-- [ ] Get started tutorial first; Quotation, Invoice, Payment, Backup and Restore tutorials updated; the site still builds from the tutorials
-- [ ] Six How this works topics in the app's Help, each linked from its screen
-- [ ] The words test's allow-list holds only loss warnings and Issue confirm lines
+- [x] Sections 1–7 of the copy-table in the app; errors end "Try again, or send a problem report."
+- [x] Get started tutorial first; Quotation, Invoice, Payment, Backup and Restore tutorials updated; the site still builds from the tutorials
+- [x] Six How this works topics in the app's Help, each linked from its screen
+- [x] The words test's allow-list holds only loss warnings and Issue confirm lines

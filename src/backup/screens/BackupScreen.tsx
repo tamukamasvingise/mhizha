@@ -116,8 +116,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
       <KeyboardAvoidingView behavior="padding" style={local.root}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
           <Lead>
-            Makes one file with all your records, PDFs and logo, locked with your backup password. Save it to Google Drive, WhatsApp or
-            email. Mhizha keeps no copy.
+            One file of all your records, locked with your password. Mhizha keeps no copy.
           </Lead>
           {/* Once answered, the card below says it; the status row would repeat it. */}
           {phase.kind === 'saved' || phase.kind === 'not-saved' ? null : (
@@ -129,7 +128,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
           {phase.kind === 'ready' && !hasPassword ? (
             <Section title="Choose a backup password">
               <Text style={[parts.body, { color: c.fg }]}>
-                You need it to restore your records. It can't be recovered, so write it down and keep it somewhere safe.
+                You need it to restore. It can't be recovered, so write it down.
               </Text>
               <TextField
                 label="Backup password"
@@ -175,7 +174,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
             <View accessibilityLiveRegion="polite" style={[local.card, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Text style={[local.title, { color: c.fg }]}>✓ Backed up on {longDate(todayAt(phase.madeAt))}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                You only need the newest backup. You can delete older ones from Drive or WhatsApp.
+                You only need the newest backup.
               </Text>
             </View>
           ) : null}
@@ -227,7 +226,7 @@ function PasswordSection() {
       setShown((await backupPassword()) ?? '');
     } catch (e) {
       db.logError('backup: read the password', e);
-      setNote('Mhizha could not read the password. Try again.');
+      setNote('Mhizha could not read the password. Try again, or send a problem report.');
     }
   }
 
@@ -247,10 +246,10 @@ function PasswordSection() {
       setShown(null);
       setFirst('');
       setSecond('');
-      setNote('✓ Password changed. New backups use it; older backups still open with the old one.');
+      setNote('✓ Password changed. Older backups still open with the old one.');
     } catch (e) {
       db.logError('backup: change the password', e);
-      setError('Mhizha could not save the new password. Try again.');
+      setError('Mhizha could not save the password. Try again, or send a problem report.');
     } finally {
       setSaving(false);
     }
@@ -270,7 +269,7 @@ function PasswordSection() {
       {changing ? (
         <View style={local.form}>
           <Text style={[parts.small, { color: c.label }]}>
-            New backups use the new password. Older backups still open with the old one, so keep it too.
+            Older backups still open with the old password, so keep it too.
           </Text>
           <TextField label="New backup password" hint="At least 8 characters" value={first} onChange={setFirst} secureTextEntry autoCapitalize="none" autoCorrect={false} />
           <TextField label="Type it again" value={second} onChange={setSecond} secureTextEntry autoCapitalize="none" autoCorrect={false} error={error} />

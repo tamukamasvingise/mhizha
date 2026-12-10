@@ -96,7 +96,7 @@ A hard rule for every line the User reads. A `${…}` value counts as one word. 
 - Hints with numbers (Deposit to apply, Credit to apply, Discount share, Amount from this Payment): only the fact and its numbers ("US$200 Deposit held on QUO-0004."). The explanation goes to Help.
 - Messages (empty states, toasts, sheet bodies): at most 12 words. Errors end "Try again, or send a problem report."
 - Loss warnings: lines that stop records or money being lost (the backup password can't be recovered, Restore replaces what is on the phone, Cancel can't be undone). Up to two short sentences, at most 20 words, always on screen, never moved to Help. The Issue confirm lines of Quotations, Invoices and Refunds are loss warnings.
-- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation.
+- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation. The link (`src/help/HowThisWorks.tsx`) is 14/600 underlined `fg`, 44dp tall; its topic opens over the screen, which keeps its typing, and the screen's sheets hide until Back.
 
 ## Rule changes
 

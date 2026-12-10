@@ -30,7 +30,7 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
       <SubTopBar title="Payment methods" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.main}>
         <Text style={[parts.body, { color: c.label }]}>
-          Switch off the ways you are never paid, so Record Payment shows only the others. Old Receipts keep theirs.
+          Switch off the ways you're never paid. Old Receipts keep theirs.
         </Text>
         <List>
           {pay.methods().map((m, i) => (

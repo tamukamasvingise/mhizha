@@ -106,7 +106,7 @@ export function UpdateSettings() {
         : status.kind === 'newer'
           ? readyText(status.version)
           : status.kind === 'failed'
-            ? '! Could not reach the Mhizha site. Check your internet and try again.'
+            ? '! Could not reach the site. Check your internet.'
             : last
               ? `Last checked ${longDate(last)}`
               : 'Not checked yet';
@@ -123,7 +123,7 @@ export function UpdateSettings() {
         <View style={[local.inRow, { borderTopColor: c.line }]}>
           <Toggle
             label="Check once a day"
-            hint="When Mhizha opens with internet. Nothing about you or your records is sent."
+            hint="Nothing about you or your records is sent."
             value={auto}
             onChange={(on) => {
               setAutoCheck(db, on);

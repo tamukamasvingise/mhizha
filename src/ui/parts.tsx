@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   KeyboardAvoidingView,
@@ -127,6 +127,9 @@ export function Button({ label, onPress, primary, danger }: { label: string; onP
   );
 }
 
+/** True while another screen covers this one, such as a How this works topic; its sheets hide until it shows again. */
+export const Covered = createContext(false);
+
 /**
  * A bottom sheet over a scrim: a bold title, its content, then Close. Fades when the phone asks for reduced motion.
  * With `action` (such as Done) that is the button at the bottom and a ✕ beside the title closes it instead;
@@ -149,13 +152,14 @@ export function Sheet({
 }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
+  const covered = useContext(Covered);
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
   }, []);
   return (
     <Modal
-      visible={visible}
+      visible={visible && !covered}
       transparent
       statusBarTranslucent
       navigationBarTranslucent

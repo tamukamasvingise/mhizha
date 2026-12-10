@@ -1,6 +1,8 @@
 // Where the User is in the app shell, and how the four tabs, Settings and the
 // phone's back button move between places. Plain TypeScript, free of React.
 
+import type { HowTopicId } from '../help/help';
+
 export type TabId = 'home' | 'customers' | 'documents' | 'money';
 export type TabIcon = 'home' | 'people' | 'doc' | 'wallet';
 
@@ -78,7 +80,9 @@ export type Sub =
   /** The Review of the latest Accounting period that has ended. */
   | { screen: 'review' }
   /** A Settings page opened from somewhere else: the Finish setting up card, or the first Invoice's "Add how customers pay you". */
-  | { screen: 'settings-page'; page: SettingsPage };
+  | { screen: 'settings-page'; page: SettingsPage }
+  /** A How this works topic from Help, opened by its screen's link. */
+  | { screen: 'help-topic'; id: HowTopicId };
 
 /** The steps of making a Quotation or Invoice, one question each: who, which Job, the lines, then check and issue. */
 export type InvoiceStep = 'who' | 'job' | 'lines' | 'check';
@@ -96,9 +100,12 @@ export const start: Place = { tab: 'home', screen: 'tab' };
 const withSubs = (from: Place, subs: readonly Sub[]): Place =>
   from.screen === 'report'
     ? from
-    : subs.length > 0
-      ? { tab: from.tab, screen: from.screen, subs }
-      : { tab: from.tab, screen: from.screen };
+    : {
+        tab: from.tab,
+        screen: from.screen,
+        ...(from.page ? { page: from.page } : {}),
+        ...(subs.length > 0 ? { subs } : {}),
+      };
 
 export function selectTab(_from: Place, tab: TabId): Place {
   return { tab, screen: 'tab' };

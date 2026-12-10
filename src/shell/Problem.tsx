@@ -18,7 +18,7 @@ export function UnexpectedProblem({ db }: { db: Db | null }) {
     <ProblemScreen
       db={db}
       title="Something went wrong. Your records are safe."
-      body="Restart Mhizha to carry on. If this keeps happening, send a problem report."
+      body="Restart Mhizha. If this keeps happening, send a problem report."
     />
   );
 }

@@ -514,7 +514,7 @@ export function SignatureForm({ form }: { form: SetupForm }) {
             if (keep(id)) setDrawing(false);
           } catch (e) {
             console.warn('MHIZHA_SIGNATURE_ERROR ' + (e instanceof Error ? e.message : String(e)));
-            setErrors({ signature: 'Mhizha could not keep the signature. Try again.' });
+            setErrors({ signature: 'Mhizha could not keep the signature. Try again, or send a problem report.' });
           }
         }}
       />
@@ -548,7 +548,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
           <TextField
             key={counter.type}
             label={`First ${name.slice(0, -1)} number`}
-            hint={n ? `Printed as ${formatNumber(counter.prefix, n)}` : undefined}
+            hint={n ? `Printed as ${formatNumber(counter.prefix, n)}` : 'Fixed once you issue the first one.'}
             value={text}
             onChange={(t) => setNumbers((x) => ({ ...x, [counter.type]: t }))}
             error={errors[counter.type]}

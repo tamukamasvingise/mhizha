@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { formatUsd, parseUsd } from '../../core';
+import { HowThisWorks } from '../../help/HowThisWorks';
 import { InputError } from '../../people';
 import type { Nav } from '../../people/screens/common';
 import { TextField } from '../../ui/fields';
@@ -54,7 +55,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
   return (
     <View accessible={false} style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
       <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${customerName} has ${formatUsd(held)} Credit with you`}</Text>
-      <Text style={[parts.small, { color: c.label }]}>It is their money. Apply it to this Invoice only if they agree.</Text>
+      <Text style={[parts.small, { color: c.label }]}>Their money: use it only if they agree.</Text>
       <Button label={`Apply ${formatUsd(most)} Credit`} onPress={start} />
       <Sheet visible={open} title={signing ? SIGN_TITLE : 'Apply Credit'} onClose={() => setOpen(false)}>
         {signing ? (
@@ -63,7 +64,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
           <>
             <TextField
               label="Credit to apply (US$)"
-              hint={`At most ${formatUsd(most)}. A "Credit applied" Receipt is issued; no new money is received.`}
+              hint={`At most ${formatUsd(most)}.`}
               value={text}
               onChange={(t) => {
                 setText(t);
@@ -72,6 +73,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
               error={error}
               keyboardType="decimal-pad"
             />
+            <HowThisWorks topic="deposit-credit" />
             <Button primary label="Apply Credit and issue Receipt" onPress={apply} />
           </>
         )}
@@ -133,9 +135,7 @@ export function HeldForCustomer({
           />
         ))}
       </List>
-      <Text style={[parts.small, { color: c.label }]}>
-        Money you hold is theirs until it is used. It is never taken off what they owe without you saying so.
-      </Text>
+      <HowThisWorks topic="deposit-credit" />
       {toApply > 0 ? <Button label={`Apply ${formatUsd(toApply)} Credit to what they owe`} onPress={() => (setSigning(false), setAsking(true))} /> : null}
       <Button label="Refund money you hold" onPress={() => nav.open({ screen: 'refund', customerId })} />
       <Sheet visible={asking} title={signing ? SIGN_TITLE : 'Apply Credit to what they owe?'} onClose={() => setAsking(false)}>
@@ -144,7 +144,7 @@ export function HeldForCustomer({
         ) : (
           <>
             <Text style={[parts.body, { color: c.fg }]}>
-              {`${formatUsd(toApply)} of ${customerName}'s Credit goes on their open Invoices, oldest first, with a "Credit applied" Receipt for each. No new money is received.`}
+              {`Uses ${formatUsd(toApply)} of ${customerName}'s Credit on their open Invoices, oldest first.`}
             </Text>
             <Button primary label={`Apply ${formatUsd(toApply)} Credit`} onPress={apply} />
           </>

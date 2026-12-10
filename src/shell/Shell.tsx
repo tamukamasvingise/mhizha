@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mark } from '../ui/Icon';
@@ -11,7 +11,7 @@ import { PriceListScreen } from '../prices/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
-import { IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as parts } from '../ui/parts';
+import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -21,6 +21,8 @@ import { SettingsGroups, SettingsPageScreen } from '../setup/SettingsPages';
 import { openLink } from '../people/screens/common';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
+import { HelpTopicScreen, OpenHowItWorks } from '../help/HowThisWorks';
+import type { HowTopicId } from '../help/help';
 import { UpdateBanner, UpdateSettings } from '../updates/UpdateParts';
 import { shortVersion } from '../updates/site';
 import { changesIn } from '../release/changes';
@@ -57,7 +59,6 @@ export function Shell() {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const [place, setPlace] = useState<Place>(start);
-  const [newOpen, setNewOpen] = useState(false);
   useKeepRemindersSet();
 
   useEffect(() => {
@@ -69,6 +70,35 @@ export function Shell() {
     });
     return () => sub.remove();
   }, [place]);
+
+  // A How this works topic opens over the screen that linked to it, which stays
+  // as it was (typing included) underneath, its sheets hidden, until back.
+  const top = current(place);
+  const topic = top?.screen === 'help-topic' ? top : null;
+  const under = topic ? (back(place) as Place) : place;
+  const openTopic = useCallback((id: HowTopicId) => setPlace((p) => open(p, { screen: 'help-topic', id })), []);
+  return (
+    <OpenHowItWorks.Provider value={openTopic}>
+      <Covered.Provider value={topic !== null}>
+        <View style={topic ? local.hidden : local.root} importantForAccessibility={topic ? 'no-hide-descendants' : 'auto'}>
+          <PlaceView place={under} setPlace={setPlace} />
+        </View>
+      </Covered.Provider>
+      {topic ? (
+        <View style={[local.root, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
+          <View style={{ height: insets.top, backgroundColor: c.surface }} />
+          <HelpTopicScreen id={topic.id} onBack={() => setPlace((p) => back(p) as Place)} />
+        </View>
+      ) : null}
+    </OpenHowItWorks.Provider>
+  );
+}
+
+/** What shows at a place: a sub screen, a Settings screen, or a tab. */
+function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetStateAction<Place>> }) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const [newOpen, setNewOpen] = useState(false);
 
   const nav = {
     open: (sub: Sub) => setPlace((p) => open(p, sub)),
@@ -336,7 +366,7 @@ function Settings({
             Help
           </Text>
           <View style={[local.list, { borderColor: c.line, backgroundColor: c.surface }]}>
-            <Row first title="Help and guides" subtitle="How to make Quotations and Invoices, take Payments, back up and restore" onPress={onHelp} />
+            <Row first title="Help and guides" subtitle="Quotations, Invoices, Payments, Backup and Restore" onPress={onHelp} />
             <Tappable
               accessibilityRole="button"
               onPress={onReport}
@@ -344,7 +374,7 @@ function Settings({
             >
               <Text style={[local.itemTitle, { color: c.fg }]}>Send a problem report</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                A text file of logs and checks, with no Customer details. You see it before you share it.
+                Logs and checks, no Customer details. You read it first.
               </Text>
             </Tappable>
           </View>
@@ -443,6 +473,7 @@ function CheckBanner({ onPress }: { onPress: () => void }) {
 
 const local = StyleSheet.create({
   root: { flex: 1 },
+  hidden: { display: 'none' },
   content: { flex: 1 },
   main: { padding: space.s4, paddingBottom: size.fab + space.s8 + space.s4, gap: space.s4 },
   sub: { padding: space.s4, gap: space.s4 },

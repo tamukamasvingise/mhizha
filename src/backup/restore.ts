@@ -88,7 +88,7 @@ export type RestorePreview = {
 export type Unpacked = { info: BackupInfo; db: Db; preview: RestorePreview; upgraded: boolean };
 
 export const RESTORE_FAILED =
-  'Mhizha could not restore the backup. Your records are as they were. Try again. If it keeps failing, send a problem report.';
+  'Mhizha could not restore. Nothing changed. Try again, or send a problem report.';
 
 /** A Restore did not happen. The message is plain words for the User; the cause is in the error log. */
 export class RestoreFailure extends Error {

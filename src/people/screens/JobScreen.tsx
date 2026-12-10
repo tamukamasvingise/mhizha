@@ -118,7 +118,7 @@ export function JobScreen({ id, nav }: { id: string; nav: Nav }) {
         }}
       />
       <Sheet visible={sheet === 'drop'} title={`Drop ${j.title}?`} onClose={() => setSheet(null)}>
-        <Text style={[parts.body, { color: c.fg }]}>The Job stays in your records, marked Dropped. You can open it again later.</Text>
+        <Text style={[parts.body, { color: c.fg }]}>It stays in your records, marked Dropped. You can reopen it.</Text>
         <ClosingNotice closing={closing} move={moveDeposit} onMove={setMoveDeposit} />
         <Button
           primary
@@ -169,7 +169,7 @@ function ClosingNotice({ closing, move, onMove }: { closing: Closing; move: bool
         ) : null}
         <Text style={[parts.small, { color: c.label }]}>
           {held > 0
-            ? 'Keep it for an Invoice from the Quotation, or move it to Credit for the Customer.'
+            ? 'Keep it for the Invoice, or move it to the Customer\'s Credit.'
             : 'Closing the Job changes no Invoice; the money stays owed.'}
         </Text>
       </View>

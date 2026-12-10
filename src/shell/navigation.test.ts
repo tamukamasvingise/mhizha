@@ -103,6 +103,20 @@ describe('sub screens', () => {
   });
 });
 
+describe('How this works', () => {
+  it('opens its Help topic over a screen and goes back to it', () => {
+    const payment = open(selectTab(start, 'documents'), { screen: 'payment', customerId: 'c1' });
+    const topic = open(payment, { screen: 'help-topic', id: 'deposit-credit' });
+    expect(current(topic)).toEqual({ screen: 'help-topic', id: 'deposit-credit' });
+    expect(back(topic)).toEqual(payment);
+  });
+
+  it('goes back to the Settings page it was opened from', () => {
+    const page = openSettingsPage(openSettings(start), 'start');
+    expect(back(open(page, { screen: 'help-topic', id: 'start-date' }))).toEqual(page);
+  });
+});
+
 describe('the problem report screen', () => {
   it('opens from Settings and goes back to Settings', () => {
     const settings = openSettings(selectTab(start, 'money'));

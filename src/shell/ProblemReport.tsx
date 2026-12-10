@@ -31,8 +31,7 @@ export function ProblemReportBody({ db }: { db: Db | null }) {
   return (
     <View style={local.body}>
       <Text style={[parts.body, { color: c.label }]}>
-        It holds no Customer details: only versions, logs, check results and record counts. Read it below, then share
-        it with whoever helps you with Mhizha.
+        No Customer details inside. Read it, then share it with your helper.
       </Text>
       <Button primary label={status === 'sharing' ? 'Opening the Share menu' : 'Share the report'} onPress={share} />
       <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.bad }]}>
