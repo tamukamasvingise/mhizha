@@ -72,6 +72,9 @@ describe('addresses', () => {
     expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...harare, building: 'Unit 4 Eastgate' })).toBe('Unit 4 Eastgate, 4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...harare, country: 'Zambia' })).toBe('4 Acacia Close, Borrowdale, Harare, Zambia');
+    expect(addressLine({ ...harare, country: ' zimbabwe ' })).toBe('4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, country: 'ZW' })).toBe('4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, country: 'South Africa' }, 'south africa')).toBe('4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...noAddress, city: 'Ruwa' })).toBe('Ruwa');
     expect(addressLine(noAddress)).toBe('');
   });

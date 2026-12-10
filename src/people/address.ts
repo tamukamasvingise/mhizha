@@ -65,13 +65,34 @@ export function editAddress(a: Address, change: Partial<Address>): Address {
   return { ...a, ...change, ...(moved ? { province: '' } : {}) };
 }
 
+// ISO 3166 codes a phone contact may give for its country: Zimbabwe, its
+// neighbours, and a few others a contact is likely to give.
+const COUNTRY_CODES: Record<string, string> = {
+  zw: 'Zimbabwe', zwe: 'Zimbabwe',
+  za: 'South Africa', zaf: 'South Africa',
+  bw: 'Botswana', bwa: 'Botswana',
+  mz: 'Mozambique', moz: 'Mozambique',
+  zm: 'Zambia', zmb: 'Zambia',
+  mw: 'Malawi', mwi: 'Malawi',
+  na: 'Namibia', nam: 'Namibia',
+  gb: 'United Kingdom', gbr: 'United Kingdom',
+  us: 'United States', usa: 'United States',
+};
+
+/** A country as it is stored: "ZW" or "zwe" becomes "Zimbabwe"; a name, or a code not known, stays as given. */
+export function countryName(raw: string): string {
+  const v = raw.trim();
+  return COUNTRY_CODES[v.toLowerCase()] ?? v;
+}
+
 /**
  * An address on one line in postal order, leaving out empty parts:
  * "Unit 4 Eastgate, 8 Cambridge Close, Kamfinsa, Harare". The Province never
  * prints; the Country only when it differs from the Business's own.
  */
 export function addressLine(a: Address, homeCountry: string = DEFAULT_COUNTRY): string {
-  const country = a.country.trim().toLowerCase() === homeCountry.trim().toLowerCase() ? '' : a.country;
+  const named = countryName(a.country);
+  const country = named.toLowerCase() === countryName(homeCountry).toLowerCase() ? '' : named;
   return [a.building, a.lines, a.suburb, a.city, country].map((x) => x.trim()).filter(Boolean).join(', ');
 }
 

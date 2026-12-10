@@ -31,6 +31,15 @@ describe('filling in a new Customer from a phone contact', () => {
     });
   });
 
+  it("stores a country code as the country name, so the Business's own country never prints", () => {
+    const country = (a: { country?: string; isoCountryCode?: string }) => fromContact({ fullName: 'Chipo', addresses: [a] }).address.country;
+    expect(country({ country: 'ZW' })).toBe('Zimbabwe');
+    expect(country({ country: 'zwe' })).toBe('Zimbabwe');
+    expect(country({ isoCountryCode: 'zw' })).toBe('Zimbabwe');
+    expect(country({ country: 'ZA' })).toBe('South Africa');
+    expect(country({ country: 'Zambia', isoCountryCode: 'zm' })).toBe('Zambia');
+  });
+
   it('uses the state when there is no region, and leaves out what the contact lacks', () => {
     expect(fromContact({ fullName: 'Chipo', addresses: [{ state: 'Mashonaland East' }] }).address).toEqual({
       lines: '',
