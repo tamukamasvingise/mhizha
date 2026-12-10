@@ -45,9 +45,12 @@ jobs:
         with:
           ref: main
       # The scripts load only plain TypeScript files with no imports: no install needed.
+      # setup-node caches for the packageManager in package.json (pnpm) unless told
+      # not to, and fails because this job never installs pnpm.
       - uses: actions/setup-node@v5
         with:
           node-version: '26'
+          package-manager-cache: false
       - name: The latest published release, with its checklist ticked
         id: latest
         env:
