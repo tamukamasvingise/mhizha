@@ -18,9 +18,9 @@ function newFile(ext: string): { file: File; path: string } {
   return { file: new File(dir, name), path: `${FOLDER}/${name}` };
 }
 
-async function keep(db: Db, kind: FileKind, file: File, path: string): Promise<string> {
+async function keep(db: Db, kind: FileKind, file: File, path: string, size = file.size): Promise<string> {
   const checksum = await file.digest('SHA-256');
-  return saveFile(db, { kind, path, checksum, size: file.size });
+  return saveFile(db, { kind, path, checksum, size });
 }
 
 /** Lets the User pick a PNG or JPEG picture and keeps a copy. Null if they cancel. */
@@ -39,7 +39,8 @@ export async function keepSignature(db: Db, svg: string): Promise<string> {
   const { file, path } = newFile('svg');
   file.create();
   file.write(svg);
-  return keep(db, 'signature', file, path);
+  // Counted from the text: straight after the write, Android can still report the file as empty.
+  return keep(db, 'signature', file, path, new TextEncoder().encode(svg).length);
 }
 
 /** The file's address on this phone, for showing it. */
