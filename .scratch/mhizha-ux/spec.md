@@ -117,7 +117,7 @@ Every lead, hint and message follows short copy rules, enforced by a test. Expla
 72. As a User recording a Payment when only one Invoice or Deposit is owed, I want "Pays INV-0012 · Change" instead of a list, so that I confirm rather than choose.
 73. As a User, I want "Separate receipts" behind More details, so that the Payment form shows only what most Payments need.
 74. As a User recording a Refund when only one Deposit or Credit is held, I want it chosen and the Amount filled with all of it, so that a full refund is one tap.
-75. As a User adding an Opening balance, I want Old invoice number, date, Note and Job on a second page, so that the common case is quick.
+75. As a User adding an Opening balance, I want the invoice number and date, Note and Job on a second page, so that the common case is quick.
 
 ### Words and Help
 
@@ -198,7 +198,7 @@ Each decision lives in its ticket on the map; these are the parts a builder need
 | Check and issue, Quotation | | Valid until (issue date plus the Business's days, summary "Valid 14 days"), Deposit asked, Lead time, Discount |
 | Payment | Amount, Date received (today), How they paid; "Pays INV-0012 · Change" when one thing is owed | Separate receipts |
 | Refund | Every field; the one held Deposit or Credit chosen, Amount filled with all of it | |
-| Opening balance | Customer (from Settings), What was it, Amount, What the money was for (when money was held) | Old invoice number, Date of the old invoice, Note, Job |
+| Opening balance | Customer (from Settings), What was it, Amount, What the money was for (when money was held) | Invoice number, Invoice date, Note, Job |
 
 - "Quotations are valid for" (days) is set in Settings › Documents, stored with the Business, starting at 30. It replaces the fixed 30 days.
 

@@ -141,7 +141,7 @@ export function AddOpeningSheet({
     }
   }
   const jobs = who === NEW_CUSTOMER ? [] : p.jobs(who);
-  // The old invoice's number and date, a Note and the Job sit behind More details, a second page of this sheet.
+  // The earlier invoice's number and date, a Note and the Job sit behind More details, a second page of this sheet.
   const latest = useRef(problems);
   latest.current = problems;
   const more = useMoreDetails({
@@ -188,9 +188,9 @@ export function AddOpeningSheet({
   if (more.open)
     return (
       <Sheet visible={visible} {...moreDetailsPage(more)}>
-        <TextField label="Old invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
+        <TextField label="Invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
         <DateField
-          label="Date of the old invoice"
+          label="Invoice date"
           value={oldDate}
           max={start}
           onChange={setOldDate}
@@ -199,7 +199,7 @@ export function AddOpeningSheet({
         />
         {oldDate ? (
           <View style={local.buttons}>
-            <SmallButton label="No date" a11yLabel="Leave the old invoice date empty" onPress={() => setOldDate('')} />
+            <SmallButton label="No date" a11yLabel="Leave the invoice date empty" onPress={() => setOldDate('')} />
           </View>
         ) : null}
         {kind === 'owed' ? <TextField label="Note" value={note} onChange={setNote} error={problems.note} autoFocus={more.focus === 'note'} /> : null}

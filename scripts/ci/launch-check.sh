@@ -586,9 +586,9 @@ for mode in light dark; do
   adb shell input text '450'
   hide_keyboard
   to_end
-  # The old invoice number is on the sheet's second page, behind More details.
+  # The invoice number is on the sheet's second page, behind More details.
   tap 'More details[^"]*' || fail "$mode: open the Opening balance's More details"
-  tap_field 'Old invoice number' && adb shell input text '1234' || fail "$mode: type the old invoice number"
+  tap_field 'Invoice number' && adb shell input text '1234' || fail "$mode: type the invoice number"
   hide_keyboard
   tap Done || fail "$mode: back from the Opening balance's More details"
   to_end

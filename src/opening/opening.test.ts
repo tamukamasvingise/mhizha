@@ -85,7 +85,7 @@ describe('an Opening balance item owed', () => {
   it('refuses what is not right, saying what to fix', () => {
     expect(problems(() => owed(0))).toMatchObject({ amount: 'Enter the amount, more than US$0.00.' });
     expect(problems(() => owed(100, { oldDate: '2026-09-02' }))).toMatchObject({
-      oldDate: "The old invoice date can't be after your Start date, 1 September 2026.",
+      oldDate: "The invoice date can't be after your Start date, 1 September 2026.",
     });
     expect(problems(() => owed(100, { oldDate: '2026-02-30' }))).toHaveProperty('oldDate');
     const other = p.addCustomer({
