@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyLine, rowProblem, sheetProblems, summaryLines } from '../ui/detailsSummary';
-import { noAddress, untagged, type CustomerDetails } from '.';
-import { customerFormProblems, customerMoreDetails, customerProblems } from './customerMore';
+import { customerProblems, noAddress, untagged, type CustomerDetails } from '.';
+import { customerFormProblems, customerMoreDetails } from './customerMore';
 
 const blank: CustomerDetails = { kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 const extra = { firstSiteName: '', note: '' };

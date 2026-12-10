@@ -12,6 +12,10 @@ export const noAddress: Address = { lines: '', building: '', suburb: '', city: '
 /** The Country taken when an address is given without one. */
 export const DEFAULT_COUNTRY = 'Zimbabwe';
 
+/** The street and building fields as a form names them, by the key a problem is filed under. */
+export const STREET_FIELD = { key: 'address.lines', label: 'Street address' };
+export const BUILDING_FIELD = { key: 'address.building', label: 'Building or complex' };
+
 /** A Suburb and the Town or city, Province and Country it is in. */
 export type Place = Pick<Address, 'suburb' | 'city' | 'province' | 'country'>;
 

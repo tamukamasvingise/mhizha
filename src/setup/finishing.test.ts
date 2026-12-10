@@ -9,10 +9,9 @@ import {
   businessSetUpProblems,
   needsOpeningQuestion,
   notFinishedLine,
-  saveYou,
+  saveYourProfile,
   saveYourBusiness,
   setupCard,
-  startDateLocked,
 } from './finishing';
 import { finishQuickStart, startWithUser } from './quickStart';
 import {
@@ -25,6 +24,7 @@ import {
   setStartDate,
   SetupError,
   startDate,
+  startDateLocked,
 } from './store';
 import { setSignature, theUser } from './user';
 
@@ -104,7 +104,7 @@ describe('Set up your Business', () => {
 
   it('stops the User standing in for the Business', () => {
     saveYourBusiness(db, ownBusiness(), TODAY);
-    saveYou(db, { ...theUser(db)!, name: 'Tendai M. Moyo' }, TODAY);
+    saveYourProfile(db, { ...theUser(db)!, name: 'Tendai M. Moyo' }, TODAY);
     expect(businessDetails(db)?.name).toBe('Demo Building Services');
   });
 
@@ -120,7 +120,7 @@ describe('Set up your Business', () => {
 
 describe('Settings › You', () => {
   it('changes the User, and the Business with them until it is set up', () => {
-    saveYou(db, { ...theUser(db)!, name: 'Tendai M. Moyo', position: 'Director' }, TODAY);
+    saveYourProfile(db, { ...theUser(db)!, name: 'Tendai M. Moyo', position: 'Director' }, TODAY);
     expect(theUser(db)).toMatchObject({ name: 'Tendai M. Moyo', position: 'Director' });
     expect(businessDetails(db)?.name).toBe('Tendai M. Moyo');
   });

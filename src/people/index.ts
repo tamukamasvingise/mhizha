@@ -96,12 +96,22 @@ function toSite(r: Row): Site {
 
 const PHONE = /^\+?[0-9 ()\-.]+$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phoneProblem = 'Enter a phone number using digits, for example 077 123 4567.';
+/** The one message for a phone number that isn't one. */
+export const PHONE_PROBLEM = 'Enter a phone number using digits, for example 077 123 4567.';
 
 /** True if `raw` is empty or looks like a phone number. */
 export function isPhone(raw: string): boolean {
   const v = raw.trim();
   return v === '' || (PHONE.test(v) && v.replace(/\D/g, '').length >= 5);
+}
+
+/** A problem for each phone that is not a number, filed under `phones.<i>`. */
+export function phoneProblems(phones: { number: string }[]): Record<string, string> {
+  const problems: Record<string, string> = {};
+  phones.forEach((ph, i) => {
+    if (!isPhone(ph.number)) problems[`phones.${i}`] = PHONE_PROBLEM;
+  });
+  return problems;
 }
 
 function check(problems: Record<string, string>) {
@@ -112,10 +122,8 @@ function check(problems: Record<string, string>) {
 export function customerProblems(d: CustomerDetails): Record<string, string> {
   const problems: Record<string, string> = {};
   if (d.name.trim() === '') problems.name = "Enter the Customer's name.";
-  d.phones.forEach((ph, i) => {
-    if (!isPhone(ph.number)) problems[`phones.${i}`] = phoneProblem;
-  });
-  if (!isPhone(d.whatsapp)) problems.whatsapp = phoneProblem;
+  Object.assign(problems, phoneProblems(d.phones));
+  if (!isPhone(d.whatsapp)) problems.whatsapp = PHONE_PROBLEM;
   if (d.email.trim() !== '' && !EMAIL.test(d.email.trim()))
     problems.email = 'Enter an email address like name@example.com, or leave it empty.';
   return problems;
@@ -126,7 +134,7 @@ function siteProblems(s: SiteDetails): Record<string, string> {
   if (s.name.trim() === '') problems.name = 'Name the Site, for example "House" or "Staff cottages".';
   if (s.address.suburb.trim() === '') problems['address.suburb'] = 'Enter the Suburb.';
   if (s.address.city.trim() === '') problems['address.city'] = 'Enter the Town or city.';
-  if (!isPhone(s.contactPhone)) problems.contactPhone = phoneProblem;
+  if (!isPhone(s.contactPhone)) problems.contactPhone = PHONE_PROBLEM;
   return problems;
 }
 

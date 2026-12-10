@@ -2,9 +2,10 @@
 // Business's Documents with their own name, signature and, if given, position.
 // Plain TypeScript over `Db`.
 import type { Db, Row } from '../db';
-import { isPhone } from '../people';
+import type { PlainDate } from '../dates';
+import { phoneProblems } from '../people';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { SetupError } from './store';
+import { businessDetails, businessSetUp, emptyBusiness, saveBusinessDetails, SetupError, throwFirstProblem } from './store';
 
 export type UserDetails = {
   name: string;
@@ -15,17 +16,12 @@ export type UserDetails = {
   signatureFileId: string | null;
 };
 
-const phoneProblem = 'Enter a phone number using digits, for example 077 123 4567.';
-
 /** What must be fixed before the User can be saved, by field. Empty when none. */
 export function userProblems(u: UserDetails): Record<string, string> {
   const p: Record<string, string> = {};
   if (!u.name.trim()) p.name = 'Enter your name.';
   if (cleanPhones(u.phones).length === 0) p.phones = 'Enter your phone number.';
-  u.phones.forEach((ph, i) => {
-    if (!isPhone(ph.number)) p[`phones.${i}`] = phoneProblem;
-  });
-  return p;
+  return { ...p, ...phoneProblems(u.phones) };
 }
 
 const row = (db: Db): Row | undefined => db.get('SELECT * FROM app_user LIMIT 1');
@@ -44,8 +40,7 @@ export function theUser(db: Db): UserDetails | null {
 
 /** Saves the User: the first time it makes them; after that it changes the same User. */
 export function saveUser(db: Db, u: UserDetails): void {
-  const problems = Object.values(userProblems(u));
-  if (problems.length) throw new SetupError(problems[0]);
+  throwFirstProblem(userProblems(u));
   const values = {
     name: u.name.trim(),
     phones: JSON.stringify(cleanPhones(u.phones)),
@@ -55,6 +50,14 @@ export function saveUser(db: Db, u: UserDetails): void {
   const r = row(db);
   if (r) db.update('app_user', String(r.id), values);
   else db.insert('app_user', values);
+}
+
+/** Saves the User. Until Set up your Business is saved, the Business takes the User's name and phones. Call it inside a transaction. */
+export function saveUserStandingIn(db: Db, u: UserDetails, today: PlainDate): void {
+  saveUser(db, u);
+  if (businessSetUp(db)) return;
+  const saved = theUser(db)!;
+  saveBusinessDetails(db, { ...(businessDetails(db) ?? emptyBusiness()), name: saved.name, phones: saved.phones }, today);
 }
 
 /** Who signs a Document, as it is issued: kept in its frozen copy, so later changes never reach it. */

@@ -12,6 +12,12 @@ export type DetailGroup = {
   fields: { key: string; label: string }[];
 };
 
+/** A group's summary: the prefix and the trimmed value ("Tax 12345"), or '' while the value is empty. */
+export function summaryOf(prefix: string, value: string): string {
+  const v = value.trim();
+  return v ? `${prefix}${v}` : '';
+}
+
 const MAX_LINES = 3;
 
 const filled = (groups: DetailGroup[]) => groups.filter((g) => g.summary.trim() !== '');

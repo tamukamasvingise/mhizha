@@ -5,8 +5,8 @@
 import type { Db } from '../db';
 import type { PlainDate } from '../dates';
 import type { Phone } from '../people/phones';
-import { businessDetails, businessSetUp, emptyBusiness, finishSetup, saveBusinessDetails, setAppLock, SetupError, startNew } from './store';
-import { saveUser, theUser, userProblems } from './user';
+import { finishSetup, setAppLock, startNew } from './store';
+import { saveUserStandingIn, theUser } from './user';
 
 export type QuickStartStep = 'welcome' | 'you' | 'restore' | 'lock';
 
@@ -26,15 +26,9 @@ export type YourNameAndNumber = { name: string; phones: Phone[] };
 export function startWithUser(db: Db, you: YourNameAndNumber, today: PlainDate): void {
   const current = theUser(db);
   const user = { position: '', signatureFileId: null, ...current, name: you.name, phones: you.phones };
-  const problems = Object.values(userProblems(user));
-  if (problems.length) throw new SetupError(problems[0]);
   db.transaction(() => {
     startNew(db, today);
-    saveUser(db, user);
-    if (!businessSetUp(db)) {
-      const saved = theUser(db)!;
-      saveBusinessDetails(db, { ...(businessDetails(db) ?? emptyBusiness()), name: saved.name, phones: saved.phones }, today);
-    }
+    saveUserStandingIn(db, user, today);
   });
 }
 

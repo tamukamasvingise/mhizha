@@ -1,13 +1,9 @@
 // The Customer form's More details (spec: Fields per form): everything but the
 // name and phone sits behind the row. Plain TypeScript, free of React.
-import type { DetailGroup } from '../ui/detailsSummary';
-import type { CustomerDetails } from '.';
-import { addressSummary } from './address';
-
-import { customerProblems } from '.';
+import { summaryOf, type DetailGroup } from '../ui/detailsSummary';
+import { customerProblems, type CustomerDetails } from '.';
+import { addressSummary, BUILDING_FIELD, STREET_FIELD } from './address';
 import { cleanPhones } from './phones';
-
-export { customerProblems };
 
 /** What the Customer form must have fixed: the Customer's own checks, and a phone number. */
 export function customerFormProblems(d: CustomerDetails): Record<string, string> {
@@ -29,7 +25,7 @@ export function customerMoreDetails(d: CustomerDetails, extras: CustomerExtras, 
     },
     {
       name: 'WhatsApp',
-      summary: d.whatsapp.trim() ? `WhatsApp ${d.whatsapp.trim()}` : '',
+      summary: summaryOf('WhatsApp ', d.whatsapp),
       fields: [{ key: 'whatsapp', label: 'WhatsApp number' }],
     },
     { name: 'email', summary: d.email.trim(), fields: [{ key: 'email', label: 'Email' }] },
@@ -37,15 +33,15 @@ export function customerMoreDetails(d: CustomerDetails, extras: CustomerExtras, 
       name: 'address',
       summary: addressSummary(d.address),
       fields: [
-        { key: 'address.lines', label: 'Street address' },
-        { key: 'address.building', label: 'Building or complex' },
+        STREET_FIELD,
+        BUILDING_FIELD,
         { key: 'address.suburb', label: 'Suburb' },
         { key: 'address.city', label: 'Town or city' },
       ],
     },
     {
       name: 'tax number',
-      summary: d.taxNumber.trim() ? `Tax ${d.taxNumber.trim()}` : '',
+      summary: summaryOf('Tax ', d.taxNumber),
       fields: [{ key: 'taxNumber', label: 'Tax number' }],
     },
   ];
@@ -54,7 +50,7 @@ export function customerMoreDetails(d: CustomerDetails, extras: CustomerExtras, 
     ...groups,
     {
       name: 'first Site',
-      summary: extras.firstSiteName.trim() ? `First Site: ${extras.firstSiteName.trim()}` : '',
+      summary: summaryOf('First Site: ', extras.firstSiteName),
       fields: [{ key: 'firstSiteName', label: 'First Site' }],
     },
     { name: 'note', summary: extras.note.trim(), fields: [{ key: 'note', label: 'Note' }] },
