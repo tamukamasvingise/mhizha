@@ -15,16 +15,17 @@ const FIELDS: Partial<Record<StepId, readonly (keyof BusinessProblems)[]>> = {
 };
 
 /** What must be fixed on this step before moving on. Empty when none. */
-export function stepProblems(id: StepId, d: BusinessDetails): BusinessProblems {
+export function stepProblems(id: StepId, d: BusinessDetails): Record<string, string> {
   const all = problemsWith(d);
-  const out: BusinessProblems = {};
+  const out: Record<string, string> = {};
   for (const f of FIELDS[id] ?? []) if (all[f]) out[f] = all[f];
   return out;
 }
 
 /** The errors left once the User has changed some fields: each changed field's error goes; the same object if none did. */
 export function clearFixed<E extends Record<string, string>>(errors: E, change: object): E {
-  const fixed = Object.keys(change).filter((k) => k in errors);
+  const keys = Object.keys(change);
+  const fixed = Object.keys(errors).filter((e) => keys.some((k) => e === k || e.startsWith(`${k}.`)));
   if (fixed.length === 0) return errors;
   const left = { ...errors };
   for (const k of fixed) delete left[k];

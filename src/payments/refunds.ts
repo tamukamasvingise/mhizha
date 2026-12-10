@@ -326,7 +326,7 @@ export function refunds(db: Db, clock: () => number) {
         issueDate: x.issueDate,
         date: x.date,
         business: f.business,
-        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText) },
+        customer: { name: f.customer.name, address: addressLine(f.customer.address, f.business.address.country), phones: f.customer.phones.map(phoneText) },
         sumInWords: x.sumInWords,
         refundOf: x.refundOf,
         reason: x.reason,

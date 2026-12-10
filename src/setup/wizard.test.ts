@@ -30,5 +30,8 @@ describe('an error once the field is changed', () => {
     const errors = { name: 'Enter the name of your business.', email: 'Check the email.' };
     expect(clearFixed(errors, { name: 'D' })).toEqual({ email: 'Check the email.' });
     expect(clearFixed(errors, { phone: '077' })).toBe(errors);
+    expect(clearFixed({ 'address.city': 'Enter the Town or city.', 'phones.0': 'Enter a phone number.' }, { address: {} })).toEqual({
+      'phones.0': 'Enter a phone number.',
+    });
   });
 });

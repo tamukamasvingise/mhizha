@@ -20,7 +20,27 @@ export function phoneText(p: Phone): string {
   return p.tag ? `${p.tag} ${p.number}` : p.number;
 }
 
+/** Every number with its tag in front, as Documents print them: "Business 024 270 1234 · 077 123 4567". */
+export function phonesLine(list: readonly Phone[]): string {
+  return cleanPhones(list).map(phoneText).join(' · ');
+}
+
 /** A stored phone list read back. */
 export function readPhones(json: string): Phone[] {
   return (JSON.parse(json) as Phone[]).map((p) => ({ number: String(p.number), tag: String(p.tag ?? '') }));
+}
+
+/** What the Tag sheet offers: no tag, one of the tags, or Other with a typed word. */
+export type TagChoice = '' | (typeof PHONE_TAGS)[number] | 'Other';
+
+/** The tag a choice in the Tag sheet gives. Other with no word typed is no tag. */
+export function tagFrom(choice: TagChoice, other: string): string {
+  return choice === 'Other' ? other.trim() : choice;
+}
+
+/** A stored tag as the Tag sheet shows it: a word not in the list is Other. */
+export function tagChoice(tag: string): { choice: TagChoice; other: string } {
+  if (tag === '') return { choice: '', other: '' };
+  const listed = PHONE_TAGS.find((t) => t === tag);
+  return listed ? { choice: listed, other: '' } : { choice: 'Other', other: tag };
 }

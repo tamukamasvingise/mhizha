@@ -146,6 +146,15 @@ for mode in light dark; do
   tap 'Set up your business' && wait_for 'Street address' && capture "$mode-card-business" || fail "$mode: open Set up your business from the card"
   has "$mode-card-business" 'text="Set up your business"' && has "$mode-card-business" 'Town or city' && ! has "$mode-card-business" 'Brand colour' &&
     pass "$mode: Set up your business opens only its own page" || fail "$mode: Set up your business opens only its own page"
+  # The Suburb suggests its Town from the built-in list; a pick fills Town or city.
+  tap_field 'Suburb' && adb shell input text 'Greend' || fail "$mode: type a Suburb"
+  if wait_for 'Greendale, Harare'; then
+    capture "$mode-suburb-suggested"
+    pass "$mode: a Suburb suggests its Town"
+    hide_keyboard
+    tap 'Greendale, Harare' && sleep 1 && capture "$mode-suburb-picked" || fail "$mode: pick the suggestion"
+    has "$mode-suburb-picked" 'text="Harare"' && pass "$mode: the pick fills Town or city" || fail "$mode: the pick fills Town or city"
+  else fail "$mode: a Suburb suggests its Town"; hide_keyboard; fi
   back_until 'Finish setting up' 3 || fail "$mode: back from Set up your business to Home"
   tap 'Hide Finish setting up' || fail "$mode: tap Hide"
   if wait_for 'Welcome to Mhizha'; then pass "$mode: opens on Home"; else fail "$mode: opens on Home (no 'Welcome to Mhizha' within 90 s)"; fi
@@ -229,10 +238,12 @@ for mode in light dark; do
   has "$mode-customer-form" 'Fill in from phone contacts' && pass "$mode: New Customer offers the phone contacts" || fail "$mode: New Customer offers the phone contacts"
   has "$mode-customer-form" 'content-desc="More details. Company, WhatsApp, email, address, tax number, first Site, note"' &&
     pass "$mode: New Customer keeps the rest behind More details" || fail "$mode: New Customer keeps the rest behind More details"
+  has "$mode-customer-form" 'content-desc="Tag Phone"' && has "$mode-customer-form" 'Add another number' &&
+    pass "$mode: the Phone field has a Tag and Add another number" || fail "$mode: the Phone field has a Tag and Add another number"
   to_end
   tap 'Save Customer' && capture "$mode-customer-form-errors" || fail "$mode: tap Save Customer"
-  has "$mode-customer-form-errors" "Enter the Customer's name" &&
-    pass "$mode: a Customer with no name is refused, saying why" || fail "$mode: a Customer with no name is refused, saying why"
+  has "$mode-customer-form-errors" "Enter the Customer's name" && has "$mode-customer-form-errors" 'Enter a phone number' &&
+    pass "$mode: a Customer with no name or phone is refused, saying why" || fail "$mode: a Customer with no name or phone is refused, saying why"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
   tap_field Name && adb shell input text 'Test%sCustomer' || fail "$mode: type a name"
   tap_field 'Phone' && adb shell input text '0771234567' || fail "$mode: type a phone"
@@ -246,6 +257,7 @@ for mode in light dark; do
   tap 'Test Customer, Main site[^"]*' && capture "$mode-customer" || fail "$mode: open the Customer"
   has "$mode-customer" 'content-desc="Call Test Customer on 0771234567"' && has "$mode-customer" 'content-desc="WhatsApp Test Customer on 0771234567"' &&
     pass "$mode: the Customer screen has Call and WhatsApp" || fail "$mode: the Customer screen has Call and WhatsApp"
+  has "$mode-customer" 'content-desc="Call 0771234567"' && pass "$mode: each number has its own row to dial" || fail "$mode: each number has its own row to dial"
 
   # A follow-up date with a reminder (ticket 20). Tomorrow is picked when the
   # calendar shows it, so a reminder is scheduled; otherwise today. Android 13

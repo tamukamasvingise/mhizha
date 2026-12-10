@@ -617,7 +617,7 @@ export function payments(db: Db, clock: () => number) {
         issueDate: x.issueDate,
         dateReceived: x.dateReceived,
         business: f.business,
-        customer: { name: f.customer.name, address: addressLine(f.customer.address), phones: f.customer.phones.map(phoneText) },
+        customer: { name: f.customer.name, address: addressLine(f.customer.address, f.business.address.country), phones: f.customer.phones.map(phoneText) },
         sumInWords: x.sumInWords,
         method: x.methodCode,
         otherDescription: x.methodCode === 'other' ? x.method.replace(/^[^:]*: /, '') : '',

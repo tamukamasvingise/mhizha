@@ -37,8 +37,10 @@ import {
 import { setSignature, theUser, userProblems, type UserDetails } from './user';
 import { businessSetUpProblems, saveYou, saveYourBusiness } from './finishing';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
-import { SmallButton } from '../ui/forms';
-import { untagged, type Phone } from '../people/phones';
+import { people, type Address } from '../people';
+import { untagged } from '../people/phones';
+import { AddressFields } from '../ui/AddressFields';
+import { PhoneList } from '../ui/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
@@ -227,34 +229,6 @@ export function FormError({ text }: { text?: string }) {
 
 // --- Business details ---
 
-/** A list of phone numbers: one field each, then "Add another number". */
-function PhoneFields({
-  phones,
-  onChange,
-  errors,
-}: {
-  phones: Phone[];
-  onChange: (phones: Phone[]) => void;
-  errors: Errors;
-}) {
-  const shown = phones.length ? phones : [untagged('')];
-  return (
-    <>
-      {shown.map((ph, i) => (
-        <TextField
-          key={i}
-          label={i === 0 ? 'Phone' : `Phone ${i + 1}`}
-          value={ph.number}
-          keyboardType="phone-pad"
-          onChange={(t) => onChange(shown.map((x, j) => (j === i ? { ...x, number: t } : x)))}
-          error={errors[`phones.${i}`] ?? (i === 0 ? errors.phones : undefined)}
-        />
-      ))}
-      <SmallButton icon="plus" label="Add another number" onPress={() => onChange([...shown, untagged('')])} />
-    </>
-  );
-}
-
 /**
  * The Business's own details. `setup` is Set up your business (name, phone and
  * address); `name` is Name and logo; `contact` is Contact and address. On each,
@@ -262,9 +236,19 @@ function PhoneFields({
  */
 export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 'name' | 'contact' }) {
   const { business: b, edit, errors } = form;
-  const address = (change: Partial<BusinessDetails['address']>) => {
-    edit({ address: { ...b.address, ...change } });
-    form.setErrors((e) => clearFixed(e, change));
+  const [places] = useState(() => people(form.db, today).places());
+  // The address fields work on a Customer-shaped address: its `lines` is the Business's `line1`.
+  const { line1, ...rest } = b.address;
+  const addressProps = {
+    value: { ...rest, lines: line1 },
+    onChange: ({ lines, ...a }: Address) => {
+      const next = { ...a, line1: lines };
+      edit({ address: next });
+      const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k] !== b.address[k]);
+      form.setErrors((e) => clearFixed(e, Object.fromEntries(changed.map((k) => [k, true]))));
+    },
+    learned: places,
+    errors: { 'address.lines': errors.line1 ?? '', 'address.suburb': errors.suburb ?? '', 'address.city': errors.city ?? '' },
   };
   const naming = part !== 'contact';
   const contact = part !== 'name';
@@ -295,16 +279,8 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
       {part === 'name' ? <LogoPicker form={form} /> : null}
       {contact ? (
         <>
-          <PhoneFields phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} />
-          <TextField
-            label="Street address"
-            hint="Stand number and street"
-            value={b.address.line1}
-            onChange={(line1) => address({ line1 })}
-            error={errors.line1}
-          />
-          <TextField label="Suburb" value={b.address.suburb} onChange={(suburb) => address({ suburb })} error={errors.suburb} />
-          <TextField label="Town or city" value={b.address.city} onChange={(city) => address({ city })} error={errors.city} />
+          <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} error={errors.phones} />
+          <AddressFields {...addressProps} parts={['lines', 'suburb', 'city']} />
         </>
       ) : null}
       <MoreDetailsRow more={more} />
@@ -322,7 +298,7 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
         ) : null}
         {contact ? (
           <>
-            <TextField label="Building or complex" value={b.address.building} onChange={(building) => address({ building })} />
+            <AddressFields {...addressProps} parts={['building']} />
             <TextField
               label="Email"
               value={b.email}
@@ -346,7 +322,7 @@ export function YouForm({ form }: { form: SetupForm }) {
   return (
     <>
       <TextField label="Your name" value={u.name} onChange={(name) => editUser({ name })} error={errors.name} autoCapitalize="words" />
-      <PhoneFields phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} />
+      <PhoneList phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} error={errors.phones} />
       <TextField label="Position" hint="Printed under your signature" value={u.position} onChange={(position) => editUser({ position })} autoCapitalize="words" />
       <SignatureForm form={form} />
     </>

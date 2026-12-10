@@ -10,8 +10,8 @@ const business = {
   name: 'Demo Building Services',
   tradingAs: 'J. Sibanda T/A',
   whatWeDo: 'Electrical installations · Plumbing and borehole fitting',
-  phones: [{ number: '077 000 0000', tag: '' }, { number: '078 000 0000', tag: '' }],
-  address: { line1: '12 Example Road', building: '', suburb: 'Waterfalls', city: 'Harare', province: '', country: 'Zimbabwe' },
+  phones: [{ number: '024 270 1234', tag: 'Business' }, { number: '078 000 0000', tag: '' }],
+  address: { line1: '12 Example Road', building: 'Unit 4', suburb: 'Waterfalls', city: 'Harare', province: '', country: 'Zimbabwe' },
   bankName: 'Example Bank',
   accountName: 'Demo Building Services',
   accountNumber: '1234 5678 90',
@@ -128,10 +128,17 @@ describe('the Invoice page', () => {
     expect(amount).toContain('Discount −25.00 USD');
   });
 
-  it('carries the letterhead: trading-as line, name, phones, address; the footer: what we do, number, page', () => {
+  it('carries the letterhead: trading-as line, name, phones with their tags, address on one line; the footer: what we do, number, page', () => {
     const [text] = pageTexts(invoiceHtml(invoice, noAssets).html);
-    expect(text!.startsWith('J. Sibanda T/A Demo Building Services Cell: 077 000 0000 · 078 000 0000 12 Example Road, Waterfalls, Harare, Zimbabwe')).toBe(true);
+    expect(text!.startsWith('J. Sibanda T/A Demo Building Services Business 024 270 1234 · 078 000 0000 Unit 4, 12 Example Road, Waterfalls, Harare')).toBe(true);
+    expect(text).not.toContain('Cell:');
+    expect(text).not.toContain('Zimbabwe');
     expect(text).toContain('Authorised signature Electrical installations · Plumbing and borehole fitting INVOICE INV-0009 Page 1 of 1');
+  });
+
+  it("prints the Customer's numbers with their tags in front", () => {
+    const [text] = pageTexts(invoiceHtml({ ...invoice, customer: { ...invoice.customer, phones: ['Mobile 077 123 4567', '024 270 9999'] } }, noAssets).html);
+    expect(text).toContain('Phone Mobile 077 123 4567 · 024 270 9999');
   });
 
   it('escapes what the User typed', () => {

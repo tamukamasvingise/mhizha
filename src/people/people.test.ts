@@ -68,12 +68,25 @@ describe('addresses', () => {
     expect(p.customer(p.addCustomer(tendai({ address: noAddress }))).address.country).toBe('');
   });
 
-  it('shows on one line, leaving out the parts not given and the Country when it is Zimbabwe', () => {
-    expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare, Harare');
-    expect(addressLine({ ...harare, building: 'Unit 4 Eastgate' })).toBe('Unit 4 Eastgate, 4 Acacia Close, Borrowdale, Harare, Harare');
-    expect(addressLine({ ...harare, country: 'Zambia' })).toBe('4 Acacia Close, Borrowdale, Harare, Harare, Zambia');
+  it('shows on one line, leaving out the parts not given, the Province, and the Country when it is Zimbabwe', () => {
+    expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, building: 'Unit 4 Eastgate' })).toBe('Unit 4 Eastgate, 4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, country: 'Zambia' })).toBe('4 Acacia Close, Borrowdale, Harare, Zambia');
     expect(addressLine({ ...noAddress, city: 'Ruwa' })).toBe('Ruwa');
     expect(addressLine(noAddress)).toBe('');
+  });
+});
+
+describe('Suburbs typed before', () => {
+  it('are kept as Suburb and Town pairs from Customers and Sites, once each', () => {
+    const c = p.addCustomer(tendai({ address: { ...noAddress, suburb: 'Kamfinsa', city: 'Harare' } }));
+    p.addSite(c, cottages);
+    p.addCustomer(tendai({ name: 'Rudo', address: { ...noAddress, suburb: 'kamfinsa ', city: 'Harare' } }));
+    p.addCustomer(tendai({ name: 'Farai', address: { ...noAddress, lines: '12 Hood Road' } }));
+    expect(p.places()).toEqual([
+      { suburb: 'Damofalls', city: 'Ruwa', province: '', country: 'Zimbabwe' },
+      { suburb: 'Kamfinsa', city: 'Harare', province: '', country: 'Zimbabwe' },
+    ]);
   });
 });
 
@@ -142,7 +155,7 @@ describe('changing and finding Customers', () => {
   });
 });
 
-const cottages = { name: 'Staff cottages', address: { ...noAddress, lines: 'Plot 22', city: 'Ruwa', country: 'Zimbabwe' }, contactName: 'Mr Banda', contactPhone: '078 555 1212' };
+const cottages = { name: 'Staff cottages', address: { ...noAddress, lines: 'Plot 22', suburb: 'Damofalls', city: 'Ruwa', country: 'Zimbabwe' }, contactName: 'Mr Banda', contactPhone: '078 555 1212' };
 
 describe('Sites', () => {
   it('adds and changes a Site with its own address and contact person', () => {
@@ -157,6 +170,16 @@ describe('Sites', () => {
   it('needs a name and a phone number made of digits', () => {
     const c = p.addCustomer(tendai());
     expect(() => p.addSite(c, { ...cottages, name: ' ', contactPhone: 'none' })).toThrow(InputError);
+  });
+
+  it('needs a Suburb and a Town or city', () => {
+    const c = p.addCustomer(tendai());
+    try {
+      p.addSite(c, { ...cottages, address: { ...cottages.address, suburb: ' ', city: '' } });
+      expect.unreachable();
+    } catch (e) {
+      expect((e as InputError).problems).toEqual({ 'address.suburb': 'Enter the Suburb.', 'address.city': 'Enter the Town or city.' });
+    }
   });
 
   it('archives a Site but never the last one a Customer has', () => {

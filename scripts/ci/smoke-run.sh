@@ -228,6 +228,7 @@ back_until 'content-desc="Settings"' 3 || fail "back to the tabs"
 tap 'New Quotation, Invoice, Payment or Customer' && tap 'Customer, A person or organisation you work for' || fail "New offers a Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens from New"
 tap_field Name && adb shell input text 'After%sBackup' || fail "type the second Customer's name"
+tap_field 'Phone' && adb shell input text '0779876543' || fail "type the second Customer's phone"
 hide_keyboard
 to_end
 tap 'Save Customer' || fail "save the second Customer"

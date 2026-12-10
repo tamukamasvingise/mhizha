@@ -52,6 +52,11 @@ describe('the Receipt signature section', () => {
 });
 
 describe('the Receipt page', () => {
+  it("prints the Customer's numbers with their tags in front", () => {
+    const [text] = pageTexts(receiptHtml({ ...receipt, customer: { ...receipt.customer, phones: ['Business 024 270 1234', '077 123 4567'] } }, noAssets).html);
+    expect(text).toContain('Address / Phone 1 Example Drive, Harare · Business 024 270 1234 · 077 123 4567');
+  });
+
   it('prints who paid, the sum in words, the method, the amount and what it paid', () => {
     const { html, pages } = receiptHtml(receipt, noAssets);
     expect(pages).toBe(1);

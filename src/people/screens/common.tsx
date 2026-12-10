@@ -3,9 +3,8 @@ import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { today } from '../../dates';
 import { useDb } from '../../shell/Records';
 import type { Sub } from '../../shell/navigation';
-import { TextField } from '../../ui/fields';
 import { space } from '../../ui/tokens';
-import { InputError, people, type Address, type People } from '..';
+import { InputError, people, type People, type Place } from '..';
 
 // What the Customer, Site and Job screens share.
 
@@ -19,6 +18,12 @@ export type Nav = { open(sub: Sub): void; replace(sub: Sub): void; back(): void;
 export function usePeople(): People {
   const db = useDb();
   return useMemo(() => people(db, today), [db]);
+}
+
+/** The Suburb and Town pairs typed before, for the Suburb suggestions. */
+export function usePlaces(): Place[] {
+  const p = usePeople();
+  return useMemo(() => p.places(), [p]);
 }
 
 /**
@@ -50,20 +55,6 @@ export async function openLink(url: string | null, failed: (message: string) => 
   } catch {
     failed(`This phone could not open ${what}.`);
   }
-}
-
-/** The parts of a structured address, one field each. */
-export function AddressFields({ value, onChange }: { value: Address; onChange: (a: Address) => void }) {
-  const set = (k: keyof Address) => (v: string) => onChange({ ...value, [k]: v });
-  return (
-    <View style={styles.group}>
-      <TextField label="Street address" hint="House or stand number and street" value={value.lines} onChange={set('lines')} />
-      <TextField label="Suburb" value={value.suburb} onChange={set('suburb')} />
-      <TextField label="Town or city" value={value.city} onChange={set('city')} />
-      <TextField label="Province" value={value.province} onChange={set('province')} />
-      <TextField label="Country" value={value.country} onChange={set('country')} />
-    </View>
-  );
 }
 
 export const styles = StyleSheet.create({

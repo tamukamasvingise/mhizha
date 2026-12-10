@@ -6,14 +6,16 @@ import { FieldGroup, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { noAddress, untagged, type CustomerDetails } from '..';
-import { customerMoreDetails, customerProblems } from '../customerMore';
+import { InputError, noAddress, untagged, type CustomerDetails } from '..';
+import { customerFormProblems, customerMoreDetails, customerProblems } from '../customerMore';
 import { fromContact } from '../fromContact';
-import { AddressFields, styles, useProblems, usePeople, type Nav } from './common';
+import { AddressFields } from '../../ui/AddressFields';
+import { PhoneList } from '../../ui/PhoneList';
+import { styles, usePlaces, useProblems, usePeople, type Nav } from './common';
 
 // Adding a Customer (with their first Site and an optional note), or changing
 // one. Name and phone are open; the rest sits behind More details. A new
-// Customer can be filled in from the phone's contacts.
+// Customer can be filled in from the phone's contacts. Phone is needed.
 
 const blank: CustomerDetails = { kind: 'person', name: '', phones: [untagged('')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 
@@ -30,7 +32,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const [firstSiteName, setFirstSiteName] = useState('');
   const [note, setNote] = useState('');
   const set = <K extends keyof CustomerDetails>(k: K) => (v: CustomerDetails[K]) => setD((old) => ({ ...old, [k]: v }));
-  const setPhone = (i: number) => (v: string) => setD((old) => ({ ...old, phones: old.phones.map((x, j) => (j === i ? { ...x, number: v } : x)) }));
+  const places = usePlaces();
 
   const fillFromContacts = async () => {
     try {
@@ -60,6 +62,8 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
 
   const save = () => {
     attempt(() => {
+      const wrong = customerFormProblems(d);
+      if (Object.keys(wrong).length > 0) throw new InputError(wrong);
       if (id) {
         p.updateCustomer(id, d);
         nav.back();
@@ -90,22 +94,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           onChange={set('name')}
           error={problems.name}
         />
-        <View style={styles.group}>
-          {d.phones.map((ph, i) => (
-            <TextField
-              key={i}
-              label={i === 0 ? 'Phone' : `Phone ${i + 1}`}
-              hint={i === 0 ? 'For example 077 123 4567' : undefined}
-              keyboardType="phone-pad"
-              value={ph.number}
-              onChange={setPhone(i)}
-              error={problems[`phones.${i}`]}
-            />
-          ))}
-          <View style={styles.buttons}>
-            <SmallButton icon="plus" label="Add another phone" onPress={() => set('phones')([...d.phones, untagged('')])} />
-          </View>
-        </View>
+        <PhoneList phones={d.phones} onChange={set('phones')} errors={problems} />
         {errorCount > 0 ? (
           <Text accessibilityLiveRegion="polite" style={[parts.small, { color: c.bad }]}>
             {errorCount === 1 ? '! Fix the field marked above, then save.' : '! Fix the fields marked above, then save.'}
@@ -145,7 +134,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           autoFocus={more.focus === 'email'}
         />
         <FieldGroup title="Address">
-          <AddressFields value={d.address} onChange={set('address')} />
+          <AddressFields value={d.address} onChange={set('address')} learned={places} errors={more.problems} focus={more.focus} />
         </FieldGroup>
         <TextField label="Tax number" hint="BP or VAT number, if they have one" value={d.taxNumber} onChange={set('taxNumber')} />
         {id ? null : (
