@@ -694,7 +694,7 @@ for mode in light dark; do
   found=1
   for _ in 1 2 3 4; do tap 'Restore from a backup, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
   [ $found -eq 0 ] && capture "$mode-restore" || fail "$mode: open Restore from Settings"
-  has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'keeps a copy of the records here now' &&
+  has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'A copy of what[^"]*s here is kept first' &&
     pass "$mode: Restore from Settings asks for RESTORE and says a copy is kept" || fail "$mode: Restore from Settings asks for RESTORE and says a copy is kept"
   tap_field 'Type RESTORE to go on' && adb shell input text 'restor' || fail "$mode: type the wrong word"
   hide_keyboard
