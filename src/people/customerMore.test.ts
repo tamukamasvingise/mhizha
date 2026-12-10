@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyLine, rowProblem, sheetProblems, summaryLines } from '../ui/detailsSummary';
-import { noAddress, untagged, type CustomerDetails } from '.';
-import { customerFormProblems, customerMoreDetails, customerProblems } from './customerMore';
+import { customerProblems, noAddress, untagged, type CustomerDetails } from '.';
+import { customerMoreDetails } from './customerMore';
 
 const blank: CustomerDetails = { kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 const extra = { firstSiteName: '', note: '' };
@@ -45,12 +45,6 @@ describe("A Customer's More details", () => {
 
   it('shows the first Site by its name', () => {
     expect(summaryLines(customerMoreDetails(blank, { firstSiteName: 'House', note: '' }, true))).toEqual(['First Site: House']);
-  });
-
-  it('needs a phone number on the form, though a Customer added elsewhere may have none', () => {
-    expect(customerFormProblems({ ...blank, phones: [untagged(' ')] })).toEqual({ 'phones.0': 'Enter a phone number.' });
-    expect(customerFormProblems(blank)).toEqual({});
-    expect(customerProblems({ ...blank, phones: [] })).toEqual({});
   });
 
   it('marks a wrong email for the row, and nothing for the open fields', () => {

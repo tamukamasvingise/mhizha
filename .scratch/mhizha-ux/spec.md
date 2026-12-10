@@ -46,7 +46,7 @@ Every lead, hint and message follows short copy rules, enforced by a test. Expla
 19. As a User, I want Your business split into short pages (name and logo, contact and address, look, how customers pay you), so that each change is quick.
 20. As a User, I want to change my Document numbers, Start date and Accounting period later in Settings, so that the silent defaults never trap me.
 21. As a User, I want the Start date to lock once my first Document or Opening balance exists, so that my records stay consistent.
-22. As a User issuing my first Document of a type, I want the confirm sheet to show "Number: INV-1 · Change", so that I can carry on from my old numbering if I had one.
+22. As a User issuing my first Document of a type, I want the confirm sheet to show "Number: INV-0001 · Change", so that I can carry on from my old numbering if I had one.
 23. As a User issuing my first Invoice with no payment details saved, I want one ignorable "Add how customers pay you" link, so that I'm reminded without being blocked.
 
 ### Me, my signature and position
@@ -117,7 +117,7 @@ Every lead, hint and message follows short copy rules, enforced by a test. Expla
 72. As a User recording a Payment when only one Invoice or Deposit is owed, I want "Pays INV-0012 · Change" instead of a list, so that I confirm rather than choose.
 73. As a User, I want "Separate receipts" behind More details, so that the Payment form shows only what most Payments need.
 74. As a User recording a Refund when only one Deposit or Credit is held, I want it chosen and the Amount filled with all of it, so that a full refund is one tap.
-75. As a User adding an Opening balance, I want Old invoice number, date, Note and Job on a second page, so that the common case is quick.
+75. As a User adding an Opening balance, I want the invoice number and date, Note and Job on a second page, so that the common case is quick.
 
 ### Words and Help
 
@@ -155,7 +155,7 @@ Each decision lives in its ticket on the map; these are the parts a builder need
 - Restore from backup: a new restore icon (a circular arrow in the app's icon style), "Restore" and "Skip". Restoring replaces the name just typed; re-entry works as today.
 - App lock: "Lock Mhizha?", "Lock with my phone's lock" / "Not now".
 - Silent defaults: Start date today, Accounting period as today's default, Document numbers 1, App lock as chosen.
-- The first Issue of each Document type shows "Number: INV-1 · Change" on its confirm sheet.
+- The first Issue of each Document type shows "Number: INV-0001 · Change" on its confirm sheet.
 - The Start date may change until the first Document or Opening balance exists, then locks.
 
 ### Finishing setup later ([Finishing setup later](issues/04-finishing-setup-later.md))
@@ -198,7 +198,7 @@ Each decision lives in its ticket on the map; these are the parts a builder need
 | Check and issue, Quotation | | Valid until (issue date plus the Business's days, summary "Valid 14 days"), Deposit asked, Lead time, Discount |
 | Payment | Amount, Date received (today), How they paid; "Pays INV-0012 · Change" when one thing is owed | Separate receipts |
 | Refund | Every field; the one held Deposit or Credit chosen, Amount filled with all of it | |
-| Opening balance | Customer (from Settings), What was it, Amount, What the money was for (when money was held) | Old invoice number, Date of the old invoice, Note, Job |
+| Opening balance | Customer (from Settings), What was it, Amount, What the money was for (when money was held) | Invoice number, Invoice date, Note, Job |
 
 - "Quotations are valid for" (days) is set in Settings › Documents, stored with the Business, starting at 30. It replaces the fixed 30 days.
 

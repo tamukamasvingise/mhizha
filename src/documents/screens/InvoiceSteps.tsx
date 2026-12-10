@@ -75,10 +75,10 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
   const fixed = draft !== null && (draft.revisesId !== null || draft.quotationId !== null);
   const n = invoiceSteps.indexOf(step) + 1;
   const goTo = (next: InvoiceStep, draftId: string) => nav.open({ screen: 'invoice-step', step: next, id: draftId });
-  // The Job step opens on "What is the work?" while the Customer has no Jobs.
+  // The Job step opens on "What is the work?" while the Customer has no open Jobs.
   const [work, setWork] = useState<{ title: string; siteId: string }>({ title: '', siteId: '' });
   const { problems: workProblems, attempt } = useProblems();
-  const newWork = step === 'job' && !fixed && draft !== null && p.jobs(draft.customerId).length === 0 && !(draft.reentry && draft.type === 'INV' && d.acceptedQuotations(draft.customerId).length > 0);
+  const newWork = step === 'job' && !fixed && draft !== null && jobStepChoice(p.jobs(draft.customerId)).kind === 'new' && !(draft.reentry && draft.type === 'INV' && d.acceptedQuotations(draft.customerId).length > 0);
 
   let body: ReactNode;
   let next: { label: string; onPress: () => void } | undefined;

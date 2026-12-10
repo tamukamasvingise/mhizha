@@ -4,7 +4,7 @@
 import { openDatabase, type Db, type OpenOptions } from './database';
 import { recordColumns, steps as appSteps, type Step } from './steps';
 import type { SqlPlatform } from './sql';
-import { noAddress, people, type CustomerDetails } from '../people';
+import { noAddress, people, untagged, type CustomerDetails } from '../people';
 import { corrections } from '../corrections';
 import { documents } from '../documents';
 import { customerOwes } from '../ledger';
@@ -333,7 +333,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const job = p.addJob(c, { title: 'Work', siteId: p.sites(c)[0]!.id });
     const d = documents(db, () => Date.UTC(2026, 10, 27, 12, 0, 0));
@@ -358,7 +358,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const job = p.addJob(c, { title: 'Work', siteId: p.sites(c)[0]!.id });
     const d = documents(db, () => Date.UTC(2026, 10, 27, 12, 0, 0));
@@ -396,7 +396,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const job = p.addJob(c, { title: 'Work', siteId: p.sites(c)[0]!.id });
     const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
@@ -430,7 +430,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const job = p.addJob(c, { title: 'Work', siteId: p.sites(c)[0]!.id });
     const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
@@ -465,7 +465,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const clock = () => Date.UTC(2026, 10, 27, 12, 0, 0);
     const ob = openingBalances(db, clock);
@@ -531,7 +531,7 @@ dbChecks.push({
     signed(db);
     const p = people(db, () => '2026-11-27');
     const c = p.addCustomer({
-      kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
+      kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
     });
     const job = p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id });
     const d = documents(db, clock);
@@ -576,7 +576,7 @@ dbChecks.push({
       signed(db);
       const p = people(db, () => '2026-11-27');
       const customer = (name: string) =>
-        p.addCustomer({ kind: 'person', name, phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
+        p.addCustomer({ kind: 'person', name, phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
       const d = documents(db, clock);
       const issue = (c: string) => {
         const id = d.newInvoice(c);
@@ -624,7 +624,7 @@ dbChecks.push({
       saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services' }, '2026-11-27');
       signed(db);
       const p = people(db, () => '2026-11-27');
-      const c = p.addCustomer({ kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
+      const c = p.addCustomer({ kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '' });
       const job = p.addJob(c, { title: 'Gate', siteId: p.sites(c)[0]!.id });
       platform.remove(STAGED_DATABASE);
       db.run('VACUUM INTO ?', [platform.pathOf(STAGED_DATABASE)]);

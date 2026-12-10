@@ -54,7 +54,7 @@ export function AddPaymentLink({ onOpen }: { onOpen: () => void }) {
   if (!firstIssueNumber(db, 'INV') || hasPaymentDetails(businessDetails(db))) return null;
   return (
     <Tappable accessibilityRole="link" onPress={onOpen} style={local.link}>
-      <Text style={[parts.body, parts.strong, local.underline, { color: c.fg }]}>Add how customers pay you</Text>
+      <Text style={[parts.body, parts.strong, local.underline, { color: c.fg }]}>Add how Customers pay you</Text>
     </Tappable>
   );
 }

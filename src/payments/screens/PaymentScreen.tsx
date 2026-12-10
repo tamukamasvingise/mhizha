@@ -662,7 +662,7 @@ function CreditAppliedAgain({
   const applyAgain = (cents: number) => {
     try {
       const id = pay.applyCredit(invoiceId, cents, { reentry: { number, issueDate } });
-      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Credit applied ${formatUsd(cents)}.`);
+      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Used ${formatUsd(cents)} of their Credit.`);
       nav.replace({ screen: 'document', id });
     } catch (e) {
       if (!(e instanceof InputError)) throw e;

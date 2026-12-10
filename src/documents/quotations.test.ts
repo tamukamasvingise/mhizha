@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { customerOwes, readJournal } from '../ledger';
-import { InputError, noAddress, people, type People } from '../people';
+import { InputError, noAddress, people, untagged, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
@@ -201,7 +201,7 @@ describe('a Revision', () => {
 
   it('is for the same Customer', () => {
     const other = p.addCustomer({
-      kind: 'person', name: 'Chipo Ndlovu', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Shop', note: '',
+      kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Shop', note: '',
     });
     const rev = d.revise(issuedQuotation());
     expect(problems(() => d.setCustomer(rev, other))).toHaveProperty('customer');

@@ -72,6 +72,9 @@ describe('addresses', () => {
     expect(addressLine(harare)).toBe('4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...harare, building: 'Unit 4 Eastgate' })).toBe('Unit 4 Eastgate, 4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...harare, country: 'Zambia' })).toBe('4 Acacia Close, Borrowdale, Harare, Zambia');
+    expect(addressLine({ ...harare, country: ' zimbabwe ' })).toBe('4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, country: 'ZW' })).toBe('4 Acacia Close, Borrowdale, Harare');
+    expect(addressLine({ ...harare, country: 'South Africa' }, 'south africa')).toBe('4 Acacia Close, Borrowdale, Harare');
     expect(addressLine({ ...noAddress, city: 'Ruwa' })).toBe('Ruwa');
     expect(addressLine(noAddress)).toBe('');
   });
@@ -111,6 +114,14 @@ describe('Customer details the User must fix', () => {
     expect(db.get('SELECT count(*) AS n FROM customer')).toEqual({ n: 0 });
   });
 
+  it('needs a phone number, to add a Customer or to change one', () => {
+    expect(problems(() => p.addCustomer(tendai({ phones: [] })))).toEqual({ 'phones.0': 'Enter a phone number.' });
+    expect(problems(() => p.addCustomer(tendai({ phones: [untagged('  ')] })))).toEqual({ 'phones.0': 'Enter a phone number.' });
+    const id = p.addCustomer(tendai());
+    expect(problems(() => p.updateCustomer(id, { ...p.customer(id), phones: [] }))).toEqual({ 'phones.0': 'Enter a phone number.' });
+    expect(db.get('SELECT count(*) AS n FROM customer')).toEqual({ n: 1 });
+  });
+
   it('drops empty phone entries and trims what was typed', () => {
     const phones = [untagged(''), { number: ' 077 123 4567 ', tag: ' Mobile ' }, untagged('')];
     const id = p.addCustomer(tendai({ name: ' Tendai Moyo ', phones, email: ' t@example.com ' }));
@@ -135,7 +146,7 @@ describe('changing and finding Customers', () => {
   it('lists Customers by name, finds them by part of a name or phone, and leaves out archived ones', () => {
     const t = p.addCustomer(tendai());
     const h = p.addCustomer(tendai({ kind: 'organisation', name: 'Harare Gardens Lodge', phones: [untagged('024 270 0000')] }));
-    const c = p.addCustomer(tendai({ name: 'chipo Ndlovu', phones: [] }));
+    const c = p.addCustomer(tendai({ name: 'chipo Ndlovu', phones: [untagged('071 555 0101')] }));
     expect(p.customers().map((x) => x.id)).toEqual([c, h, t]);
     expect(p.customers({ search: 'GARDEN' }).map((x) => x.id)).toEqual([h]);
     expect(p.customers({ search: '0242700' }).map((x) => x.id)).toEqual([h]);

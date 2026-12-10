@@ -9,6 +9,9 @@ const build = Number(process.env.MHIZHA_BUILD || 1);
 const release = process.env.MHIZHA_RELEASE === '1';
 // One version for the app, package.json and the `v*` tag.
 const { version } = require('./package.json');
+// Colours come from the tokens, the one place they live (DESIGN-SYSTEM.md).
+const { themes } = require('./src/ui/tokens.ts');
+const { light, dark } = themes;
 
 module.exports = {
   expo: {
@@ -20,14 +23,14 @@ module.exports = {
     scheme: release ? 'mhizha' : 'mhizha-test',
     icon: './assets/icon.png',
     userInterfaceStyle: 'automatic',
-    backgroundColor: '#F6F7F7',
+    backgroundColor: light.page,
     android: {
       package: release ? 'io.github.tamukamasvingise.mhizha' : 'io.github.tamukamasvingise.mhizha.test',
       versionCode: build,
       allowBackup: false,
       adaptiveIcon: {
         // The chevron (spec, The mark): white on a flat brand plate; drawn by scripts/icons.mjs.
-        backgroundColor: '#C2410C',
+        backgroundColor: light.brand,
         foregroundImage: './assets/android-icon-foreground.png',
         monochromeImage: './assets/android-icon-monochrome.png',
       },
@@ -48,11 +51,11 @@ module.exports = {
       'expo-contacts',
       'expo-sharing',
       // Reminders (ticket 20): the small icon Android shows for a notification, white on clear.
-      ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#C2410C' }],
+      ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: light.brand }],
       // After expo-notifications: takes out the Firebase push parts it brings; reminders are local.
       './plugins/no-push.js',
       // The splash: the chevron in brand on page, light and dark.
-      ['./plugins/splash.js', { image: './assets/splash-icon.png', backgroundColor: '#F6F7F7', darkImage: './assets/splash-icon-dark.png', darkBackgroundColor: '#0A0A0A' }],
+      ['./plugins/splash.js', { image: './assets/splash-icon.png', backgroundColor: light.page, darkImage: './assets/splash-icon-dark.png', darkBackgroundColor: dark.page }],
       './plugins/no-android-backup.js', ['expo-build-properties', { android: { minSdkVersion: 29 } }]],
   },
 };

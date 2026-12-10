@@ -23,14 +23,14 @@ describe('the app config', () => {
   it('uses the chevron images for the launcher, adaptive and themed icon', () => {
     expect(expo.icon).toBe('./assets/icon.png');
     expect(expo.android.adaptiveIcon).toEqual({
-      backgroundColor: '#C2410C',
+      backgroundColor: themes.light.brand,
       foregroundImage: './assets/android-icon-foreground.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     });
   });
 
-  it('gives the reminder the same one-colour chevron, coloured #C2410C', () => {
-    expect(options('expo-notifications')).toEqual({ icon: './assets/android-icon-monochrome.png', color: '#C2410C' });
+  it('gives the reminder the same one-colour chevron, in the light brand colour', () => {
+    expect(options('expo-notifications')).toEqual({ icon: './assets/android-icon-monochrome.png', color: themes.light.brand });
   });
 
   it('shows the splash chevron in brand on page, light and dark', () => {

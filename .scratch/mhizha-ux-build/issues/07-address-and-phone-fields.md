@@ -4,15 +4,19 @@
 
 **Blocked by:** 01, 03
 
-**Branch:** build/ux-07-address-and-phone
+**Branch:** build/ux-07-address-and-phone-fields
 
-**Status:** ready-for-agent
+**Status:** in review
 
-- [ ] Street address, Building or complex, Suburb, Town or city; Province and Country never asked
-- [ ] Required per form as in the spec's table; a new Site starts with its Customer's address
-- [ ] Suburb suggestions offline: built-in list (OSM as its own ODbL file, GeoNames) plus past pairs; two-town names offer both; a pick fills Town and stores Province and Country
-- [ ] One-line postal-order format on PDFs and subtitles
-- [ ] Phone control: Tag chip, + Add another number, ✕; Customer, Business, You
-- [ ] Customer screen: a row per number with its tag; Call dials the first
-- [ ] PDFs print tags before numbers; "Cell:" goes
-- [ ] Contacts import: numbers untagged, address parts mapped
+- [x] Street address, Building or complex, Suburb, Town or city; Province and Country never asked
+- [x] Required per form as in the spec's table; a new Site starts with its Customer's address
+- [x] Suburb suggestions offline: built-in list (OSM as its own ODbL file, GeoNames) plus past pairs; two-town names offer both; a pick fills Town and stores Province and Country
+- [x] One-line postal-order format on PDFs and subtitles
+- [x] Phone control: Tag chip, + Add another number, ✕; Customer, Business, You
+- [x] Customer screen: a row per number with its tag; Call dials the first
+- [x] PDFs print tags before numbers; "Cell:" goes
+- [x] Contacts import: numbers untagged, address parts mapped
+
+## Comments
+
+- Built on build/ux-07-address-and-phone-fields, merged into build/v1 in PR #11.

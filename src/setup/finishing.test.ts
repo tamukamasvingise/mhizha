@@ -9,10 +9,9 @@ import {
   businessSetUpProblems,
   needsOpeningQuestion,
   notFinishedLine,
-  saveYou,
+  saveYourProfile,
   saveYourBusiness,
   setupCard,
-  startDateLocked,
 } from './finishing';
 import { finishQuickStart, startWithUser } from './quickStart';
 import {
@@ -25,6 +24,7 @@ import {
   setStartDate,
   SetupError,
   startDate,
+  startDateLocked,
 } from './store';
 import { setSignature, theUser } from './user';
 
@@ -46,18 +46,18 @@ const ownBusiness = () => ({
 const ticks = () => Object.fromEntries(setupCard(db).items.map((x) => [x.id, x.done]));
 
 describe('the Finish setting up card', () => {
-  it('lists Set up your business, Your profile, Logo and colours, How customers pay you, none done after the quick start', () => {
+  it('lists Set up your Business, Your profile, Logo and colours, How Customers pay you, none done after the quick start', () => {
     const card = setupCard(db);
     expect(card.show).toBe(true);
     expect(card.items.map((x) => [x.title, x.done])).toEqual([
-      ['Set up your business', false],
+      ['Set up your Business', false],
       ['Your profile', false],
       ['Logo and colours', false],
-      ['How customers pay you', false],
+      ['How Customers pay you', false],
     ]);
   });
 
-  it('ticks Set up your business once its own name, phone and address are saved', () => {
+  it('ticks Set up your Business once its own name, phone and address are saved', () => {
     saveYourBusiness(db, ownBusiness(), TODAY);
     expect(ticks().business).toBe(true);
     expect(businessSetUp(db)).toBe(true);
@@ -73,7 +73,7 @@ describe('the Finish setting up card', () => {
     expect(ticks().look).toBe(true);
   });
 
-  it('ticks How customers pay you once any payment detail is saved', () => {
+  it('ticks How Customers pay you once any payment detail is saved', () => {
     saveBusinessDetails(db, { ...businessDetails(db)!, mobileMoney: 'EcoCash 077 123 4567' }, TODAY);
     expect(ticks().payment).toBe(true);
   });
@@ -90,11 +90,11 @@ describe('the Finish setting up card', () => {
     saveBusinessDetails(db, { ...businessDetails(db)!, bankName: 'CBZ' }, TODAY);
     hideSetupCard(db);
     expect(setupCard(db).show).toBe(false);
-    expect(notFinishedLine(db)).toBe('Not finished: business details, signature, logo');
+    expect(notFinishedLine(db)).toBe('Not finished: Business details, signature, logo');
   });
 });
 
-describe('Set up your business', () => {
+describe('Set up your Business', () => {
   it('needs its own name, a phone, and the street, suburb and town', () => {
     const empty = { ...ownBusiness(), name: ' ', phones: [], address: { line1: '', building: '', suburb: '', city: '', province: '', country: 'Zimbabwe' } };
     expect(Object.keys(businessSetUpProblems(empty)).sort()).toEqual(['city', 'line1', 'name', 'phones', 'suburb']);
@@ -104,7 +104,7 @@ describe('Set up your business', () => {
 
   it('stops the User standing in for the Business', () => {
     saveYourBusiness(db, ownBusiness(), TODAY);
-    saveYou(db, { ...theUser(db)!, name: 'Tendai M. Moyo' }, TODAY);
+    saveYourProfile(db, { ...theUser(db)!, name: 'Tendai M. Moyo' }, TODAY);
     expect(businessDetails(db)?.name).toBe('Demo Building Services');
   });
 
@@ -120,7 +120,7 @@ describe('Set up your business', () => {
 
 describe('Settings › You', () => {
   it('changes the User, and the Business with them until it is set up', () => {
-    saveYou(db, { ...theUser(db)!, name: 'Tendai M. Moyo', position: 'Director' }, TODAY);
+    saveYourProfile(db, { ...theUser(db)!, name: 'Tendai M. Moyo', position: 'Director' }, TODAY);
     expect(theUser(db)).toMatchObject({ name: 'Tendai M. Moyo', position: 'Director' });
     expect(businessDetails(db)?.name).toBe('Tendai M. Moyo');
   });

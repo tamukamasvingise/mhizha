@@ -162,7 +162,7 @@ export function openingBalances(db: Db, clock: () => number) {
     if (!Number.isSafeInteger(x.amount) || x.amount <= 0) problems.amount = 'Enter the amount, more than US$0.00.';
     if (x.oldDate !== null) {
       if (!isAccountingDate(x.oldDate)) problems.oldDate = 'Enter a real day, or leave the date empty.';
-      else if (x.oldDate > start) problems.oldDate = `The old invoice date can't be after your Start date, ${longDate(start)}.`;
+      else if (x.oldDate > start) problems.oldDate = `The invoice date can't be after your Start date, ${longDate(start)}.`;
     }
     if (x.kind === 'credit' && x.note.trim() === '')
       problems.note = 'Say what the money was for, for example "Deposit for the roof".';

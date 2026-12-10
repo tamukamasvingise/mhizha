@@ -5,7 +5,7 @@ import { documents, type Documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { customerOwes, readJournal } from '../ledger';
 import { payments, type Payments } from '../payments';
-import { InputError, noAddress, people, type People } from '../people';
+import { InputError, noAddress, people, untagged, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, setStartDate, SetupError, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { monthName, openingBalances, openingLine, readMonthTotals, receiptName, salesBeforeStart, setSalesBeforeStart, type Openings } from '.';
@@ -45,7 +45,7 @@ beforeEach(() => {
   signedUser(db);
   p = people(db, () => '2026-11-27');
   tendai = p.addCustomer({
-    kind: 'person', name: 'Tendai Moyo', phones: [], whatsapp: '', email: '',
+    kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], whatsapp: '', email: '',
     address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
   });
   bathroom = p.addJob(tendai, { title: 'Bathroom tiling', siteId: p.sites(tendai)[0]!.id });
@@ -85,11 +85,11 @@ describe('an Opening balance item owed', () => {
   it('refuses what is not right, saying what to fix', () => {
     expect(problems(() => owed(0))).toMatchObject({ amount: 'Enter the amount, more than US$0.00.' });
     expect(problems(() => owed(100, { oldDate: '2026-09-02' }))).toMatchObject({
-      oldDate: "The old invoice date can't be after your Start date, 1 September 2026.",
+      oldDate: "The invoice date can't be after your Start date, 1 September 2026.",
     });
     expect(problems(() => owed(100, { oldDate: '2026-02-30' }))).toHaveProperty('oldDate');
     const other = p.addCustomer({
-      kind: 'person', name: 'Chipo Ndlovu', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const otherJob = p.addJob(other, { title: 'Roof', siteId: p.sites(other)[0]!.id });
     expect(problems(() => owed(100, { jobId: otherJob }))).toHaveProperty('jobId');

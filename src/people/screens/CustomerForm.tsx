@@ -6,8 +6,8 @@ import { FieldGroup, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { InputError, noAddress, untagged, type CustomerDetails } from '..';
-import { customerFormProblems, customerMoreDetails, customerProblems } from '../customerMore';
+import { customerProblems, InputError, noAddress, untagged, type CustomerDetails } from '..';
+import { customerMoreDetails } from '../customerMore';
 import { fromContact } from '../fromContact';
 import { AddressFields } from '../../ui/AddressFields';
 import { PhoneList } from '../../ui/PhoneList';
@@ -62,7 +62,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
 
   const save = () => {
     attempt(() => {
-      const wrong = customerFormProblems(d);
+      const wrong = customerProblems(d);
       if (Object.keys(wrong).length > 0) throw new InputError(wrong);
       if (id) {
         p.updateCustomer(id, d);

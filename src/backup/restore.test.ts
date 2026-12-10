@@ -7,7 +7,7 @@ import { nodePlatform } from '../db/node';
 import type { SqlPlatform } from '../db/sql';
 import { documents } from '../documents';
 import { payments } from '../payments';
-import { noAddress, people } from '../people';
+import { noAddress, people, untagged } from '../people';
 import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, saveFile, startNew } from '../setup/store';
 import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
@@ -107,7 +107,7 @@ beforeEach(() => {
   signedUser(oldDb);
   const p = people(oldDb, () => '2026-11-26');
   const customer = p.addCustomer({
-    kind: 'person', name: 'Test Customer', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: '',
+    kind: 'person', name: 'Test Customer', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'House', note: '',
   });
   const job = p.addJob(customer, { title: 'Work', siteId: p.sites(customer)[0]!.id });
   const d = documents(oldDb, () => clock);

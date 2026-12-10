@@ -134,7 +134,7 @@ export function SettingsGroups({
         />
         <Row title="Look" sub={`${colour}, ${b?.font ?? 'Inter'}`} onPress={() => onOpen('look')} />
         <Row
-          title="How customers pay you"
+          title="How Customers pay you"
           sub={hasPaymentDetails(b) ? [b!.bankName, b!.mobileMoney].filter((x) => x.trim()).join(', ') || 'Bank details saved' : 'None yet'}
           onPress={() => onOpen('payment')}
         />
@@ -214,7 +214,7 @@ function AppLockSwitch() {
 function titleOf(page: SettingsPage, setUp: boolean): string {
   switch (page) {
     case 'business':
-      return setUp ? 'Your business' : 'Set up your business';
+      return setUp ? 'Your business' : 'Set up your Business';
     case 'name':
       return 'Name and logo';
     case 'contact':
@@ -224,7 +224,7 @@ function titleOf(page: SettingsPage, setUp: boolean): string {
     case 'look':
       return 'Logo and colours';
     case 'payment':
-      return 'How customers pay you';
+      return 'How Customers pay you';
     case 'numbers':
       return 'Document numbers';
     case 'validity':

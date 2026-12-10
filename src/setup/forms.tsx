@@ -35,7 +35,7 @@ import {
   type FontName,
 } from './store';
 import { setSignature, theUser, userProblems, type UserDetails } from './user';
-import { businessSetUpProblems, saveYou, saveYourBusiness } from './finishing';
+import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from './finishing';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
 import { people, type Address } from '../people';
 import { untagged } from '../people/phones';
@@ -121,7 +121,7 @@ export function useSetupForm(db: Db) {
       // The signature is kept as soon as it is drawn; Save keeps the rest.
       const current = { ...user, signatureFileId: theUser(db)?.signatureFileId ?? null };
       try {
-        saveYou(db, current, today());
+        saveYourProfile(db, current, today());
       } catch (e) {
         setErrors(userErrors(current) ?? { form: message(e) });
         return false;
@@ -230,7 +230,7 @@ export function FormError({ text }: { text?: string }) {
 // --- Business details ---
 
 /**
- * The Business's own details. `setup` is Set up your business (name, phone and
+ * The Business's own details. `setup` is Set up your Business (name, phone and
  * address); `name` is Name and logo; `contact` is Contact and address. On each,
  * the optional fields of that part sit behind More details.
  */

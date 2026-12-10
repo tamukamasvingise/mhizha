@@ -11,6 +11,12 @@ import { DEFAULT_COUNTRY } from '../people';
 /** A setup rule was broken. The message is plain words for the User. */
 export class SetupError extends Error {}
 
+/** Throws the first of these problems as a SetupError; does nothing when there are none. */
+export function throwFirstProblem(problems: Partial<Record<string, string>>): void {
+  const first = Object.values(problems).find((x) => x !== undefined);
+  if (first !== undefined) throw new SetupError(first);
+}
+
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
 
@@ -367,7 +373,7 @@ export function markAppLockAsked(db: Db): void {
 
 // --- Finishing setup later ---
 
-/** Whether "Set up your business" has been saved; until then the User's name and numbers stand in. */
+/** Whether "Set up your Business" has been saved; until then the User's name and numbers stand in. */
 export function businessSetUp(db: Db): boolean {
   return setupRow(db)?.business_set_up === 1;
 }

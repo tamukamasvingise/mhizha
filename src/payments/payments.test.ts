@@ -3,7 +3,7 @@ import { checkLedger, customerBalances } from '../core';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { customerOwes, readJournal } from '../ledger';
-import { InputError, noAddress, people, type People } from '../people';
+import { InputError, noAddress, people, untagged, type People } from '../people';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
 import { saveUser, setSignature, theUser } from '../setup/user';
@@ -238,7 +238,7 @@ describe('a Payment is refused, saving nothing,', () => {
 
   it("when an Invoice is another Customer's", () => {
     const chipo = p.addCustomer({
-      kind: 'person', name: 'Chipo Ndlovu', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     expect(problems(() => pay.record(cash(1_000, [{ invoiceId: a, amount: 1_000 }], { customerId: chipo })))).toHaveProperty('parts');
     nothingSaved();

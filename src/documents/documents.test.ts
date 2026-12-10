@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { customerOwes, readJournal, totalOwed } from '../ledger';
-import { InputError, noAddress, people, type People } from '../people';
+import { InputError, noAddress, people, untagged, type People } from '../people';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
 import { documentCounters, emptyBusiness, firstIssueNumber, saveBusinessDetails, setStartingNumber, startNew } from '../setup/store';
 import { setSignature, saveUser, theUser } from '../setup/user';
@@ -90,7 +90,7 @@ describe('a Draft Invoice', () => {
     const id = d.newInvoice(tendai);
     expect(problems(() => d.setLines(id, [{ ...labour, description: ' ' }]))).toHaveProperty('lines');
     const chipo = p.addCustomer({
-      kind: 'person', name: 'Chipo Ndlovu', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const other = p.addJob(chipo, { title: 'Roof', siteId: p.sites(chipo)[0]!.id });
     expect(problems(() => d.setJob(id, other))).toHaveProperty('job');
@@ -112,7 +112,7 @@ describe('a Draft Invoice', () => {
   it('changing the Customer drops a Job that is not theirs', () => {
     const id = readyDraft();
     const chipo = p.addCustomer({
-      kind: 'person', name: 'Chipo Ndlovu', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     d.setCustomer(id, chipo);
     expect(d.draft(id)).toMatchObject({ customerId: chipo, jobId: null });
@@ -240,7 +240,7 @@ describe('issuing an Invoice', () => {
     startNew(bare, '2026-11-27');
     const bp = people(bare, () => '2026-11-27');
     const c = bp.addCustomer({
-      kind: 'person', name: 'X', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
+      kind: 'person', name: 'X', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: '', note: '',
     });
     const bd = documents(bare, () => now);
     const id = bd.newInvoice(c);

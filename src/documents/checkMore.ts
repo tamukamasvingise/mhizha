@@ -1,7 +1,7 @@
 // Check and issue's More details (spec: Fields per form): the optional terms of
 // a Quotation or an Invoice sit behind the row. Plain TypeScript, free of React.
 import { daysBetween, shortDate } from '../dates';
-import type { DetailGroup } from '../ui/detailsSummary';
+import { summaryOf, type DetailGroup } from '../ui/detailsSummary';
 
 /** "Valid 14 days": how long a Quotation holds, counted from its issue date. */
 export function validFor(issueDay: string, validUntil: string): string {
@@ -27,10 +27,10 @@ export function quotationMoreDetails(t: {
     },
     {
       name: 'Deposit asked',
-      summary: t.depositAsked.trim() ? `Deposit asked US$${t.depositAsked.trim()}` : '',
+      summary: summaryOf('Deposit asked US$', t.depositAsked),
       fields: [{ key: 'depositAsked', label: 'Deposit asked' }],
     },
-    { name: 'lead time', summary: t.leadTime.trim() ? `Lead time: ${t.leadTime.trim()}` : '', fields: [{ key: 'leadTime', label: 'Lead time' }] },
+    { name: 'lead time', summary: summaryOf('Lead time: ', t.leadTime), fields: [{ key: 'leadTime', label: 'Lead time' }] },
     { name: 'Discount', summary: t.discount, fields: [{ key: 'discount', label: 'Discount' }] },
   ];
 }
@@ -42,7 +42,7 @@ export function quotationMoreDetails(t: {
 export function invoiceMoreDetails(t: { dueDate: string | null; orderNo: string; discount: string | null }): DetailGroup[] {
   const groups: DetailGroup[] = [
     { name: 'due date', summary: t.dueDate ? `Due ${shortDate(t.dueDate)}` : '', fields: [{ key: 'dueDate', label: 'Due date' }] },
-    { name: 'order No.', summary: t.orderNo.trim() ? `Order No. ${t.orderNo.trim()}` : '', fields: [{ key: 'orderNo', label: 'Order No.' }] },
+    { name: 'order No.', summary: summaryOf('Order No. ', t.orderNo), fields: [{ key: 'orderNo', label: 'Order No.' }] },
   ];
   return t.discount === null ? groups : [...groups, { name: 'Discount', summary: t.discount, fields: [{ key: 'discount', label: 'Discount' }] }];
 }
