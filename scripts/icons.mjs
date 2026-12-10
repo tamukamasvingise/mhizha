@@ -9,7 +9,8 @@ import { drawLine, writePng } from '../src/brand/png.ts';
 import { themes } from '../src/ui/tokens.ts';
 
 const out = process.argv[2] ?? 'assets';
-const WHITE = '#FFFFFF';
+// White, the colour of text on the orange.
+const WHITE = themes.light.primaryFg;
 // The launcher plate is the light brand orange on every home screen.
 const PLATE = themes.light.brand;
 
