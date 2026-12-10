@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The smoke run (spec section 14): on a new install of the `.test` APK, with
-# adb alone, the main flow end to end. The quick start, add a Customer with a Job, a
-# Quotation marked Accepted and turned into an Invoice, a Payment with its
-# Receipt, the Invoice PDF made and readable, a Backup through the Share menu,
+# adb alone, the main flow end to end. The quick start, a Customer and their
+# first Invoice (its PDF made, readable and shared), a Payment with its
+# Receipt, a Quotation marked Accepted and turned into an Invoice, a Backup
+# through the Share menu,
 # then a Restore of that Backup through the phone's file picker, which brings
 # back the records and the PDF and drops a Customer added after the Backup.
 #
@@ -10,6 +11,11 @@
 # app's private storage, and only those images let `su` read them. The Backup
 # is pulled while the app asks "Did you save the backup somewhere safe?" (it
 # deletes its copy on the answer) and pushed to Downloads for the picker.
+#
+# The first Invoice is the shortest way there from a new install, and every
+# field typed on the way is counted: at most 4 from Home, the quick start's
+# fields reported apart (spec: Testing Decisions; owner, 2026-12-10). After
+# the Restore, Your profile still holds the signature drawn at the first Issue.
 #
 # Usage: smoke-run.sh <apk> <results folder>. Exits non-zero if any check
 # fails; summary.md says which. Screens are saved for each step.
@@ -39,6 +45,19 @@ scroll_to_tap() {
     sleep 1
   done
   return 1
+}
+
+# enter <field label, a grep -E pattern> <text>: type into a field and count it.
+# Every field typed from the new install to the shared Invoice goes through
+# here, so the run holds the fast start to its promise of at most 4 from Home.
+TYPED=0
+TYPED_LIST=''
+enter() {
+  tap_field "$1" || tap_first_field || return 1
+  sleep 1
+  adb shell input text "$2"
+  TYPED=$((TYPED + 1)); TYPED_LIST="$TYPED_LIST $(echo "$1" | tr -d '\\');"
+  hide_keyboard
 }
 
 # Save what the app logged, for a failed step.
@@ -103,11 +122,12 @@ step "quick start"
 if wait_for 'Less paperwork. More building.'; then pass "a new install opens on Welcome"; else fail "a new install opens on Welcome"; capture setup-first; fi
 tap Continue || fail "tap Continue"
 wait_for 'Your name and number' && pass "Continue asks for your name and number" || fail "Continue asks for your name and number"
-tap_field 'Your name' && adb shell input text 'Demo%sBuilder' || fail "type your name"
-hide_keyboard
-tap_field 'Phone' && adb shell input text '0770000000' || fail "type your phone"
-hide_keyboard
+enter 'Your name' 'Demo%sBuilder' || fail "type your name"
+enter 'Phone' '0770000000' || fail "type your phone"
+# A tag is picked, not typed, so it is not counted.
+tap 'Tag Phone' && wait_for 'Tag this number' && tap Mobile && tap Done || fail "tag the phone Mobile"
 capture setup-you
+has setup-you 'Mobile, change the tag of Phone' && pass "the phone is tagged Mobile" || fail "the phone is tagged Mobile"
 tap Next || fail "tap Next"
 wait_for 'Bring back your Customers' && pass "Restore from backup is offered" || fail "Restore from backup is offered"
 tap Skip || fail "tap Skip"
@@ -115,58 +135,37 @@ if wait_for 'Finish setting up'; then pass "the quick start ends on Home, with F
 tap 'Hide Finish setting up' || fail "hide Finish setting up"
 if wait_for 'Welcome to Mhizha'; then pass "Hide leaves Home as it was"; else fail "Hide leaves Home as it was"; fi
 capture home
+# The promise counts from Home (owner, 2026-12-10); the quick start's fields are reported apart.
+SETUP_TYPED=$TYPED; TYPED=0; TYPED_LIST=''
 
-step "Customer, with a Job"
+# The shortest way to a first Invoice: the Customer, then New Invoice from
+# them, which asks what the work is (they have no Job yet), then one line,
+# whose Description starts as that work: only its price is typed.
+step "Customer and the first Invoice"
 tap Customers && tap 'Add a Customer' || fail "open New Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens"
-tap_field Name && adb shell input text 'Test%sCustomer' || fail "type the Customer's name"
-tap_field 'Phone' && adb shell input text '0771234567' || fail "type the phone"
-hide_keyboard
+enter Name 'Test%sCustomer' || fail "type the Customer's name"
+enter 'Phone' '0771234567' || fail "type the phone"
 to_end
 tap 'Save Customer' || fail "save the Customer"
-sleep 2
-adb shell input keyevent KEYCODE_BACK
-tap Customers
-capture customers
-has customers 'Test Customer' && pass "the Customer is listed" || fail "the Customer is listed"
-tap 'Test Customer, Main site' || fail "open the Customer"
-tap 'Add Job' && sleep 1 || fail "open New Job"
-tap_field 'What is the work\?' || true
-adb shell input text 'Kitchen%srewiring'
-hide_keyboard
-tap 'Add Job' || fail "add the Job"
-wait_for 'Mark Job Done' && pass "the Job is added, Open" || fail "the Job is added, Open"
-capture job
-back_until 'content-desc="Settings"' 4 || fail "back to the tabs"
-
-step "Quotation, Accepted"
-tap Home
-tap 'New Quotation, Invoice, Payment or Customer' && tap 'Quotation, Offer a price for a Job' || fail "New offers a Quotation"
-wait_for 'Who is it for?' && tap 'Test Customer' || fail "pick the Quotation's Customer"
-# One open Job: it is chosen and the Job step is skipped.
-wait_for 'What are you quoting for?' || fail "the Quotation asks for its lines"
+wait_for 'Call Test Customer on 0771234567' && capture customer && pass "the Customer is saved" || fail "the Customer is saved"
+scroll_to_tap 'New Invoice' || fail "tap New Invoice"
+wait_for 'What is the work' && pass "the first Invoice asks what the work is" || fail "the first Invoice asks what the work is"
+enter 'What is the work\?' 'Kitchen%srewiring' || fail "type the work"
+tap Next || fail "tap Next to the lines"
+wait_for 'What are you charging for?' || fail "the Invoice asks for its lines"
 tap 'Type a line' || fail "open Type a line"
-tap_field Description && adb shell input text 'Wiring' || fail "type the line"
-hide_keyboard
-tap_field 'Unit price \(US\$\)' && adb shell input text '100' || fail "type the price"
-hide_keyboard
+wait_for 'Add a line' && capture invoice-line-start || fail "the line opens"
+has invoice-line-start 'text="Kitchen rewiring"' && pass "the first line starts as the Job's work" ||
+  fail "the first line starts as the Job's work"
+enter 'Unit price \(US\$\)' '100' || fail "type the price"
 tap 'Add line' || fail "add the line"
-tap Next || fail "tap Next to check the Quotation"
-wait_for 'Valid until' && to_end || fail "the Quotation's check step opens"
-tap 'Issue QUO-0001' && sleep 1 && tap 'Issue QUO-0001' || fail "issue QUO-0001"
-# Setup skipped the signature, so the first Issue asks for it, then issues.
-sign_at_first_issue quotation-signature && pass "the first Issue asks for the signature" || fail "the first Issue asks for the signature"
-wait_for 'Issued · US\$100\.00' && pass "the Quotation is issued as QUO-0001" || fail "the Quotation is issued as QUO-0001"
-capture quotation
-tap 'Mark Accepted' && sleep 1 && tap 'Mark Accepted' || fail "mark it Accepted"
-wait_for 'Accepted · US\$100\.00' && pass "the Quotation is Accepted" || fail "the Quotation is Accepted"
-
-step "Invoice, from the Quotation"
-tap 'Make an Invoice' || fail "tap Make an Invoice"
-wait_for 'What are you charging for?' && capture invoice-lines || fail "the Invoice opens at its lines"
-has invoice-lines 'Wiring' && pass "the Invoice copies the Quotation's lines" || fail "the Invoice copies the Quotation's lines"
-tap Next && wait_for 'Check and issue' && to_end || fail "check the Invoice"
+wait_for 'Kitchen rewiring, 1' && pass "the line is added as the Job's work" || fail "the line is added as the Job's work"
+tap Next || fail "tap Next to check the Invoice"
+wait_for 'Check and issue' && to_end || fail "the Invoice's check step opens"
 tap 'Issue INV-0001' && sleep 1 && tap 'Issue INV-0001' || fail "issue INV-0001"
+# Setup skipped the signature, so the first Issue asks for it, then issues.
+sign_at_first_issue invoice-signature && pass "the first Issue asks for the signature" || fail "the first Issue asks for the signature"
 wait_for 'Unpaid · US\$100\.00' && pass "the Invoice is issued as INV-0001, Unpaid" || fail "the Invoice is issued as INV-0001, Unpaid"
 capture invoice
 
@@ -176,6 +175,10 @@ if private_file 'files/pdfs/*/INV-0001.pdf' "$OUT/INV-0001.pdf"; then pdf_opens 
 tap 'Share PDF' && sleep 3 && capture invoice-share || fail "tap Share PDF"
 has invoice-share 'android:id/(chooser|resolver)|com.android.intentresolver|Share INV-0001' &&
   pass "Share PDF opens the Share menu" || fail "Share PDF opens the Share menu"
+# The promise of the quick start (spec: Testing Decisions): a hard check.
+note "  (typed in the quick start: $SETUP_TYPED fields; from Home to the shared Invoice: $TYPED fields:$TYPED_LIST)"
+[ "$TYPED" -le 4 ] && pass "from Home, a shared Invoice PDF takes at most 4 typed fields ($TYPED)" ||
+  fail "from Home, a shared Invoice PDF takes at most 4 typed fields ($TYPED typed)"
 adb shell input keyevent KEYCODE_BACK
 wait_for 'Unpaid · US\$100\.00' || fail "back from the Share menu"
 
@@ -192,7 +195,37 @@ capture receipt
 adb shell input keyevent KEYCODE_BACK
 wait_for 'Paid · US\$100\.00' && pass "the Invoice is Paid" || fail "the Invoice is Paid"
 capture invoice-paid
-back_until 'content-desc="Settings"' 4 || fail "back to the tabs"
+back_until 'content-desc="Settings"' 5 || fail "back to the tabs"
+
+step "Quotation, Accepted"
+tap Home
+tap 'New Quotation, Invoice, Payment or Customer' && tap 'Quotation, Offer a price for a Job' || fail "New offers a Quotation"
+wait_for 'Who is it for?' && tap 'Test Customer' || fail "pick the Quotation's Customer"
+# One open Job: it is chosen and the Job step is skipped.
+wait_for 'What are you quoting for?' || fail "the Quotation asks for its lines"
+tap 'Type a line' || fail "open Type a line"
+tap_field Description && adb shell input text 'Wiring' || fail "type the line"
+hide_keyboard
+tap_field 'Unit price \(US\$\)' && adb shell input text '100' || fail "type the price"
+hide_keyboard
+tap 'Add line' || fail "add the line"
+tap Next || fail "tap Next to check the Quotation"
+wait_for 'Valid until' && to_end || fail "the Quotation's check step opens"
+tap 'Issue QUO-0001' && sleep 1 && tap 'Issue QUO-0001' || fail "issue QUO-0001"
+wait_for 'Issued · US\$100\.00' && pass "the Quotation is issued as QUO-0001, signed already" || fail "the Quotation is issued as QUO-0001, signed already"
+capture quotation
+tap 'Mark Accepted' && sleep 1 && tap 'Mark Accepted' || fail "mark it Accepted"
+wait_for 'Accepted · US\$100\.00' && pass "the Quotation is Accepted" || fail "the Quotation is Accepted"
+
+step "Invoice, from the Quotation"
+tap 'Make an Invoice' || fail "tap Make an Invoice"
+wait_for 'What are you charging for?' && capture invoice-lines || fail "the Invoice opens at its lines"
+has invoice-lines 'Wiring' && pass "the Invoice copies the Quotation's lines" || fail "the Invoice copies the Quotation's lines"
+tap Next && wait_for 'Check and issue' && to_end || fail "check the Invoice"
+tap 'Issue INV-0002' && sleep 1 && tap 'Issue INV-0002' || fail "issue INV-0002"
+wait_for 'Unpaid · US\$100\.00' && pass "the Invoice is issued as INV-0002, Unpaid" || fail "the Invoice is issued as INV-0002, Unpaid"
+capture invoice-2
+back_until 'content-desc="Settings"' 5 || fail "back to the tabs"
 
 step "Backup"
 tap Settings || fail "open Settings"
@@ -270,7 +303,7 @@ tap Customers && capture restored-customers || fail "open Customers after the Re
 has restored-customers 'Test Customer' && pass "the restored records hold the Customer" || fail "the restored records hold the Customer"
 has restored-customers 'After Backup' && fail "the Customer added after the Backup is gone" || pass "the Customer added after the Backup is gone"
 tap Documents && capture restored-documents || fail "open Documents after the Restore"
-for d in QUO-0001 INV-0001 REC-0001; do
+for d in QUO-0001 INV-0001 INV-0002 REC-0001; do
   has restored-documents "$d" && pass "the restored records hold $d" || fail "the restored records hold $d"
 done
 tap 'INV-0001, [^"]*' || fail "open the restored INV-0001"
@@ -283,6 +316,12 @@ if private_file 'files/pdfs/*/INV-0001.pdf' "$OUT/INV-0001-restored.pdf"; then
 else
   fail "the restored INV-0001.pdf is in the app"
 fi
+# The signature drawn at the first Issue comes back with the records.
+back_until 'content-desc="Settings"' 3
+tap Settings && tap 'Demo Builder' || fail "open Your profile after the Restore"
+wait_for 'Position' && to_end && capture restored-profile || fail "Your profile opens after the Restore"
+has restored-profile 'content-desc="Your signature"' && pass "the restored records keep Your signature" ||
+  fail "the restored records keep Your signature"
 
 # --- Crashes ---
 note ""

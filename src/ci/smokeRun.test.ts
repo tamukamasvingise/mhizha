@@ -52,6 +52,51 @@ describe('the emulator smoke run', () => {
       expect(script).toContain(`step "${step}`);
     expect(script).not.toMatch(/maestro|appium|espresso|detox|uiautomator2|monkeyrunner|python/i);
   });
+
+  it('counts every field typed from a new install to the shared Invoice PDF, and fails above 4', () => {
+    const script = read('scripts/ci/smoke-run.sh');
+    const run = script.slice(script.indexOf('# --- The run ---'));
+    const toShare = run.slice(0, run.indexOf('Share PDF opens the Share menu'));
+    expect(toShare).toContain('step "PDF');
+    // Typing goes through `enter`, which counts it; nothing is typed around it.
+    expect(toShare).not.toMatch(/input text/);
+    expect(toShare.match(/^\s*enter '/gm)?.length).toBeGreaterThan(0);
+    expect(script).toMatch(/^enter\(\) \{[^}]*TYPED=\$\(\(TYPED \+ 1\)\)/m);
+    expect(run).toMatch(/\[ "\$TYPED" -le 4 \]/);
+  });
+
+  it('counts from Home (owner, 2026-12-10), reporting the quick start apart', () => {
+    const run = read('scripts/ci/smoke-run.sh');
+    const home = run.indexOf('capture home');
+    const restart = run.indexOf('SETUP_TYPED=$TYPED; TYPED=0');
+    expect(restart).toBeGreaterThan(home);
+    expect(restart).toBeLessThan(run.indexOf('step "Customer'));
+    expect(run).toContain('quick start: $SETUP_TYPED');
+    // The first line's Description starts as the Job's work: only the price is typed.
+    const line = run.slice(run.indexOf("tap 'Type a line'"), run.indexOf("tap 'Add line'"));
+    expect(line).not.toContain('enter Description');
+  });
+
+  it('keeps the signature through Backup and Restore', () => {
+    const script = read('scripts/ci/smoke-run.sh');
+    const afterRestore = script.slice(script.indexOf('step "Restore'));
+    expect(afterRestore).toContain('Your signature');
+  });
+});
+
+describe('the launch check', () => {
+  const script = read('scripts/ci/launch-check.sh');
+
+  it('tags the quick start phone and finds the tag on the Invoice as printed', () => {
+    const setup = script.slice(script.indexOf('walk_setup() {'), script.indexOf('echo "# Launch check"'));
+    expect(setup).toContain("tap 'Tag Phone'");
+    expect(script).toMatch(/has "\$mode-invoice-preview" 'text="Mobile 0770000000"'/);
+  });
+
+  it('opens a How this works topic and comes back to the typing left behind', () => {
+    expect(script).toContain("tap 'How this works: Deposit and Credit'");
+    expect(script).toMatch(/has "\$mode-how-back" 'text="25"'/);
+  });
 });
 
 describe('the adb helpers', () => {
@@ -68,7 +113,7 @@ describe('the adb helpers', () => {
 
   it('take a field label as a grep -E pattern, so ( ) and ? in a label are escaped', () => {
     for (const script of ['scripts/ci/launch-check.sh', 'scripts/ci/smoke-run.sh'])
-      for (const [, label] of read(script).matchAll(/tap_field '([^']*)'/g))
+      for (const [, label] of read(script).matchAll(/(?:tap_field|enter) '([^']*)'/g))
         expect(label, `${script}: tap_field '${label}'`).not.toMatch(/(^|[^\\])[()?]/);
   });
 });

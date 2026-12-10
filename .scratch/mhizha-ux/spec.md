@@ -139,7 +139,7 @@ Every lead, hint and message follows short copy rules, enforced by a test. Expla
 ### Owner and release
 
 87. As the owner, I want each build ticket delivered as its own pull request into build/v1, tested on its own, so that I can review and merge one change at a time.
-88. As the owner, I want the emulator checks on Android 10 and 16 to prove the quick start and a shared Invoice with at most 4 typed fields, so that the promise of this pass is tested, not hoped.
+88. As the owner, I want the emulator checks on Android 10 and 16 to prove the quick start and, from Home, a shared Invoice with at most 4 typed fields, so that the promise of this pass is tested, not hoped.
 89. As the owner, I want the Android 10 launch check fixed before anything else, so that every later pull request can be judged on a green check.
 90. As the owner, I want the v1 spec updated to describe the app as shipped, so that the spec and the app agree when v1.0.0 is tagged.
 
@@ -192,7 +192,7 @@ Each decision lives in its ticket on the map; these are the parts a builder need
 | Site | Site name, Suburb, Town or city | Street address, Building or complex, contact person, their phone (untagged) |
 | Business | Name; Phone; Street address, Suburb, Town or city | Building or complex, and today's other optional Business fields |
 | Job step | "What is the work?" when no Jobs; skipped with exactly one open Job; list when two or more; Site asked only with two or more Sites | |
-| Invoice line | Description, Quantity (starts at 1), Unit price | Unit |
+| Invoice line | Description (on a new Invoice for a Job, the first line's starts as the Job's "What is the work?" text, kept or typed over), Quantity (starts at 1), Unit price | Unit |
 | Price list item | Name, Unit price | Unit |
 | Check and issue, Invoice | Deposit to apply, Credit to apply, Discount share, Receipt numbers after a restore, each only when it applies | Due date (defaults to issue date), Order No., Discount |
 | Check and issue, Quotation | | Valid until (issue date plus the Business's days, summary "Valid 14 days"), Deposit asked, Lead time, Discount |
@@ -265,7 +265,7 @@ The seams, highest first:
 
 1. **The emulator checks on Android 10 (2 GB, 720p) and Android 16.** The launch check and the adb smoke run already exist. They must prove:
    - the quick start reaches Home with Restore offered;
-   - a new install reaches a shared Invoice PDF with at most 4 typed fields (a hard check, counted by the script);
+   - from Home, after the quick start, a shared Invoice PDF takes at most 4 typed fields: the Customer's Name and Phone, "What is the work?" and the Unit price (a hard check, counted by the script from Home; the quick start's 2 fields are reported apart; owner, 2026-12-10);
    - the Finish setting up card shows, and goes when hidden;
    - More details opens, and a filled field shows as a summary;
    - a Suburb suggests its Town;

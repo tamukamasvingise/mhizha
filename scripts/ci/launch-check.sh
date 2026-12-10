@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Installs the `.test` APK on a running emulator, checks it opens on Home with
 # the shell in place, in light and dark, walks the quick start from a new
-# install, checks the Finish setting up card and hides it, opens Settings in
+# install (tagging the phone, a tag the Invoice's page then prints), checks the
+# Finish setting up card and hides it, opens Settings in
 # its five groups, Your business's pages and the Price list, adds a Customer with a Job
 # and marks it Done, issues an Invoice step by step (drawing the signature the
 # first Issue asks for), records a part-payment
 # with its Receipt, opens Payment methods, issues a Quotation, takes a Deposit
-# on it and turns it into an Invoice that applies it, keeps an overpayment as
+# on it and turns it into an Invoice that applies it (opening How this works
+# and coming back to what was typed), keeps an overpayment as
 # Credit and refunds it as REF-0001, adds an Opening balance from the
 # Customer, sets a follow-up date (asking to notify on Android 13 and later),
 # cancels and replaces an Invoice, writes off the Opening balance,
@@ -96,6 +98,10 @@ walk_setup() {
     capture "$m-you"
     has "$m-you" '0770000000' && break
   done
+  # Tag the number: the Business takes it, and the Invoice prints it (checked at the preview).
+  tap 'Tag Phone' && wait_for 'Tag this number' && capture "$m-you-tag" || fail "$m: the Tag chip opens Tag this number"
+  tap Mobile && tap Done || fail "$m: tag the phone Mobile"
+  wait_for 'Mobile, change the tag of Phone' && pass "$m: the phone is tagged Mobile" || fail "$m: the phone is tagged Mobile"
   has "$m-you" 'Enter your name|Enter your phone number' && fail "$m: the errors clear once the name and phone are typed" ||
     pass "$m: the errors clear once the name and phone are typed"
   tap Next || { fail "$m: tap Next"; return; }
@@ -209,7 +215,9 @@ for mode in light dark; do
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
   hide_keyboard
   # The Unit sits behind More details, a second page of the item's sheet.
-  tap 'More details[^"]*' || fail "$mode: open the item's More details"
+  # A busy emulator now and then drops this tap: tap again if the Unit field is not there.
+  { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } ||
+    { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } || fail "$mode: open the item's More details"
   tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
   hide_keyboard
   tap Done || fail "$mode: back from the item's More details"
@@ -345,11 +353,13 @@ for mode in light dark; do
   capture "$mode-invoice-lines-empty"
   has "$mode-invoice-lines-empty" 'Which Job\?' && fail "$mode: the Job step is skipped" || pass "$mode: the Job step is skipped"
   tap 'Type a line' || fail "$mode: open Type a line"
-  tap_field Description && adb shell input text 'Labour' || fail "$mode: type a description"
+  # The first line's Description starts as the Job's work; only the price is typed.
   hide_keyboard
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type a price"
   hide_keyboard
   capture "$mode-invoice-line"
+  has "$mode-invoice-line" 'text="Kitchen rewiring"' && pass "$mode: the first line starts as the Job's work" ||
+    fail "$mode: the first line starts as the Job's work"
   tap 'Add line' || fail "$mode: add the line"
   to_end
   capture "$mode-invoice-lines"
@@ -379,6 +389,9 @@ for mode in light dark; do
   sleep 3
   capture "$mode-invoice-preview"
   has "$mode-invoice-preview" 'Share' && fail "$mode: the Draft preview offers no Share" || pass "$mode: the Draft preview offers no Share"
+  # The preview is the page the PDF is printed from: the phone's tag is in front of its number.
+  has "$mode-invoice-preview" 'text="Mobile 0770000000"' && pass "$mode: the Invoice prints the phone with its tag" ||
+    fail "$mode: the Invoice prints the phone with its tag"
   adb shell input keyevent KEYCODE_BACK
   wait_for 'Check and issue' && to_end || fail "$mode: back from the preview to Check and issue"
   tap 'Issue INV-0001' || fail "$mode: tap Issue"
@@ -503,6 +516,20 @@ for mode in light dark; do
   tap Next && wait_for 'Check and issue' && to_end || fail "$mode: check the Invoice from the Quotation"
   capture "$mode-invoice-2-check"
   has "$mode-invoice-2-check" 'Deposit to apply' && pass "$mode: issuing offers the Deposit to apply" || fail "$mode: issuing offers the Deposit to apply"
+  # How this works opens its Help topic over the screen; Back returns to it as it was, typing kept.
+  tap_field 'Deposit to apply \(US\$\)' && adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' 1 2 3 4 5 6) && adb shell input text '25' ||
+    fail "$mode: type a smaller Deposit to apply"
+  hide_keyboard
+  to_end
+  tap 'How this works: Deposit and Credit' || fail "$mode: tap How this works"
+  wait_for 'A Deposit is money paid before the work' && capture "$mode-how-topic" && pass "$mode: How this works opens its topic" ||
+    fail "$mode: How this works opens its topic"
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Deposit to apply' && to_end && capture "$mode-how-back" || fail "$mode: Back returns to Check and issue"
+  has "$mode-how-back" 'text="25"' && pass "$mode: Back returns to the screen with what was typed" ||
+    fail "$mode: Back returns to the screen with what was typed"
+  tap 'Apply US\$30\.00' || fail "$mode: apply all the Deposit again"
+  to_end
   tap 'Issue INV-0002' && capture "$mode-invoice-2-confirm" && tap 'Issue INV-0002' || fail "$mode: issue INV-0002"
   wait_for 'Part-paid · US\$100\.00' && pass "$mode: the Invoice from the Quotation is issued with the Deposit applied" ||
     fail "$mode: the Invoice from the Quotation is issued with the Deposit applied"
