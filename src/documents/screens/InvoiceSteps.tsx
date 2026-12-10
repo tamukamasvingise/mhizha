@@ -29,6 +29,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { type Documents, type Draft, type LineInput } from '..';
 import { invoiceMoreDetails, quotationMoreDetails } from '../checkMore';
+import { newLineStart } from '../firstLine';
 import { jobStepChoice } from '../jobStep';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { AddPaymentLink } from '../../setup/SetupCard';
@@ -362,10 +363,14 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   const c = useColours();
   const db = useDb();
   const d = useDocuments();
+  const p = usePeople();
   const [editing, setEditing] = useState<Editing>(null);
   const [picking, setPicking] = useState(false);
   const [lostDetails, setLostDetails] = useState(false);
   const items = priceItems(db);
+  // The first line of an Invoice for a Job starts as the Job's work, kept or typed over.
+  const typeALine = () =>
+    newLineStart({ ...draft, lineCount: draft.lines.length }, draft.jobId ? p.job(draft.jobId).title : null);
   const save = (lines: LineInput[]) => {
     d.setLines(draft.id, lines);
     onChange();
@@ -396,7 +401,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
       )}
       <View style={styles.buttons}>
         <SmallButton icon="plus" label="Add from Price list" onPress={() => setPicking(true)} />
-        <SmallButton icon="plus" label="Type a line" onPress={() => setEditing({ index: null, line: blankLine })} />
+        <SmallButton icon="plus" label="Type a line" onPress={() => setEditing({ index: null, line: typeALine() })} />
         {draft.reentry ? <SmallButton label="Details lost" onPress={() => setLostDetails(true)} /> : null}
       </View>
       <Totals draft={draft} />
@@ -486,8 +491,6 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
   );
 }
 
-const blankLine: LineInput = { priceListItemId: null, description: '', unit: '', quantity: 1000, unitPrice: 0 };
-
 function LineSheet({
   name,
   editing,
@@ -513,7 +516,8 @@ function LineSheet({
         description: l.description,
         unit: l.unit,
         quantity: formatQuantity(l.quantity),
-        unitPrice: l.description === '' && l.unitPrice === 0 ? '' : (l.unitPrice / 100).toFixed(2),
+        // A typed new line has no price yet, even when its Description starts filled in.
+        unitPrice: editing.index === null && l.priceListItemId === null && l.unitPrice === 0 ? '' : (l.unitPrice / 100).toFixed(2),
       });
     }
     setErrors({});

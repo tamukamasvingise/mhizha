@@ -13,7 +13,8 @@
 # deletes its copy on the answer) and pushed to Downloads for the picker.
 #
 # The first Invoice is the shortest way there from a new install, and every
-# field typed on the way is counted: at most 4 (spec: Testing Decisions). After
+# field typed on the way is counted: at most 4 from Home, the quick start's
+# fields reported apart (spec: Testing Decisions; owner, 2026-12-10). After
 # the Restore, Your profile still holds the signature drawn at the first Issue.
 #
 # Usage: smoke-run.sh <apk> <results folder>. Exits non-zero if any check
@@ -48,7 +49,7 @@ scroll_to_tap() {
 
 # enter <field label, a grep -E pattern> <text>: type into a field and count it.
 # Every field typed from the new install to the shared Invoice goes through
-# here, so the run holds the quick start to its promise of at most 4.
+# here, so the run holds the fast start to its promise of at most 4 from Home.
 TYPED=0
 TYPED_LIST=''
 enter() {
@@ -134,9 +135,12 @@ if wait_for 'Finish setting up'; then pass "the quick start ends on Home, with F
 tap 'Hide Finish setting up' || fail "hide Finish setting up"
 if wait_for 'Welcome to Mhizha'; then pass "Hide leaves Home as it was"; else fail "Hide leaves Home as it was"; fi
 capture home
+# The promise counts from Home (owner, 2026-12-10); the quick start's fields are reported apart.
+SETUP_TYPED=$TYPED; TYPED=0; TYPED_LIST=''
 
 # The shortest way to a first Invoice: the Customer, then New Invoice from
-# them, which asks what the work is (they have no Job yet), then one line.
+# them, which asks what the work is (they have no Job yet), then one line,
+# whose Description starts as that work: only its price is typed.
 step "Customer and the first Invoice"
 tap Customers && tap 'Add a Customer' || fail "open New Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens"
@@ -151,9 +155,12 @@ enter 'What is the work\?' 'Kitchen%srewiring' || fail "type the work"
 tap Next || fail "tap Next to the lines"
 wait_for 'What are you charging for?' || fail "the Invoice asks for its lines"
 tap 'Type a line' || fail "open Type a line"
-enter Description 'Wiring' || fail "type the line"
+wait_for 'Add a line' && capture invoice-line-start || fail "the line opens"
+has invoice-line-start 'text="Kitchen rewiring"' && pass "the first line starts as the Job's work" ||
+  fail "the first line starts as the Job's work"
 enter 'Unit price \(US\$\)' '100' || fail "type the price"
 tap 'Add line' || fail "add the line"
+wait_for 'Kitchen rewiring, 1' && pass "the line is added as the Job's work" || fail "the line is added as the Job's work"
 tap Next || fail "tap Next to check the Invoice"
 wait_for 'Check and issue' && to_end || fail "the Invoice's check step opens"
 tap 'Issue INV-0001' && sleep 1 && tap 'Issue INV-0001' || fail "issue INV-0001"
@@ -169,9 +176,9 @@ tap 'Share PDF' && sleep 3 && capture invoice-share || fail "tap Share PDF"
 has invoice-share 'android:id/(chooser|resolver)|com.android.intentresolver|Share INV-0001' &&
   pass "Share PDF opens the Share menu" || fail "Share PDF opens the Share menu"
 # The promise of the quick start (spec: Testing Decisions): a hard check.
-note "  (typed to the shared Invoice: $TYPED fields:$TYPED_LIST)"
-[ "$TYPED" -le 4 ] && pass "a new install reaches a shared Invoice PDF with at most 4 typed fields ($TYPED)" ||
-  fail "a new install reaches a shared Invoice PDF with at most 4 typed fields ($TYPED typed)"
+note "  (typed in the quick start: $SETUP_TYPED fields; from Home to the shared Invoice: $TYPED fields:$TYPED_LIST)"
+[ "$TYPED" -le 4 ] && pass "from Home, a shared Invoice PDF takes at most 4 typed fields ($TYPED)" ||
+  fail "from Home, a shared Invoice PDF takes at most 4 typed fields ($TYPED typed)"
 adb shell input keyevent KEYCODE_BACK
 wait_for 'Unpaid · US\$100\.00' || fail "back from the Share menu"
 

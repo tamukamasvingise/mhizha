@@ -65,6 +65,18 @@ describe('the emulator smoke run', () => {
     expect(run).toMatch(/\[ "\$TYPED" -le 4 \]/);
   });
 
+  it('counts from Home (owner, 2026-12-10), reporting the quick start apart', () => {
+    const run = read('scripts/ci/smoke-run.sh');
+    const home = run.indexOf('capture home');
+    const restart = run.indexOf('SETUP_TYPED=$TYPED; TYPED=0');
+    expect(restart).toBeGreaterThan(home);
+    expect(restart).toBeLessThan(run.indexOf('step "Customer'));
+    expect(run).toContain('quick start: $SETUP_TYPED');
+    // The first line's Description starts as the Job's work: only the price is typed.
+    const line = run.slice(run.indexOf("tap 'Type a line'"), run.indexOf("tap 'Add line'"));
+    expect(line).not.toContain('enter Description');
+  });
+
   it('keeps the signature through Backup and Restore', () => {
     const script = read('scripts/ci/smoke-run.sh');
     const afterRestore = script.slice(script.indexOf('step "Restore'));

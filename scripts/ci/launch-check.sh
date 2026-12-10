@@ -351,11 +351,13 @@ for mode in light dark; do
   capture "$mode-invoice-lines-empty"
   has "$mode-invoice-lines-empty" 'Which Job\?' && fail "$mode: the Job step is skipped" || pass "$mode: the Job step is skipped"
   tap 'Type a line' || fail "$mode: open Type a line"
-  tap_field Description && adb shell input text 'Labour' || fail "$mode: type a description"
+  # The first line's Description starts as the Job's work; only the price is typed.
   hide_keyboard
   tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type a price"
   hide_keyboard
   capture "$mode-invoice-line"
+  has "$mode-invoice-line" 'text="Kitchen rewiring"' && pass "$mode: the first line starts as the Job's work" ||
+    fail "$mode: the first line starts as the Job's work"
   tap 'Add line' || fail "$mode: add the line"
   to_end
   capture "$mode-invoice-lines"
