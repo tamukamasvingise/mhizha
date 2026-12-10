@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { customerOwes, readJournal } from '../ledger';
-import { noAddress, people, type People } from '../people';
+import { noAddress, people, untagged, type People } from '../people';
 import { invoiceHtml } from '../pdf/invoice';
 import { receiptHtml, refundHtml } from '../pdf/receipt';
 import { payments, type PaymentInput, type Payments } from '../payments';
@@ -98,7 +98,7 @@ beforeEach(() => {
   signedUser(db);
   p = people(db, () => new Date(now).toISOString().slice(0, 10));
   tendai = p.addCustomer({
-    kind: 'person', name: 'Tendai Moyo', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
+    kind: 'person', name: 'Tendai Moyo', phones: [untagged('077 123 4567')], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
   });
   kitchen = p.addJob(tendai, { title: 'Kitchen rewiring', siteId: p.sites(tendai)[0]!.id });
   d = documents(db, () => now);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
-import { noAddress, people, type People } from '../people';
+import { noAddress, people, untagged, type People } from '../people';
 import { payments, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
@@ -26,7 +26,7 @@ const items = () => needsYou(db, () => now);
 
 function customer(name: string): string {
   return p.addCustomer({
-    kind: 'person', name, phones: [], whatsapp: '', email: '',
+    kind: 'person', name, phones: [untagged('077 123 4567')], whatsapp: '', email: '',
     address: { ...noAddress, city: 'Harare' }, taxNumber: '', firstSiteName: 'Home', note: '',
   });
 }

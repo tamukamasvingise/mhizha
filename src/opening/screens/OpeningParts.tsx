@@ -4,7 +4,7 @@ import { HowThisWorks } from '../../help/HowThisWorks';
 import { formatUsd, parseUsd } from '../../core';
 import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
-import { InputError, noAddress } from '../../people';
+import { customerProblems, InputError, noAddress, untagged, type CustomerDetails } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
@@ -117,6 +117,7 @@ export function AddOpeningSheet({
   const customers = customerId ? [] : p.customers();
   const [who, setWho] = useState<string>(customerId ?? customers[0]?.id ?? NEW_CUSTOMER);
   const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
   const [kind, setKind] = useState<OpeningKind>('owed');
   const [oldNumber, setOldNumber] = useState('');
   const [oldDate, setOldDate] = useState('');
@@ -131,6 +132,7 @@ export function AddOpeningSheet({
     if (visible) {
       setWho(customerId ?? customers[0]?.id ?? NEW_CUSTOMER);
       setNewName('');
+      setNewPhone('');
       setKind('owed');
       setOldNumber('');
       setOldDate('');
@@ -149,20 +151,22 @@ export function AddOpeningSheet({
     check: () => latest.current,
   });
 
+  // A new Customer needs a name and a phone, as on the Customer form.
+  const newCustomer: CustomerDetails = {
+    kind: 'person', name: newName, phones: [untagged(newPhone)], whatsapp: '', email: '', address: noAddress, taxNumber: '',
+  };
+
   const save = () => {
     const parsed = parseUsd(amountText);
     const found: Record<string, string> = {};
     if (!parsed.ok) found.amount = amountText.trim() === '' ? 'Enter the amount, more than US$0.00.' : parsed.message;
-    if (who === NEW_CUSTOMER && newName.trim() === '') found.newName = "Enter the Customer's name.";
+    if (who === NEW_CUSTOMER) Object.assign(found, customerProblems(newCustomer));
     if (Object.keys(found).length) return setProblems(found);
     try {
       db.transaction(() => {
         const id =
           who === NEW_CUSTOMER
-            ? p.addCustomer({
-                kind: 'person', name: newName, phones: [], whatsapp: '', email: '',
-                address: noAddress, taxNumber: '', firstSiteName: '', note: '',
-              })
+            ? p.addCustomer({ ...newCustomer, firstSiteName: '', note: '' })
             : who;
         ob.add({
           customerId: id,
@@ -234,14 +238,17 @@ export function AddOpeningSheet({
             />
           ) : null}
           {who === NEW_CUSTOMER ? (
-            <TextField
-              label="Customer's name"
-              hint="Add their phone later, from the Customer"
-              value={newName}
-              onChange={setNewName}
-              error={problems.newName ?? problems.name}
-              autoCapitalize="words"
-            />
+            <>
+              <TextField label="Customer's name" value={newName} onChange={setNewName} error={problems.name} autoCapitalize="words" />
+              <TextField
+                label="Customer's phone"
+                hint="For example 077 123 4567"
+                keyboardType="phone-pad"
+                value={newPhone}
+                onChange={setNewPhone}
+                error={problems['phones.0']}
+              />
+            </>
           ) : null}
         </>
       )}

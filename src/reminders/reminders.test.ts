@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
-import { noAddress, people, type People } from '../people';
+import { noAddress, people, untagged, type People } from '../people';
 import { recordBackupAnswer } from '../backup';
 import { freshDb } from '../testing';
 import { backupReminder, reminderPlan } from '.';
@@ -21,7 +21,7 @@ const todayText = () => new Date(now + 2 * 3_600_000).toISOString().slice(0, 10)
 
 function customer(name: string): string {
   return p.addCustomer({
-    kind: 'person', name, phones: [], whatsapp: '', email: '',
+    kind: 'person', name, phones: [untagged('077 123 4567')], whatsapp: '', email: '',
     address: { ...noAddress, city: 'Harare' }, taxNumber: '', firstSiteName: 'Home', note: '',
   });
 }

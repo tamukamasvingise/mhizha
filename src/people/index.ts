@@ -123,6 +123,7 @@ export function customerProblems(d: CustomerDetails): Record<string, string> {
   const problems: Record<string, string> = {};
   if (d.name.trim() === '') problems.name = "Enter the Customer's name.";
   Object.assign(problems, phoneProblems(d.phones));
+  if (cleanPhones(d.phones).length === 0 && !problems['phones.0']) problems['phones.0'] = 'Enter a phone number.';
   if (!isPhone(d.whatsapp)) problems.whatsapp = PHONE_PROBLEM;
   if (d.email.trim() !== '' && !EMAIL.test(d.email.trim()))
     problems.email = 'Enter an email address like name@example.com, or leave it empty.';
