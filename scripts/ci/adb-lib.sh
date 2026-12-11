@@ -96,11 +96,22 @@ tap() {
 }
 
 # Tap the text field whose label is exactly $1, a grep -E pattern: escape ( ) ? as \( \) \?.
+# Returns only once the field has focus, tapping again for up to 20 s: text typed
+# while a sheet is still sliding in, or after a dropped tap, goes nowhere.
 tap_field() {
-  local xy
-  xy=$(centre_of "class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\"") || return 1
-  # shellcheck disable=SC2086
-  adb shell input tap $xy
+  local node="class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\""
+  local until=$((SECONDS + 20)) xy
+  while :; do
+    if xy=$(centre_of "$node"); then
+      # shellcheck disable=SC2086
+      adb shell input tap $xy
+      sleep 1
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "$node" | head -1 | grep -q 'focused="true"' && return 0
+    fi
+    [ "$SECONDS" -ge "$until" ] && return 1
+    sleep 2
+  done
 }
 
 # sign_at_first_issue <name>: the first Issue asks "Draw your signature"; draw
