@@ -4,8 +4,24 @@
 # FAILED=0. Only adb and the runner's own shell tools are used.
 
 note() { echo "$1" | tee -a "$SUMMARY"; }
-pass() { note "- PASS: $1"; }
-fail() { note "- **FAIL: $1**"; FAILED=1; }
+# A run of failures means the app is off the path the script expects (a stalled
+# emulator, a sheet left open), and every later check would wait out its own
+# timeout until the job's time runs out. Stop after this many in a row instead.
+STREAK=0
+MAX_STREAK=10
+pass() { note "- PASS: $1"; STREAK=0; }
+fail() {
+  note "- **FAIL: $1**"
+  FAILED=1
+  STREAK=$((STREAK + 1))
+  if [ "$STREAK" -ge "$MAX_STREAK" ]; then
+    note ""
+    note "Stopped: $MAX_STREAK checks failed in a row, so the app is no longer where the script expects it. The first of them is the one to look at."
+    adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
+    [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+    exit 1
+  fi
+}
 
 # Dump the screen's accessibility tree to $OUT/<name>.xml and screenshot it.
 capture() {
@@ -68,14 +84,15 @@ tap_once() {
   adb shell input tap $xy
 }
 
-# tap, trying again: a busy 2 GB emulator now and then fails a dump or an input.
+# tap, trying again for up to 60 s: a busy emulator now and then fails a dump or
+# an input, or stalls for most of a minute (seen on API 36).
 tap() {
-  local _try
-  for _try in 1 2 3; do
+  local until=$((SECONDS + 60))
+  while :; do
     tap_once "$1" && return 0
+    [ "$SECONDS" -ge "$until" ] && return 1
     sleep 3
   done
-  return 1
 }
 
 # Tap the text field whose label is exactly $1, a grep -E pattern: escape ( ) ? as \( \) \?.

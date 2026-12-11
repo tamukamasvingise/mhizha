@@ -373,7 +373,7 @@ for mode in light dark; do
     pass "$mode: Due date, Order No. and Discount are behind More details" || fail "$mode: Due date, Order No. and Discount are behind More details"
   tap 'More details[^"]*' || fail "$mode: open the Invoice's More details"
   found=1
-  for _ in 1 2 3; do tap '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
+  for _ in 1 2 3; do tap_once '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
   tap_field 'Discount in %' && adb shell input text '10' || fail "$mode: type the Discount"
   hide_keyboard
@@ -684,7 +684,7 @@ for mode in light dark; do
   # the Share menu opened, then "Did you save the backup somewhere safe?".
   tap Settings || fail "$mode: open Settings for Back up"
   found=1
-  for _ in 1 2 3 4; do tap 'Back up, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
+  for _ in 1 2 3 4; do tap_once 'Back up, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
   [ $found -eq 0 ] && capture "$mode-backup" || fail "$mode: open Back up from Settings"
   has "$mode-backup" 'Not backed up' && has "$mode-backup" 'text="Backup password"' &&
     pass "$mode: Back up asks for a backup password the first time" || fail "$mode: Back up asks for a backup password the first time"
@@ -719,7 +719,7 @@ for mode in light dark; do
 
   # Restore from Settings (spec section 11): replaces everything, so RESTORE is typed first.
   found=1
-  for _ in 1 2 3 4; do tap 'Restore from a backup, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
+  for _ in 1 2 3 4; do tap_once 'Restore from a backup, [^"]*' && { found=0; break; }; adb shell input swipe 360 1000 360 500 300; sleep 1; done
   [ $found -eq 0 ] && capture "$mode-restore" || fail "$mode: open Restore from Settings"
   has "$mode-restore" 'Type RESTORE to go on' && has "$mode-restore" 'A copy of what[^"]*s here is kept first' &&
     pass "$mode: Restore from Settings asks for RESTORE and says a copy is kept" || fail "$mode: Restore from Settings asks for RESTORE and says a copy is kept"
@@ -729,7 +729,8 @@ for mode in light dark; do
   has "$mode-restore-wrong" 'Type RESTORE in capital letters' && pass "$mode: Restore refuses anything but RESTORE" || fail "$mode: Restore refuses anything but RESTORE"
   tap_field 'Type RESTORE to go on' && adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' 1 2 3 4 5 6) && adb shell input text 'RESTORE' || fail "$mode: type RESTORE"
   hide_keyboard
-  tap 'Confirm RESTORE' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
+  # Android's file picker can take a while to come up; wait for it before the screenshot.
+  tap 'Confirm RESTORE' && wait_for 'Pick the backup file' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
   has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
   back_until 'text="Your business"' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
