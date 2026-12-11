@@ -4,8 +4,24 @@
 # FAILED=0. Only adb and the runner's own shell tools are used.
 
 note() { echo "$1" | tee -a "$SUMMARY"; }
-pass() { note "- PASS: $1"; }
-fail() { note "- **FAIL: $1**"; FAILED=1; }
+# A run of failures means the app is off the path the script expects (a stalled
+# emulator, a sheet left open), and every later check would wait out its own
+# timeout until the job's time runs out. Stop after this many in a row instead.
+STREAK=0
+MAX_STREAK=10
+pass() { note "- PASS: $1"; STREAK=0; }
+fail() {
+  note "- **FAIL: $1**"
+  FAILED=1
+  STREAK=$((STREAK + 1))
+  if [ "$STREAK" -ge "$MAX_STREAK" ]; then
+    note ""
+    note "Stopped: $MAX_STREAK checks failed in a row, so the app is no longer where the script expects it. The first of them is the one to look at."
+    adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
+    [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+    exit 1
+  fi
+}
 
 # Dump the screen's accessibility tree to $OUT/<name>.xml and screenshot it.
 capture() {
@@ -68,22 +84,34 @@ tap_once() {
   adb shell input tap $xy
 }
 
-# tap, trying again: a busy 2 GB emulator now and then fails a dump or an input.
+# tap, trying again for up to 60 s: a busy emulator now and then fails a dump or
+# an input, or stalls for most of a minute (seen on API 36).
 tap() {
-  local _try
-  for _try in 1 2 3; do
+  local until=$((SECONDS + 60))
+  while :; do
     tap_once "$1" && return 0
+    [ "$SECONDS" -ge "$until" ] && return 1
     sleep 3
   done
-  return 1
 }
 
 # Tap the text field whose label is exactly $1, a grep -E pattern: escape ( ) ? as \( \) \?.
+# Returns only once the field has focus, tapping again for up to 20 s: text typed
+# while a sheet is still sliding in, or after a dropped tap, goes nowhere.
 tap_field() {
-  local xy
-  xy=$(centre_of "class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\"") || return 1
-  # shellcheck disable=SC2086
-  adb shell input tap $xy
+  local node="class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\""
+  local until=$((SECONDS + 20)) xy
+  while :; do
+    if xy=$(centre_of "$node"); then
+      # shellcheck disable=SC2086
+      adb shell input tap $xy
+      sleep 1
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "$node" | head -1 | grep -q 'focused="true"' && return 0
+    fi
+    [ "$SECONDS" -ge "$until" ] && return 1
+    sleep 2
+  done
 }
 
 # sign_at_first_issue <name>: the first Issue asks "Draw your signature"; draw

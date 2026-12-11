@@ -40,7 +40,7 @@ step() { note ""; note "## $1"; }
 # scroll_to_tap <pattern>: tap it, scrolling down a little at a time until it shows.
 scroll_to_tap() {
   for _ in 1 2 3 4 5; do
-    tap "$1" && return 0
+    tap_once "$1" && return 0
     adb shell input swipe 360 1000 360 500 300
     sleep 1
   done
@@ -91,9 +91,9 @@ pick_file() {
   wait_for 'com.android.documentsui\|com.google.android.documentsui' || return 1
   for _try in 1 2 3; do
     sleep 2
-    tap "$1" && return 0
-    tap 'Show roots' && sleep 2 && tap 'Downloads' && sleep 3
-    tap "$1" && return 0
+    tap_once "$1" && return 0
+    tap_once 'Show roots' && sleep 2 && tap 'Downloads' && sleep 3
+    tap_once "$1" && return 0
   done
   return 1
 }

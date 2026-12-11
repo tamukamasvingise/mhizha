@@ -87,7 +87,8 @@ jobs:
   emulator:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # A good run takes about 46 minutes on API 36; a slow runner needs room.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
