@@ -16,8 +16,15 @@ VERSION="$2"
 BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
 FAILED=0
 fail() { echo "::error::$1"; FAILED=1; }
-field() { "$BT/aapt2" dump badging "$1" | sed -n "s/^package: .*$2='\([^']*\)'.*/\1/p"; }
-cert() { "$BT/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f'; }
+# A space before the field's name, so "name" does not match compileSdkVersionCodename.
+field() { "$BT/aapt2" dump badging "$1" | sed -n "s/^package:.* $2='\([^']*\)'.*/\1/p"; }
+# The first signer's digest, in either apksigner format: "Signer #1 certificate
+# SHA-256 digest: ..." or the newer "V3.0 Signer: certificate SHA-256 digest: ...".
+cert() {
+  "$BT/apksigner" verify --print-certs "$1" |
+    awk -F 'certificate SHA-256 digest: ' 'NF > 1 && !seen { print $2; seen = 1 }' |
+    tr -d ':' | tr 'A-F' 'a-f'
+}
 
 PKG=$(field "$APK" name)
 CODE=$(field "$APK" versionCode)
