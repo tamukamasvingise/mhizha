@@ -2,14 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import {
-  appLock,
   businessDetails,
-  businessSetUp,
-  hideSetupCard,
-  markBusinessSetUp,
-  markOpeningQuestionAsked,
-  openingQuestionAsked,
-  setupCardHidden,
+  flag,
+  setFlag,
+  type FlagName,
   choosePeriod,
   emptyBusiness,
   finishSetup,
@@ -18,7 +14,6 @@ import {
   quotationValidDays,
   saveBusinessDetails,
   saveFile,
-  setAppLock,
   setStartDate,
   setupStatus,
   startDate,
@@ -190,41 +185,21 @@ describe('Accounting period', () => {
   });
 });
 
-describe('App lock', () => {
-  beforeEach(() => startNew(db, TODAY));
+describe('setup flags', () => {
+  const flags: FlagName[] = ['appLock', 'appLockAsked', 'businessSetUp', 'setupCardHidden', 'openingQuestionAsked'];
 
-  it('is off unless chosen, and can be changed', () => {
-    expect(appLock(db)).toBe(false);
-    setAppLock(db, true);
-    expect(appLock(db)).toBe(true);
-    setAppLock(db, false);
-    expect(appLock(db)).toBe(false);
-  });
-});
-
-describe('finishing setup later', () => {
-  it('nothing about it is set before setup starts', () => {
-    expect([businessSetUp(db), setupCardHidden(db), openingQuestionAsked(db)]).toEqual([false, false, false]);
-  });
-
-  it('remembers once the Business has been set up', () => {
+  it('each flag is off until set, is kept apart from the others, and reads what an existing install stored', () => {
+    expect(flags.map((f) => flag(db, f))).toEqual([false, false, false, false, false]);
     startNew(db, TODAY);
-    expect(businessSetUp(db)).toBe(false);
-    markBusinessSetUp(db);
-    expect(businessSetUp(db)).toBe(true);
-  });
-
-  it('remembers the Finish setting up card was hidden, for good', () => {
-    startNew(db, TODAY);
-    expect(setupCardHidden(db)).toBe(false);
-    hideSetupCard(db);
-    expect(setupCardHidden(db)).toBe(true);
-  });
-
-  it('remembers the Opening balances question was asked, so it is asked once', () => {
-    startNew(db, TODAY);
-    expect(openingQuestionAsked(db)).toBe(false);
-    markOpeningQuestionAsked(db);
-    expect(openingQuestionAsked(db)).toBe(true);
+    expect(flags.map((f) => flag(db, f))).toEqual([false, false, false, false, false]);
+    for (const f of flags) {
+      setFlag(db, f, true);
+      expect(flags.filter((g) => flag(db, g))).toEqual([f]);
+      setFlag(db, f, false);
+      expect(flag(db, f)).toBe(false);
+    }
+    const id = String(db.get('SELECT id FROM setup')!.id);
+    db.update('setup', id, { app_lock: 1, app_lock_asked: 1, business_set_up: 1, card_hidden: 1, opening_question_asked: 1 });
+    expect(flags.map((f) => flag(db, f))).toEqual([true, true, true, true, true]);
   });
 });

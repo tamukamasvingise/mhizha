@@ -5,14 +5,12 @@ import { freshDb } from '../testing';
 import { DEFAULT_PERIOD } from './period';
 import { finishQuickStart, quickStartSteps, startWithUser } from './quickStart';
 import {
-  appLock,
-  appLockAsked,
   businessDetails,
-  businessSetUp,
   periodSetting,
   setupStatus,
   SetupError,
   startDate,
+  flag,
 } from './store';
 import { formatNumber, numbers } from '../numbers';
 import { theUser } from './user';
@@ -47,7 +45,7 @@ describe('your name and number', () => {
       name: 'Tendai Moyo',
       phones: [untagged('077 123 4567'), { number: '024 270 1234', tag: 'Business' }],
     });
-    expect(businessSetUp(db)).toBe(false);
+    expect(flag(db, 'businessSetUp')).toBe(false);
   });
 
   it('are both needed: nothing is kept without them', () => {
@@ -79,25 +77,25 @@ describe('finishing the quick start', () => {
     expect(setupStatus(db)).toBe('started');
     finishQuickStart(db, true);
     expect(setupStatus(db)).toBe('done');
-    expect([appLock(db), appLockAsked(db)]).toEqual([true, true]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([true, true]);
   });
 
   it('leaves Mhizha unlocked on Not now', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, false);
-    expect([appLock(db), appLockAsked(db)]).toEqual([false, true]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([false, true]);
   });
 
   it('does not count the App lock as asked on a phone with no screen lock', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, null);
     expect(setupStatus(db)).toBe('done');
-    expect([appLock(db), appLockAsked(db)]).toEqual([false, false]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([false, false]);
   });
 
   it('keeps the Business standing in: it is set up later', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, null);
-    expect(businessSetUp(db)).toBe(false);
+    expect(flag(db, 'businessSetUp')).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import type { Db, Row } from '../db';
 import type { PlainDate } from '../dates';
 import { phoneProblems } from '../people';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { businessDetails, businessSetUp, emptyBusiness, saveBusinessDetails, SetupError, throwFirstProblem } from './store';
+import { businessDetails, emptyBusiness, saveBusinessDetails, SetupError, throwFirstProblem, flag } from './store';
 
 export type UserDetails = {
   name: string;
@@ -55,7 +55,7 @@ export function saveUser(db: Db, u: UserDetails): void {
 /** Saves the User. Until Set up your Business is saved, the Business takes the User's name and phones. Call it inside a transaction. */
 export function saveUserStandingIn(db: Db, u: UserDetails, today: PlainDate): void {
   saveUser(db, u);
-  if (businessSetUp(db)) return;
+  if (flag(db, 'businessSetUp')) return;
   const saved = theUser(db)!;
   saveBusinessDetails(db, { ...(businessDetails(db) ?? emptyBusiness()), name: saved.name, phones: saved.phones }, today);
 }

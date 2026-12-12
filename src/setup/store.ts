@@ -271,50 +271,31 @@ export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainD
   return from;
 }
 
-// --- App lock ---
+// --- Setup flags ---
 
-export function appLock(db: Db): boolean {
-  return setupRow(db)?.app_lock === 1;
+/**
+ * The yes-or-no answers setup keeps:
+ * - `appLock`: the App lock is on.
+ * - `appLockAsked`: the setup question about the App lock has been asked. It is asked once.
+ * - `businessSetUp`: "Set up your Business" has been saved; until then the User's name and numbers stand in.
+ * - `setupCardHidden`: the User hid the Finish setting up card, which is for good.
+ * - `openingQuestionAsked`: "Does anyone owe you money from before today?" has been asked. It is asked once.
+ */
+export type FlagName = 'appLock' | 'appLockAsked' | 'businessSetUp' | 'setupCardHidden' | 'openingQuestionAsked';
+
+const flagColumns: Record<FlagName, string> = {
+  appLock: 'app_lock',
+  appLockAsked: 'app_lock_asked',
+  businessSetUp: 'business_set_up',
+  setupCardHidden: 'card_hidden',
+  openingQuestionAsked: 'opening_question_asked',
+};
+
+/** Whether the flag is on. Every flag is off before setup starts. */
+export function flag(db: Db, name: FlagName): boolean {
+  return setupRow(db)?.[flagColumns[name]] === 1;
 }
 
-/** Whether the setup question about the App lock has been asked. It is asked once. */
-export function appLockAsked(db: Db): boolean {
-  return setupRow(db)?.app_lock_asked === 1;
-}
-
-export function setAppLock(db: Db, on: boolean): void {
-  db.update('setup', String(requireSetup(db).id), { app_lock: on ? 1 : 0, app_lock_asked: 1 });
-}
-
-export function markAppLockAsked(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { app_lock_asked: 1 });
-}
-
-// --- Finishing setup later ---
-
-/** Whether "Set up your Business" has been saved; until then the User's name and numbers stand in. */
-export function businessSetUp(db: Db): boolean {
-  return setupRow(db)?.business_set_up === 1;
-}
-
-export function markBusinessSetUp(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { business_set_up: 1 });
-}
-
-/** Whether the User hid the Finish setting up card, which is for good. */
-export function setupCardHidden(db: Db): boolean {
-  return setupRow(db)?.card_hidden === 1;
-}
-
-export function hideSetupCard(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { card_hidden: 1 });
-}
-
-/** Whether "Does anyone owe you money from before today?" has been asked. It is asked once. */
-export function openingQuestionAsked(db: Db): boolean {
-  return setupRow(db)?.opening_question_asked === 1;
-}
-
-export function markOpeningQuestionAsked(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { opening_question_asked: 1 });
+export function setFlag(db: Db, name: FlagName, on: boolean): void {
+  db.update('setup', String(requireSetup(db).id), { [flagColumns[name]]: on ? 1 : 0 });
 }

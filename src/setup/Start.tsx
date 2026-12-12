@@ -13,7 +13,7 @@ import { lineHeight, size, space, type } from '../ui/tokens';
 import { FormError, today } from './forms';
 import { phoneHasLock, unlockWithPhone } from './lock';
 import { finishQuickStart, startWithUser, type QuickStartStep } from './quickStart';
-import { appLock, setupStatus, SetupError } from './store';
+import { setupStatus, SetupError, flag } from './store';
 import { theUser, userProblems } from './user';
 
 // What the app opens on: the quick start on a new install (Welcome, your name
@@ -219,7 +219,7 @@ function RestoreFirst({ onBack }: { onBack: () => void }) {
 
 function LockGate({ children }: { children: ReactNode }) {
   const db = useDb();
-  const [locked, setLocked] = useState(() => appLock(db));
+  const [locked, setLocked] = useState(() => flag(db, 'appLock'));
   const [failed, setFailed] = useState(false);
   const leftAt = useRef<number | null>(null);
   const asking = useRef(false);
@@ -244,7 +244,7 @@ function LockGate({ children }: { children: ReactNode }) {
       if (state !== 'active' || leftAt.current === null) return;
       const away = Date.now() - leftAt.current;
       leftAt.current = null;
-      if (!asking.current && appLock(db) && away > RELOCK_AFTER_MS) {
+      if (!asking.current && flag(db, 'appLock') && away > RELOCK_AFTER_MS) {
         setLocked(true);
         unlock();
       }
