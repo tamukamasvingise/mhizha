@@ -1,6 +1,6 @@
 import { useReducer, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, parseUsd, type PaymentMethod } from '../../core';
+import { formatUsd, type PaymentMethod } from '../../core';
 import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import { useProblems } from '../../ui/problems';
@@ -17,6 +17,7 @@ import { FirstNumber } from '../../setup/FirstNumber';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { refundStart } from '../shortcuts';
 import { usePayments, useReentry } from './PaymentScreen';
+import { amountText, refundAmountFrom } from '../form';
 
 // Paying back money held for a Customer (spec section 6): an unused Deposit
 // on one of their Quotations, or their Credit, up to what is held, with the
@@ -84,7 +85,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const first = sources.find((s) => keyOf(s) === start?.from);
   const [from, setFrom] = useState<string>(start?.from ?? 'credit');
   const source = sources.find((s) => keyOf(s) === from);
-  const [amountText, setAmountText] = useState(start ? (start.amount / 100).toFixed(2) : '');
+  const [typedAmount, setTypedAmount] = useState(start ? amountText(start.amount) : '');
   const [date, setDate] = useState(today);
   const startMethod = first?.method && shownMethods.some((m) => m.code === first.method) ? first.method : (shownMethods[0]?.code ?? 'cash');
   const [method, setMethod] = useState<PaymentMethod>(startMethod);
@@ -93,11 +94,11 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const { problems, show: setProblems, attempt } = useProblems('Not issued');
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
-  const parsed = amountText.trim() === '' ? null : parseUsd(amountText);
+  const typed = refundAmountFrom(typedAmount);
   const input: RefundInput = {
     customerId,
     from: source?.kind === 'deposit' ? { kind: 'deposit', quotationId: source.quotationId } : { kind: 'credit' },
-    amount: parsed?.ok ? parsed.cents : 0,
+    amount: typed.amount,
     date,
     method,
     otherDescription: other,
@@ -110,7 +111,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
     setFrom(key);
     const s = sources.find((x) => keyOf(x) === key);
     if (s) {
-      setAmountText((s.held / 100).toFixed(2));
+      setTypedAmount(amountText(s.held));
       if (s.method && shownMethods.some((m) => m.code === s.method)) setMethod(s.method);
     }
     setProblems({});
@@ -119,8 +120,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   // The first Refund with no signature drawn asks for it, then issues.
   const sign = useSignatureFirst();
   const save = () => {
-    const found = { ...pay.checkRefund(input).problems };
-    if (parsed && !parsed.ok) found.amount = parsed.message;
+    const found = { ...pay.checkRefund(input).problems, ...typed.problems };
     if (Object.keys(found).length > 0) {
       setProblems(found);
       AccessibilityInfo.announceForAccessibility(`Not issued. ${Object.values(found).join(' ')}`);
@@ -170,9 +170,9 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               <TextField
                 label="Amount paid back (US$)"
                 hint={source ? `Up to ${formatUsd(source.held)}, all of what is held.` : undefined}
-                value={amountText}
+                value={typedAmount}
                 onChange={(t) => {
-                  setAmountText(t);
+                  setTypedAmount(t);
                   setProblems({});
                 }}
                 error={problems.amount}

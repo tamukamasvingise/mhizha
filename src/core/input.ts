@@ -19,3 +19,6 @@ export function refusal(save: () => void): InputError | null {
     throw e;
   }
 }
+
+/** What was typed, read: the values to save, or what the User must fix, by field. */
+export type Read<T> = { ok: true; value: T } | { ok: false; problems: Problems };

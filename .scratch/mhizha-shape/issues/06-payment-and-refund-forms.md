@@ -6,8 +6,8 @@
 
 **Branch:** build/shape-06-payment-and-refund-forms
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No payments screen imports `parseUsd`
-- [ ] Every rule has a Vitest test at the new interface
+- [x] No payments screen imports `parseUsd`
+- [x] Every rule has a Vitest test at the new interface
 - [ ] The launch check and smoke run pass unchanged
