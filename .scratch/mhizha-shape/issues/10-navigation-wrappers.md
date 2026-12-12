@@ -1,6 +1,6 @@
-# 10: Navigation without the one-line wrappers
+# 10: One way to open a full-screen page
 
-**What to build:** `shell/navigation.ts` has ten `openX(from)` functions (`openSettings`, `openPriceList`, `openPaymentMethods`, `openHelp`, `openBackup`, `openRestore`, `openReport`, and others) that each wrap `open(from, { screen: … })`. Delete those that add nothing, and keep those that do more than wrap (such as `leaveDraft`). Callers use `open`. Keep `navigation.test.ts` testing `open`, `replace` and `back`. See the [spec](../spec.md), point 5.
+**What to build:** `shell/navigation.ts` has five functions that differ only in the screen name: `openSettings`, `openPriceList`, `openPaymentMethods`, `openHelp` and `openRestore`. Each returns `{ tab: from.tab, screen: X }`. Replace them with one `openPage(from, page)`, where `page` is a union of the full-screen pages. `openBackup` and `openReport` remember where they were opened from, so they stay as they are or become cases inside `openPage`. Sub screens keep `open`, `replace` and `leaveDraft`. See the [spec](../spec.md), point 5.
 
 **Blocked by:** none
 
@@ -8,5 +8,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every remaining export of `navigation.ts` does more than call `open`
+- [ ] One function opens every full-screen page that needs nothing remembered
 - [ ] Back and the phone's Back behave as before (navigation tests and the launch check pass)
