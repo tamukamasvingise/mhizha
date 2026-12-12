@@ -8,6 +8,6 @@
 
 **Status:** done
 
-- [ ] `setup/store` has no numbering left
-- [ ] Tests for numbering sit at the new module's interface; any old ones they replace are deleted
-- [ ] Numbers issued, restored and shown are unchanged (the existing documents, backup and restore tests pass)
+- [x] `setup/store` has no numbering left
+- [x] Tests for numbering sit at the new module's interface; any old ones they replace are deleted
+- [x] Numbers issued, restored and shown are unchanged (the existing documents, backup and restore tests pass)

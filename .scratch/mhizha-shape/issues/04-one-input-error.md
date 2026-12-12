@@ -8,6 +8,6 @@
 
 **Status:** done
 
-- [ ] One input error class, in `core`
-- [ ] No screen catches it by hand; each uses `useProblems` (or the form module from 05–07)
-- [ ] The words each screen shows for each problem are unchanged
+- [x] One input error class, in `core`
+- [x] No screen catches it by hand; each uses `useProblems` (or the form module from 05–07)
+- [x] The words each screen shows for each problem are unchanged
