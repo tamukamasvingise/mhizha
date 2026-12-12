@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatUsd } from '../../core';
+import { amountText, formatUsd } from '../../core';
 import { useDb } from '../../shell/Records';
 import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../../ui/parts';
 import { TextField } from '../../ui/fields';
@@ -46,7 +46,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
   const startEdit = (item: PriceItem) =>
     setEditing({
       id: item.id,
-      input: { name: item.name, unit: item.unit, unitPrice: (item.unitPrice / 100).toFixed(2) },
+      input: { name: item.name, unit: item.unit, unitPrice: amountText(item.unitPrice) },
       errors: {},
     });
 

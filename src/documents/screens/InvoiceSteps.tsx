@@ -2,10 +2,12 @@ import { HowThisWorks } from '../../help/HowThisWorks';
 import { useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  amountText,
   discountLabel,
   formatQuantity,
   formatUsd,
   sumInWords,
+  wholeNumber,
   type Discount,
 } from '../../core';
 import { addDays, longDate, todayAt } from '../../dates';
@@ -28,7 +30,7 @@ import { type Documents, type Draft, type LineInput } from '..';
 import { invoiceMoreDetails, quotationMoreDetails } from '../checkMore';
 import { newLineStart } from '../firstLine';
 import { jobStepChoice } from '../jobStep';
-import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, receiptNumberFrom, shareFrom, termsFrom, workFrom } from '../stepsForm';
+import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, shareFrom, termsFrom, workFrom } from '../stepsForm';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { AddPaymentLink } from '../../setup/SetupCard';
 import { quotationValidDays } from '../../setup/store';
@@ -595,7 +597,7 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
   const d = useDocuments();
   const from = d.fromQuotation(draft.id)!;
   const saved = draft.discount?.kind === 'amount' ? draft.discount.cents : 0;
-  const [text, setText] = useState(saved > 0 ? (saved / 100).toFixed(2) : '');
+  const [text, setText] = useState(saved > 0 ? amountText(saved) : '');
   const [shownFor, setShownFor] = useState(saved);
   const { problems, attempt, show } = useProblems();
   const error = problems.discount;
@@ -603,7 +605,7 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
   // The app moves the share when the lines change; show the new one.
   if (saved !== shownFor && !error) {
     setShownFor(saved);
-    setText(saved > 0 ? (saved / 100).toFixed(2) : '');
+    setText(saved > 0 ? amountText(saved) : '');
   }
   const apply = (t: string) => {
     setText(t);
@@ -625,7 +627,7 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
       />
       {from.suggestedShare !== saved ? (
         <View style={styles.buttons}>
-          <SmallButton label={`Use the share, ${formatUsd(from.suggestedShare)}`} onPress={() => apply((from.suggestedShare / 100).toFixed(2))} />
+          <SmallButton label={`Use the share, ${formatUsd(from.suggestedShare)}`} onPress={() => apply(amountText(from.suggestedShare))} />
         </View>
       ) : null}
       <HowThisWorks topic="discount-share" />
@@ -685,7 +687,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [sheet, setSheet] = useState<'issue' | 'sign' | 'delete' | null>(null);
   const { problems, show: setProblems, attempt } = useProblems('Not issued');
   const [orderNo, setOrderNo] = useState(draft.orderNo);
-  const [deposit, setDeposit] = useState(draft.depositAsked ? (draft.depositAsked / 100).toFixed(2) : '');
+  const [deposit, setDeposit] = useState(draft.depositAsked ? amountText(draft.depositAsked) : '');
   const [leadTime, setLeadTime] = useState(draft.leadTime);
   const today = todayAt(Date.now());
   const re = draft.reentry;
@@ -761,8 +763,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         d.issue(draft.id, {
           ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
           ...(creditToApply > 0 ? { credit: creditToApply } : {}),
-          ...(needsDepositReceipt && receiptNumberFrom(depositReceiptText) !== undefined ? { depositReceipt: receiptNumberFrom(depositReceiptText) } : {}),
-          ...(needsCreditReceipt && receiptNumberFrom(creditReceiptText) !== undefined ? { creditReceipt: receiptNumberFrom(creditReceiptText) } : {}),
+          ...(needsDepositReceipt && wholeNumber(depositReceiptText) !== undefined ? { depositReceipt: wholeNumber(depositReceiptText) } : {}),
+          ...(needsCreditReceipt && wholeNumber(creditReceiptText) !== undefined ? { creditReceipt: wholeNumber(creditReceiptText) } : {}),
         }),
       {
         refused: (found) => {
@@ -869,7 +871,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               <TextField
                 label="Deposit to apply (US$)"
                 hint={`${formatUsd(from.depositHeld)} Deposit held on ${from.number}.`}
-                value={depositText ?? (depositMost / 100).toFixed(2)}
+                value={depositText ?? amountText(depositMost)}
                 onChange={(t) => {
                   setDepositText(t);
                   const { deposit: _x, ...rest } = problems;
@@ -891,7 +893,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               <TextField
                 label="Credit to apply (US$)"
                 hint={`${customer.name} has ${formatUsd(replacing.creditHeld)} Credit. Use if they agree.`}
-                value={creditText ?? (creditSuggested / 100).toFixed(2)}
+                value={creditText ?? amountText(creditSuggested)}
                 onChange={(t) => {
                   setCreditText(t);
                   const { credit: _x, ...rest } = problems;

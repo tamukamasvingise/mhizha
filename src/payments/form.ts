@@ -1,8 +1,8 @@
-// The Payment, Credit and Refund forms' rules for what the User types (spec:
-// the shape work, point 1). Each reader takes the typed text and returns the
-// values to save or the problems to show; the screens keep only their state
-// and layout. Plain TypeScript, free of React.
-import { fillOldestFirst, formatUsd, parseUsd, type Cents, type Problems, type Read } from '../core';
+// The Payment, Credit and Refund forms' rules for what the User types. Each
+// reader takes the typed text and returns the values to save or the problems to
+// show; the screens keep only their state and layout. Plain TypeScript, free of
+// React.
+import { done, fillOldestFirst, formatUsd, parseUsd, refused, typedAmount, type Cents, type Problems, type Read } from '../core';
 import type { PaymentInput } from './index';
 
 /** One thing a Payment can pay: an open Invoice, or a Deposit on an accepted Quotation. */
@@ -57,9 +57,9 @@ export function paymentFrom(
 /** The amount the User puts on one Invoice or Deposit: no more than it takes. */
 export function partAmountFrom(text: string, item: Payable): Read<Cents> {
   const a = parseUsd(text);
-  if (!a.ok) return { ok: false, problems: { amount: a.message } };
-  if (a.cents > item.owed) return { ok: false, problems: { amount: limitText(item) } };
-  return { ok: true, value: a.cents };
+  if (!a.ok) return refused({ amount: a.message });
+  if (a.cents > item.owed) return refused({ amount: limitText(item) });
+  return done(a.cents);
 }
 
 /** "INV-0001 owes US$100.00. Put no more on it." or the most a Deposit can be. */
@@ -72,7 +72,7 @@ export function limitText(item: Payable): string {
 /** The Credit to apply, on an Invoice or entering a "Credit applied" Receipt again. Applying it checks what is held. */
 export function creditFrom(text: string): Read<Cents> {
   const a = parseUsd(text);
-  return a.ok ? { ok: true, value: a.cents } : { ok: false, problems: { amount: a.message } };
+  return a.ok ? done(a.cents) : refused({ amount: a.message });
 }
 
 /** The amount paid back on a Refund; 0 while blank or unreadable. Issuing it checks what is held. */
@@ -81,14 +81,8 @@ export function refundAmountFrom(text: string): { amount: Cents; problems: Probl
   return { amount: typed.cents, problems: typed.problems };
 }
 
-/** An amount as typed text, for its field as it opens. */
-export function amountText(cents: Cents): string {
-  return (cents / 100).toFixed(2);
-}
-
 /** An amount typed in US$: blank is nothing (the save asks for it); unreadable is nothing, with its problem. */
 function amountTyped(text: string): { cents: Cents; problems: Problems } {
-  if (text.trim() === '') return { cents: 0, problems: {} };
-  const a = parseUsd(text);
+  const a = typedAmount(text);
   return a.ok ? { cents: a.cents, problems: {} } : { cents: 0, problems: { amount: a.message } };
 }

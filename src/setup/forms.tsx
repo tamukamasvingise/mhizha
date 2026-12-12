@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { InputError, refusal } from '../core';
+import { refusal, wholeNumber } from '../core';
 import type { Db } from '../db';
 import { Choice, FieldGroup, TextField, Toggle } from '../ui/fields';
 import { Button, Tappable, styles as parts } from '../ui/parts';
@@ -38,7 +38,7 @@ import { untagged } from '../people/phones';
 import { AddressFields } from '../people/screens/AddressFields';
 import { PhoneList } from '../people/screens/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
-import { numberTexts, saveStartingNumbers, startFrom, startingNumberFrom, startTexts, validityFrom } from './setupForm';
+import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from './setupForm';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
 // the same forms on its own pages. `useSetupForm` holds what the User typed and
@@ -307,12 +307,24 @@ export function LogoPicker({ form }: { form: SetupForm }) {
   const { db, business: b, edit, errors, setErrors } = form;
   const uri = b.logoFileId ? fileUri(db, b.logoFileId) : null;
   async function choose() {
+    let id = null as string | null;
+    let problem: string | null;
     try {
-      const id = await pickPicture(db, 'logo');
-      if (id) edit({ logoFileId: id });
-    } catch (e) {
-      setErrors({ logo: e instanceof InputError ? e.message : 'Mhizha could not read that picture. Try another one.' });
+      // The pick settles first; reading it then throws its refusal, if any, for notSaved to give back.
+      const picked = await pickPicture(db, 'logo').then(
+        (x) => () => x,
+        (e: unknown) => () => {
+          throw e;
+        },
+      );
+      problem = notSaved(() => {
+        id = picked();
+      });
+    } catch {
+      problem = 'Mhizha could not read that picture. Try another one.';
     }
+    if (problem) return setErrors({ logo: problem });
+    if (id) edit({ logoFileId: id });
   }
   return (
     <View style={local.field}>
@@ -497,7 +509,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
             </View>
           );
         const text = numbers[counter.type];
-        const n = startingNumberFrom(text);
+        const n = wholeNumber(text);
         return (
           <TextField
             key={counter.type}

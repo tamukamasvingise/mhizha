@@ -1,7 +1,7 @@
-// The Opening balance parts' rules for what the User types (spec: the shape
-// work, point 1): each reader takes the typed text and returns the values to
-// save or the problems to show. Plain TypeScript, free of React.
-import { parseUsd, refusal, type Problems, type Read } from '../core';
+// The Opening balance parts' rules for what the User types: each reader takes
+// the typed text and returns the values to save or the problems to show. Plain
+// TypeScript, free of React.
+import { amountText, done, parseUsd, refusal, refused, type Problems, type Read } from '../core';
 import type { Db } from '../db';
 import { customerProblems, type CustomerDetails } from '../people';
 import { readMonthTotals, salesBeforeStart, setSalesBeforeStart, type OpeningInput, type OpeningKind } from '.';
@@ -15,14 +15,14 @@ export function openingFrom(texts: OpeningTexts, newCustomer: CustomerDetails | 
   const problems: Problems = {};
   if (!parsed.ok) problems.amount = texts.amount.trim() === '' ? 'Enter the amount, more than US$0.00.' : parsed.message;
   if (newCustomer) Object.assign(problems, customerProblems(newCustomer));
-  if (!parsed.ok || Object.keys(problems).length) return { ok: false, problems };
+  if (!parsed.ok || Object.keys(problems).length) return refused(problems);
   const { kind, oldNumber, note } = texts;
-  return { ok: true, value: { kind, oldNumber, oldDate: texts.oldDate || null, amount: parsed.cents, note, jobId: texts.jobId || null } };
+  return done({ kind, oldNumber, oldDate: texts.oldDate || null, amount: parsed.cents, note, jobId: texts.jobId || null });
 }
 
 /** What the sales form starts with: each month before the Start date, in dollars, or empty. */
 export function salesTexts(db: Db): Record<string, string> {
-  return Object.fromEntries(salesBeforeStart(db).map((m) => [m.month, m.amount === null ? '' : (m.amount / 100).toFixed(2)]));
+  return Object.fromEntries(salesBeforeStart(db).map((m) => [m.month, m.amount === null ? '' : amountText(m.amount)]));
 }
 
 /** Saves the sales typed in. Returns the problems by month; empty when saved. */

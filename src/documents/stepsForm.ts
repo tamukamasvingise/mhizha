@@ -1,14 +1,21 @@
-// The Quotation and Invoice steps' rules for what the User types (spec: the
-// shape work, point 1). Each reader takes the typed text and returns the values
-// to save or the problems to show; the screen keeps only its state and layout.
-// Plain TypeScript, free of React.
-import { formatQuantity, parsePercent, parseQuantity, parseUsd, type Cents, type Discount, type Problems, type Read } from '../core';
+// The Quotation and Invoice steps' rules for what the User types. Each reader
+// takes the typed text and returns the values to save or the problems to show;
+// the screen keeps only its state and layout. Plain TypeScript, free of React.
+import {
+  amountText,
+  done,
+  formatQuantity,
+  parsePercent,
+  parseQuantity,
+  parseUsd,
+  refused,
+  typedAmount,
+  type Cents,
+  type Discount,
+  type Problems,
+  type Read,
+} from '../core';
 import type { LineInput } from './index';
-
-export type { Read };
-
-const done = <T>(value: T): Read<T> => ({ ok: true, value });
-const refused = <T>(problems: Problems): Read<T> => ({ ok: false, problems });
 
 /** A line's fields as typed on its sheet. The Unit is free text. */
 export type LineTexts = { description: string; unit: string; quantity: string; unitPrice: string };
@@ -32,7 +39,7 @@ export function lineTexts(line: LineInput, isNew: boolean): LineTexts {
     description: line.description,
     unit: line.unit,
     quantity: formatQuantity(line.quantity),
-    unitPrice: unpriced ? '' : (line.unitPrice / 100).toFixed(2),
+    unitPrice: unpriced ? '' : amountText(line.unitPrice),
   };
 }
 
@@ -50,12 +57,12 @@ export function discountFrom(kind: Discount['kind'], text: string): Read<Discoun
 /** A Discount as typed text, for its field as it opens. */
 export function discountText(discount: Discount | null): string {
   if (discount === null) return '';
-  return discount.kind === 'amount' ? (discount.cents / 100).toFixed(2) : String(discount.tenths / 10);
+  return discount.kind === 'amount' ? amountText(discount.cents) : String(discount.tenths / 10);
 }
 
 /** An Invoice's share of its Quotation's Discount, in US$; empty is nothing. */
 export function shareFrom(text: string): Read<{ kind: 'amount'; cents: Cents }> {
-  const a = text.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(text);
+  const a = typedAmount(text);
   return a.ok ? done({ kind: 'amount', cents: a.cents }) : refused({ discount: a.message });
 }
 
@@ -105,14 +112,9 @@ export function applyFrom(texts: { deposit: string | null; credit: string | null
   };
 }
 
+/** An amount typed to apply: null is left as offered. */
 function amount(text: string | null, offered: Cents) {
-  if (text === null) return { ok: true as const, cents: offered };
-  return text.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(text);
-}
-
-/** A Receipt number typed for a Document entered again: whole digits, or none. */
-export function receiptNumberFrom(text: string): number | undefined {
-  return /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
+  return text === null ? { ok: true as const, cents: offered } : typedAmount(text);
 }
 
 /** The real total of a Document entered again whose details are lost: more than US$0.00. */

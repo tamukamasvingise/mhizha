@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { numbers } from '../numbers';
 import { freshDb } from '../testing';
 import { emptyBusiness, startNew } from './store';
-import { numberTexts, saveStartingNumbers, startFrom, startingNumberFrom, startTexts, validityFrom } from './setupForm';
+import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from './setupForm';
 
 // The setup forms' rules for what the User types: the days a Quotation is
 // valid for, the first Document numbers and the Start date.
@@ -45,12 +45,6 @@ describe('The first Document numbers', () => {
     startNew(db, '2026-09-01');
     return db;
   };
-
-  it('read whole numbers only', () => {
-    expect(startingNumberFrom(' 46 ')).toBe(46);
-    expect(startingNumberFrom('4.6')).toBeNaN();
-    expect(startingNumberFrom('')).toBeNaN();
-  });
 
   it('open as each counter starts, and are saved as typed', () => {
     const db = started();

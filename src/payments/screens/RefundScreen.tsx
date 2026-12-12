@@ -1,6 +1,6 @@
 import { useReducer, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, type PaymentMethod } from '../../core';
+import { amountText, formatUsd, type PaymentMethod } from '../../core';
 import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import { useProblems } from '../../ui/problems';
@@ -17,7 +17,7 @@ import { FirstNumber } from '../../setup/FirstNumber';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { refundStart } from '../shortcuts';
 import { usePayments, useReentry } from './PaymentScreen';
-import { amountText, refundAmountFrom } from '../form';
+import { refundAmountFrom } from '../form';
 
 // Paying back money held for a Customer (spec section 6): an unused Deposit
 // on one of their Quotations, or their Credit, up to what is held, with the

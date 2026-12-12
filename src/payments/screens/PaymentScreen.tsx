@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, type Cents, type PaymentMethod } from '../../core';
+import { amountText, formatUsd, type Cents, type PaymentMethod } from '../../core';
 import { longDate, shortDate, todayAt } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { useProblems } from '../../ui/problems';
@@ -18,7 +18,7 @@ import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
-import { amountText, creditFrom, limitText, partAmountFrom, paymentFrom, type Payable as Pays } from '../form';
+import { creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
 // then what it pays: open Invoices oldest first, then Deposits on accepted
@@ -27,7 +27,7 @@ import { amountText, creditFrom, limitText, partAmountFrom, paymentFrom, type Pa
 // Receipt" saves it and issues the Receipt in one go.
 
 /** One thing a Payment can pay, as its row shows it. */
-type Payable = Pays & { subtitle: string; overdue: boolean; jobTitle: string };
+type PayableRow = Payable & { subtitle: string; overdue: boolean; jobTitle: string };
 
 export function usePayments() {
   const db = useDb();
@@ -107,8 +107,8 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const pay = usePayments();
   const today = todayAt(Date.now());
   const customer = p.customer(customerId);
-  const [payables] = useState<Payable[]>(() => [
-    ...pay.owing(customerId).map((o): Payable => ({
+  const [payables] = useState<PayableRow[]>(() => [
+    ...pay.owing(customerId).map((o): PayableRow => ({
       id: o.id,
       kind: 'invoice',
       title: o.number,
@@ -121,7 +121,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
       overdue: o.status === 'overdue',
       jobTitle: o.jobTitle,
     })),
-    ...pay.deposits(customerId).map((x): Payable => ({
+    ...pay.deposits(customerId).map((x): PayableRow => ({
       id: x.quotationId,
       kind: 'deposit',
       title: `Deposit on ${x.number}`,
@@ -154,7 +154,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const [separate, setSeparate] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState(false);
-  const [changing, setChanging] = useState<Payable | null>(null);
+  const [changing, setChanging] = useState<PayableRow | null>(null);
   // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
   const pays = again ? null : paysLine(payables);
   const [listing, setListing] = useState(false);
@@ -386,7 +386,7 @@ function TickRow({
   onToggle,
   onChange,
 }: {
-  item: Payable;
+  item: PayableRow;
   ticked: boolean;
   amount: Cents;
   first: boolean;
@@ -431,7 +431,7 @@ function ChangeAmount({
   onSave,
   onReset,
 }: {
-  item: Payable;
+  item: PayableRow;
   current: Cents;
   onClose: () => void;
   onSave: (cents: Cents) => void;
@@ -472,7 +472,7 @@ function CheckPayment({
   nav,
 }: {
   input: PaymentInput;
-  payables: readonly Payable[];
+  payables: readonly PayableRow[];
   onChange: () => void;
   onProblems: (problems: Record<string, string>) => void;
   nav: Nav;

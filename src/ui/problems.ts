@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { refusal, type Problems } from '../core';
+import { problemsAfter, refusal, type Problems } from '../core';
 
 export type AttemptOptions = {
-  /** Only these fields' problems change: cleared once saved, replaced if refused. The others stay. */
+  /** Only these fields' problems are cleared once saved; a refusal adds its problems to those shown. */
   fields?: readonly string[];
   /** For a field saved as the User types: a refusal is shown but not announced. */
   quiet?: boolean;
@@ -19,19 +19,11 @@ export type AttemptOptions = {
  */
 export function useProblems(notDone: string | null = 'Not saved', initial: Problems = {}) {
   const [problems, setProblems] = useState<Problems>(initial);
-  const without = (fields: readonly string[]) => {
-    const left = { ...problems };
-    for (const f of fields) delete left[f];
-    return left;
-  };
   const attempt = (save: () => void, options: AttemptOptions = {}): boolean => {
     const { fields, quiet, refused } = options;
     const e = refusal(save);
-    if (!e) {
-      setProblems(fields ? without(fields) : {});
-      return true;
-    }
-    setProblems(fields ? { ...without(fields), ...e.problems } : e.problems);
+    setProblems(problemsAfter(problems, e, fields));
+    if (!e) return true;
     if (!quiet) AccessibilityInfo.announceForAccessibility(notDone === null ? e.message : `${notDone}. ${e.message}`);
     refused?.(e.problems);
     return false;

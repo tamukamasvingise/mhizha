@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, creditFrom, partAmountFrom, paymentFrom, refundAmountFrom } from './form';
+import { creditFrom, partAmountFrom, paymentFrom, refundAmountFrom } from './form';
 
 // The Payment, Credit and Refund forms' rules for what the User types: each
 // reader takes the typed text and returns the values to save or the problems to show.
@@ -90,12 +90,5 @@ describe('The amount paid back on a Refund', () => {
 
   it('asks again for an amount it cannot read', () => {
     expect(refundAmountFrom('-5')).toEqual({ amount: 0, problems: { amount: 'Enter an amount in US dollars, like 45 or 12.50.' } });
-  });
-});
-
-describe('An amount as it opens in its field', () => {
-  it('shows dollars and cents', () => {
-    expect(amountText(20_000)).toBe('200.00');
-    expect(amountText(5)).toBe('0.05');
   });
 });

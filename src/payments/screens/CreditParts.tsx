@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, refusal } from '../../core';
+import { amountText, formatUsd, refusal } from '../../core';
 import { HowThisWorks } from '../../help/HowThisWorks';
 import type { Nav } from '../../people/screens/common';
 import { TextField } from '../../ui/fields';
@@ -13,7 +13,7 @@ import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
 import { signer } from '../../setup/user';
 import { useDb } from '../../shell/Records';
 import { usePayments } from './PaymentScreen';
-import { amountText, creditFrom } from '../form';
+import { creditFrom } from '../form';
 
 // Credit on the screens (spec section 6): Deposits and Credit are the
 // Customer's money, shown apart from what they owe and never taken off it

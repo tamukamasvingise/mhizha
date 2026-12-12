@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, receiptNumberFrom, shareFrom, termsFrom, workFrom } from './stepsForm';
+import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, shareFrom, termsFrom, workFrom } from './stepsForm';
 
 // The Quotation and Invoice steps' rules for what the User types: each reader
 // takes the typed text and returns the values to save or the problems to show.
@@ -174,16 +174,6 @@ describe('The Deposit and Credit to apply at issue', () => {
       credit: null,
       problems: { credit: 'Enter an amount in US dollars, like 45 or 12.50.' },
     });
-  });
-});
-
-describe('A Receipt number typed for a Document entered again', () => {
-  it('is whole digits, or none', () => {
-    expect(receiptNumberFrom(' 12 ')).toBe(12);
-    expect(receiptNumberFrom('0')).toBe(0);
-    expect(receiptNumberFrom('')).toBeUndefined();
-    expect(receiptNumberFrom('1,000')).toBeUndefined();
-    expect(receiptNumberFrom('REC-12')).toBeUndefined();
   });
 });
 
