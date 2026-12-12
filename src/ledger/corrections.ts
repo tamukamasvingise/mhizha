@@ -1,9 +1,9 @@
 // What Cancels and Write-offs left in the records, read without the rest of
 // the app, so Documents, Payments and Opening balances can work out a status
-// without importing corrections/index.ts. Plain TypeScript over the records.
+// without importing corrections. Plain TypeScript over the records.
 import type { Cents } from '../core';
 import type { Db } from '../db';
-import { reverseEntry } from '../ledger';
+import { reverseEntry } from '.';
 
 /** A Cancelled Invoice, Receipt or Refund: the day it counts and why. */
 export type Cancelled = {

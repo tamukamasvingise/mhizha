@@ -17,7 +17,7 @@
 // again. They use their own source, so the sales shown, Documents, balances
 // and the VAT total never see them.
 import { formatUsd, PAYMENT_METHOD_NAMES, postings, type Cents, type EntryLine, type PaymentMethod } from '../core';
-import { writtenOff } from '../corrections/records';
+import { writtenOff } from '../ledger/corrections';
 import type { Db } from '../db';
 import { addDays, MONTHS, type PlainDate, shortDate, todayAt } from '../dates';
 import { documents } from '../documents';

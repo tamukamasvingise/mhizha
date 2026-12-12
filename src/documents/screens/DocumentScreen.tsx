@@ -8,7 +8,7 @@ import { ReceiptScreen } from '../../payments/screens/ReceiptScreen';
 import { RefundDocumentScreen } from '../../payments/screens/RefundScreen';
 import { addressLine } from '../../people';
 import { CancelledNotice, CancelSheet, WriteOffNotice, WriteOffSheet } from '../../corrections/screens/CorrectionParts';
-import { cancelledPdf, documentPdf, shareDocumentPdf } from '../../pdf/files';
+import { cancelledPdf, documentPdf, shareDocumentPdf } from './pdfFiles';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { longDate, longDateTime } from '../../dates';
