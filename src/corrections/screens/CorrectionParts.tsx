@@ -10,7 +10,8 @@ import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
 import { radius, size, space } from '../../ui/tokens';
-import { corrections, type Cancelled, type Corrections } from '..';
+import { corrections, type Corrections } from '..';
+import type { Cancelled } from '../../ledger/corrections';
 
 // Cancel and Write-off on the screens (spec section 6). Both are rare, so
 // they sit at the foot of a Document's screen, under its main actions, and

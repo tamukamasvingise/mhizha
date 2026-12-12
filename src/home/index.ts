@@ -6,7 +6,7 @@ import { formatUsd } from '../core';
 import type { Db } from '../db';
 import { shortDate, todayAt } from '../dates';
 import { documents } from '../documents';
-import { appliedTo } from '../payments';
+import { appliedTo } from '../ledger/allocations';
 import { writtenOff } from '../ledger/corrections';
 import { backupReminder } from '../reminders';
 

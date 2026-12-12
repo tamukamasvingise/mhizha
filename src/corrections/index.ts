@@ -25,20 +25,17 @@
 // A Write-off closes the remainder of an Invoice or Opening balance item owed
 // with a reason: Bad debts / Customers owe. It can be undone, must be undone
 // before later money is applied, and is reversed if its Invoice is Cancelled.
-import { formatUsd, LedgerError, postings, reverse, type Cents } from '../core';
+import { formatUsd, InputError, LedgerError, postings, reverse, type Cents } from '../core';
 import type { Db, Row } from '../db';
 import { documents } from '../documents';
 import { lastRecordedAt, postEntry, readJournal, reverseEntry } from '../ledger';
 import { receiptName } from '../documents/receipts';
-import { InputError } from '../core';
 import { appliedTo } from '../ledger/allocations';
 import { creditHeld } from '../documents/credit';
 import { LIVE, moveDepositToCredit, quotationFamily } from '../documents/deposits';
 import { longDateTime, todayAt } from '../dates';
 import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { isCancelled, undoWriteOffRecord, undoWriteOffsOn, writeOffsOf, writtenOff } from '../ledger/corrections';
-
-export { cancellationOf, replacementOf, writeOffsOf, writtenOff, type Cancelled, type WriteOff } from '../ledger/corrections';
 
 /** Something to undo before a Cancel can go ahead, and the Document to open to undo it. */
 export type Blocker = { text: string; documentId: string | null };

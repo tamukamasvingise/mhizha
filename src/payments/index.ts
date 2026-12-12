@@ -37,9 +37,6 @@ import { issueReceipt, listed, type Reentry } from '../documents/receipts';
 import { reentryProblems } from '../reentry/records';
 import { refunds, type RefundInput } from './refunds';
 
-export { appliedTo } from '../ledger/allocations';
-export { creditHeld } from '../documents/credit';
-export { depositHeld, depositsAppliedTo } from '../documents/deposits';
 export type { Refund, RefundFrom, RefundInput, RefundSource } from './refunds';
 export type { RefundPrint } from '../pdf/receipt';
 

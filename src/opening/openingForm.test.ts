@@ -64,9 +64,9 @@ describe('The sales in the 12 months before the Start date', () => {
     expect(salesBlank(db)).toBe(true);
   });
 
-  it('are saved as typed, and show again in dollars', () => {
+  it('are saved as typed, and show again in dollars; a blank month stays blank', () => {
     const db = started();
-    expect(saveSalesTexts(db, { ...salesTexts(db), '2026-07': '2,200', '2026-08': '0' })).toEqual({});
+    expect(saveSalesTexts(db, { ...salesTexts(db), '2026-07': '2,200', '2026-08': '0', '2026-06': ' ' })).toEqual({});
     expect(salesTexts(db)).toMatchObject({ '2026-07': '2200.00', '2026-08': '0.00', '2026-06': '' });
     expect(salesBlank(db)).toBe(false);
   });

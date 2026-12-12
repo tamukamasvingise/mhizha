@@ -1,10 +1,10 @@
 // The Opening balance parts' rules for what the User types: each reader takes
 // the typed text and returns the values to save or the problems to show. Plain
 // TypeScript, free of React.
-import { amountText, done, parseUsd, refusal, refused, type Problems, type Read } from '../core';
+import { amountText, done, parseUsd, type Cents, refusal, refused, type Problems, type Read } from '../core';
 import type { Db } from '../db';
 import { customerProblems, type CustomerDetails } from '../people';
-import { readMonthTotals, salesBeforeStart, setSalesBeforeStart, type OpeningInput, type OpeningKind } from '.';
+import { salesBeforeStart, setSalesBeforeStart, type OpeningInput, type OpeningKind } from '.';
 
 /** An Opening balance item's fields as typed on Add opening balance. The date is '' for none, the Job '' for none. */
 export type OpeningTexts = { kind: OpeningKind; amount: string; oldNumber: string; oldDate: string; note: string; jobId: string };
@@ -35,4 +35,22 @@ export function saveSalesTexts(db: Db, texts: Readonly<Record<string, string>>):
 /** True when no month before the Start date has a sales total. */
 export function salesBlank(db: Db): boolean {
   return salesBeforeStart(db).every((m) => m.amount === null);
+}
+
+/** The monthly totals as typed: dollars, or empty for a blank month. Problems by month. */
+function readMonthTotals(texts: Readonly<Record<string, string>>): {
+  totals: Record<string, Cents | null>;
+  problems: Record<string, string>;
+} {
+  const totals: Record<string, Cents | null> = {};
+  const problems: Record<string, string> = {};
+  for (const [month, text] of Object.entries(texts)) {
+    if (text.trim() === '') totals[month] = null;
+    else {
+      const parsed = parseUsd(text);
+      if (parsed.ok) totals[month] = parsed.cents;
+      else problems[month] = parsed.message;
+    }
+  }
+  return { totals, problems };
 }

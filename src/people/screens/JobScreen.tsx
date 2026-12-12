@@ -4,7 +4,7 @@ import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
 import { DocumentList, useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
-import { appliedTo } from '../../payments';
+import { appliedTo } from '../../ledger/allocations';
 import { usePayments } from '../../payments/screens/PaymentScreen';
 import { useDb } from '../../shell/Records';
 import { Toggle } from '../../ui/fields';
