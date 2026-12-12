@@ -19,8 +19,8 @@ const show = (l: Line) => `${l.file}:${l.line} ${l.kind} of ${l.words} words: ${
 describe('The words test', () => {
   it('reads the leads and hints of the screens and of Help', () => {
     const read = (kind: Line['kind']) => new Set(appLines.filter((l) => l.kind === kind).map((l) => l.file));
-    expect([...read('lead')]).toEqual(expect.arrayContaining(['src/help/HelpScreen.tsx', 'src/setup/SettingsPages.tsx', 'src/documents/screens/InvoiceSteps.tsx']));
-    expect([...read('hint')]).toEqual(expect.arrayContaining(['src/setup/forms.tsx', 'src/payments/screens/PaymentScreen.tsx']));
+    expect([...read('lead')]).toEqual(expect.arrayContaining(['src/help/HelpScreen.tsx', 'src/setup/screens/SettingsPages.tsx', 'src/documents/screens/InvoiceSteps.tsx']));
+    expect([...read('hint')]).toEqual(expect.arrayContaining(['src/setup/screens/forms.tsx', 'src/payments/screens/PaymentScreen.tsx']));
     expect(appLines.filter((l) => l.kind === 'hint').length).toBeGreaterThan(50);
   });
 
