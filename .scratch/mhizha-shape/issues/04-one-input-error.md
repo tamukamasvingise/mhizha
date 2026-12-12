@@ -6,7 +6,7 @@
 
 **Branch:** build/shape-04-one-input-error
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] One input error class, in `core`
 - [ ] No screen catches it by hand; each uses `useProblems` (or the form module from 05–07)

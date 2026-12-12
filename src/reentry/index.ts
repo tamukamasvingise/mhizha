@@ -7,7 +7,7 @@
 // number stays used and carries no money; it can be undone to enter it again.
 // The Review shows one item per type until every number is dealt with.
 import type { Db } from '../db';
-import { InputError } from '../people';
+import { InputError } from '../core';
 import { todayAt } from '../dates';
 import type { DocumentType } from '../numbers';
 import {

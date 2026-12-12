@@ -5,7 +5,8 @@
 import { getRandomBytes } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { uuidv7, type Db } from '../db';
-import { fileRecord, saveFile, SetupError, type FileKind } from './store';
+import { InputError } from '../core';
+import { fileRecord, saveFile, type FileKind } from './store';
 
 const FOLDER = 'files';
 /** Big enough for any logo; keeps Backups small. */
@@ -28,7 +29,7 @@ export async function pickPicture(db: Db, kind: FileKind): Promise<string | null
   const picked = await File.pickFileAsync({ mimeTypes: ['image/png', 'image/jpeg'] });
   if (picked.canceled) return null;
   const source = picked.result;
-  if (source.size > MAX_PICTURE_BYTES) throw new SetupError('That picture is too big. Pick one under 2 MB.');
+  if (source.size > MAX_PICTURE_BYTES) throw new InputError({ picture: 'That picture is too big. Pick one under 2 MB.' });
   const { file, path } = newFile(source.type === 'image/png' ? 'png' : 'jpg');
   await source.copy(file);
   return keep(db, kind, file, path);

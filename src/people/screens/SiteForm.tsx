@@ -6,9 +6,11 @@ import { AddressFields } from '../../ui/AddressFields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { InputError, isPhone, PHONE_PROBLEM, type SiteDetails } from '..';
+import { isPhone, PHONE_PROBLEM, type SiteDetails } from '..';
+import { refusal } from '../../core';
 import { siteMoreDetails } from '../siteMore';
-import { styles, usePlaces, useProblems, usePeople, type Nav } from './common';
+import { styles, usePlaces, usePeople, type Nav } from './common';
+import { useProblems } from '../../ui/problems';
 
 // Adding or changing a Site: its name, Suburb and Town or city; the street,
 // building and a contact person behind More details. A new Site starts with
@@ -43,20 +45,16 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
     });
 
   const archive = () => {
-    try {
-      p.archiveSite(id!);
-      setArchived(true);
-      toast.show('Site archived. New Jobs cannot be put here. Its Jobs are kept.', {
-        label: 'Undo',
-        onPress: () => {
-          p.unarchiveSite(id!);
-          setArchived(false);
-        },
-      });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      toast.show(e.message);
-    }
+    const refused = refusal(() => p.archiveSite(id!));
+    if (refused) return toast.show(refused.message);
+    setArchived(true);
+    toast.show('Site archived. New Jobs cannot be put here. Its Jobs are kept.', {
+      label: 'Undo',
+      onPress: () => {
+        p.unarchiveSite(id!);
+        setArchived(false);
+      },
+    });
   };
 
   return (

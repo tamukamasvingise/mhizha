@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import {
@@ -23,7 +24,6 @@ import {
   setupStatus,
   startDate,
   startNew,
-  SetupError,
   type BusinessDetails,
 } from './store';
 import { untagged } from '../people/phones';
@@ -78,7 +78,7 @@ describe('first open', () => {
 
   it('cannot finish without the Business name', () => {
     startNew(db, TODAY);
-    expect(() => finishSetup(db)).toThrow(SetupError);
+    expect(() => finishSetup(db)).toThrow(InputError);
   });
 });
 
@@ -110,7 +110,7 @@ describe('Business details', () => {
   });
 
   it('are refused when a problem remains', () => {
-    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(SetupError);
+    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(InputError);
     expect(businessDetails(db)).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe('Business details', () => {
     expect(quotationValidDays(db)).toBe(14);
     expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
-    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(SetupError);
+    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(InputError);
   });
 });
 
@@ -157,7 +157,7 @@ describe('Start date', () => {
   });
 
   it('cannot be later than today', () => {
-    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(InputError);
   });
 });
 

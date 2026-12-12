@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { HowThisWorks } from '../../help/HowThisWorks';
-import { formatUsd, parseUsd } from '../../core';
+import { formatUsd, InputError, parseUsd, refusal } from '../../core';
 import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
-import { customerProblems, InputError, noAddress, untagged, type CustomerDetails } from '../../people';
+import { customerProblems, noAddress, untagged, type CustomerDetails } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
@@ -13,6 +13,7 @@ import { DateField, List, Row, SmallButton } from '../../ui/forms';
 import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
+import { useProblems } from '../../ui/problems';
 import { lineHeight, space, type } from '../../ui/tokens';
 import {
   monthName,
@@ -124,7 +125,7 @@ export function AddOpeningSheet({
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
   const [jobId, setJobId] = useState('');
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const { problems, show: setProblems, attempt } = useProblems();
   const [wasVisible, setWasVisible] = useState(false);
   if (visible !== wasVisible) {
     // Each time it opens, it starts empty.
@@ -162,30 +163,33 @@ export function AddOpeningSheet({
     if (!parsed.ok) found.amount = amountText.trim() === '' ? 'Enter the amount, more than US$0.00.' : parsed.message;
     if (who === NEW_CUSTOMER) Object.assign(found, customerProblems(newCustomer));
     if (Object.keys(found).length) return setProblems(found);
-    try {
-      db.transaction(() => {
-        const id =
-          who === NEW_CUSTOMER
-            ? p.addCustomer({ ...newCustomer, firstSiteName: '', note: '' })
-            : who;
-        ob.add({
-          customerId: id,
-          kind,
-          oldNumber,
-          oldDate: oldDate || null,
-          amount: parsed.ok ? parsed.cents : 0,
-          note,
-          jobId: jobId || null,
-        });
-      });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblems(e.problems);
-      // A problem with a field behind More details opens it at that field.
-      latest.current = e.problems;
-      more.ready();
-      return;
-    }
+    const saved = attempt(
+      () =>
+        db.transaction(() => {
+          const id =
+            who === NEW_CUSTOMER
+              ? p.addCustomer({ ...newCustomer, firstSiteName: '', note: '' })
+              : who;
+          ob.add({
+            customerId: id,
+            kind,
+            oldNumber,
+            oldDate: oldDate || null,
+            amount: parsed.ok ? parsed.cents : 0,
+            note,
+            jobId: jobId || null,
+          });
+        }),
+      {
+        quiet: true,
+        refused: (found) => {
+          // A problem with a field behind More details opens it at that field.
+          latest.current = found;
+          more.ready();
+        },
+      },
+    );
+    if (!saved) return;
     onSaved(`Opening balance of ${formatUsd(parsed.ok ? parsed.cents : 0)} added.`);
   };
 
@@ -312,7 +316,7 @@ export function OpeningItemSheet({
   const fix = useCorrections();
   const [reason, setReason] = useState('');
   const [why, setWhy] = useState('');
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const { problems, show: setProblems, attempt: save } = useProblems();
   // Write off and Cancel are rare: each shows its reason field only once tapped.
   const [asking, setAsking] = useState<'write-off' | 'cancel' | null>(null);
   const [openFor, setOpenFor] = useState<string | null>(null);
@@ -327,13 +331,7 @@ export function OpeningItemSheet({
   const x = ob.item(item.id);
   const quotations = ob.depositQuotations(x.id);
   const attempt = (fn: () => void, message: string) => {
-    try {
-      fn();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      return setProblems(e.problems);
-    }
-    onChanged(message);
+    if (save(fn, { quiet: true })) onChanged(message);
   };
   const title = x.oldNumber ? `Opening balance · invoice ${x.oldNumber}` : 'Opening balance';
   return (
@@ -398,12 +396,9 @@ export function OpeningItemSheet({
                 label={`Write off ${formatUsd(x.left)}`}
                 onPress={() =>
                   attempt(() => {
-                    try {
-                      fix.writeOff(x.id, why);
-                    } catch (e) {
-                      if (e instanceof InputError) throw new InputError({ writeOff: Object.values(e.problems).join(' ') });
-                      throw e;
-                    }
+                    // Whatever is wrong shows under the reason typed for it.
+                    const refused = refusal(() => fix.writeOff(x.id, why));
+                    if (refused) throw new InputError({ writeOff: refused.message });
                   }, `${formatUsd(x.left)} written off.`)
                 }
               />
@@ -488,13 +483,7 @@ export function salesTexts(db: ReturnType<typeof useDb>): Record<string, string>
 export function saveSalesTexts(db: ReturnType<typeof useDb>, texts: Readonly<Record<string, string>>): Record<string, string> {
   const { totals, problems } = readMonthTotals(texts);
   if (Object.keys(problems).length) return problems;
-  try {
-    setSalesBeforeStart(db, totals);
-  } catch (e) {
-    if (!(e instanceof InputError)) throw e;
-    return e.problems;
-  }
-  return {};
+  return refusal(() => setSalesBeforeStart(db, totals))?.problems ?? {};
 }
 
 /** True when no month before the Start date has a sales total. */

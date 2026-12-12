@@ -5,8 +5,9 @@ import { documents, type Documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { customerOwes, readJournal } from '../ledger';
 import { payments, type Payments } from '../payments';
-import { InputError, noAddress, people, untagged, type People } from '../people';
-import { emptyBusiness, saveBusinessDetails, setStartDate, SetupError, startNew } from '../setup/store';
+import { noAddress, people, untagged, type People } from '../people';
+import { InputError } from '../core';
+import { emptyBusiness, saveBusinessDetails, setStartDate, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { monthName, openingBalances, openingLine, readMonthTotals, receiptName, salesBeforeStart, setSalesBeforeStart, type Openings } from '.';
 
@@ -233,7 +234,7 @@ describe('cancelling an Opening balance item', () => {
 describe('the Start date and Opening balances', () => {
   it('can no longer move once an Opening balance is dated on it', () => {
     const item = owed(100);
-    expect(() => setStartDate(db, '2026-08-01', '2026-11-27')).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-08-01', '2026-11-27')).toThrow(InputError);
     ob.cancel(item, 'Wrong');
     setStartDate(db, '2026-08-01', '2026-11-27');
   });

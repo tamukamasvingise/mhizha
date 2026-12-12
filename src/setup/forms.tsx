@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { InputError, refusal } from '../core';
 import type { Db } from '../db';
 import { Choice, FieldGroup, TextField, Toggle } from '../ui/fields';
 import { Button, Tappable, styles as parts } from '../ui/parts';
@@ -22,7 +23,6 @@ import {
   problemsWith,
   saveBusinessDetails,
   setStartDate,
-  SetupError,
   startDate,
   startDateLocked,
   type BusinessDetails,
@@ -47,10 +47,8 @@ export const today = (): PlainDate => todayAt(Date.now());
 type Errors = Record<string, string>;
 const BUSINESS_STEPS: readonly StepId[] = ['name', 'look', 'payment', 'signature'];
 
-function message(e: unknown): string {
-  if (e instanceof SetupError) return e.message;
-  throw e;
-}
+/** Runs a save; returns what the User must fix, in one line, or null once saved. */
+const notSaved = (save: () => void): string | null => refusal(save)?.message ?? null;
 
 export function useSetupForm(db: Db) {
   const [business, setBusiness] = useState<BusinessDetails>(() => businessDetails(db) ?? emptyBusiness());
@@ -86,13 +84,9 @@ export function useSetupForm(db: Db) {
       setErrors(problems);
       return false;
     }
-    try {
-      saveBusinessDetails(db, business, today());
-    } catch (e) {
-      setErrors({ form: message(e) });
-      return false;
-    }
-    return true;
+    const problem = notSaved(() => saveBusinessDetails(db, business, today()));
+    if (problem) setErrors({ form: problem });
+    return !problem;
   }
 
   /** Checks and saves one step. False, with the errors shown, if something must be fixed first. */
@@ -105,24 +99,16 @@ export function useSetupForm(db: Db) {
         setErrors(problems);
         return false;
       }
-      try {
-        saveYourBusiness(db, business, today());
-      } catch (e) {
-        setErrors({ form: message(e) });
-        return false;
-      }
-      return true;
+      const problem = notSaved(() => saveYourBusiness(db, business, today()));
+      if (problem) setErrors({ form: problem });
+      return !problem;
     }
     if (step === 'you') {
       // The signature is kept as soon as it is drawn; Save keeps the rest.
       const current = { ...user, signatureFileId: theUser(db)?.signatureFileId ?? null };
-      try {
-        saveYourProfile(db, current, today());
-      } catch (e) {
-        setErrors(userErrors(current) ?? { form: message(e) });
-        return false;
-      }
-      return true;
+      const problem = notSaved(() => saveYourProfile(db, current, today()));
+      if (problem) setErrors(userErrors(current) ?? { form: problem });
+      return !problem;
     }
     if (step === 'validity') {
       const days = /^\d+$/.test(validDays.trim()) ? Number(validDays.trim()) : NaN;
@@ -133,13 +119,9 @@ export function useSetupForm(db: Db) {
         return false;
       }
       setBusiness(next);
-      try {
-        saveBusinessDetails(db, next, today());
-      } catch (e) {
-        setErrors({ form: message(e) });
-        return false;
-      }
-      return true;
+      const problem = notSaved(() => saveBusinessDetails(db, next, today()));
+      if (problem) setErrors({ form: problem });
+      return !problem;
     }
     if (BUSINESS_STEPS.includes(step)) return saveBusiness(stepProblems(step, business));
     if (step === 'numbers') {
@@ -148,11 +130,8 @@ export function useSetupForm(db: Db) {
         if (c.locked) continue;
         const text = numbers[c.type].trim();
         const n = /^\d+$/.test(text) ? Number(text) : NaN;
-        try {
-          if (n !== c.startingNumber) documentNumbers(db).setStart(c.type, n);
-        } catch (e) {
-          found[c.type] = message(e);
-        }
+        const problem = n === c.startingNumber ? null : notSaved(() => documentNumbers(db).setStart(c.type, n));
+        if (problem) found[c.type] = problem;
       }
       setErrors(found);
       return Object.keys(found).length === 0;
@@ -163,10 +142,9 @@ export function useSetupForm(db: Db) {
         setErrors({ start: 'Enter a real day, such as 1 11 2026 for 1 November 2026.' });
         return false;
       }
-      try {
-        setStartDate(db, date, today());
-      } catch (e) {
-        setErrors({ start: message(e) });
+      const problem = notSaved(() => setStartDate(db, date, today()));
+      if (problem) {
+        setErrors({ start: problem });
         return false;
       }
       setSales(salesTexts(db));
@@ -178,13 +156,9 @@ export function useSetupForm(db: Db) {
       return Object.keys(found).length === 0;
     }
     if (step === 'period') {
-      try {
-        choosePeriod(db, period, today());
-      } catch (e) {
-        setErrors({ period: message(e) });
-        return false;
-      }
-      return true;
+      const problem = notSaved(() => choosePeriod(db, period, today()));
+      if (problem) setErrors({ period: problem });
+      return !problem;
     }
     return true;
   }
@@ -349,7 +323,7 @@ export function LogoPicker({ form }: { form: SetupForm }) {
       const id = await pickPicture(db, 'logo');
       if (id) edit({ logoFileId: id });
     } catch (e) {
-      setErrors({ logo: e instanceof SetupError ? e.message : 'Mhizha could not read that picture. Try another one.' });
+      setErrors({ logo: e instanceof InputError ? e.message : 'Mhizha could not read that picture. Try another one.' });
     }
   }
   return (
@@ -475,10 +449,9 @@ export function SignatureForm({ form }: { form: SetupForm }) {
   const [drawing, setDrawing] = useState(!signatureId);
   const svg = signatureId ? fileText(db, signatureId) : null;
   const keep = (id: string | null) => {
-    try {
-      setSignature(db, id);
-    } catch (e) {
-      setErrors({ signature: message(e) });
+    const problem = notSaved(() => setSignature(db, id));
+    if (problem) {
+      setErrors({ signature: problem });
       return false;
     }
     setSignatureId(id);
