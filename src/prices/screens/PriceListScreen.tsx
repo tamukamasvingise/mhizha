@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatUsd } from '../core';
-import { useDb } from '../shell/Records';
-import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../ui/parts';
-import { TextField } from '../ui/fields';
-import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../ui/MoreDetails';
-import { useColours } from '../ui/theme';
-import { lineHeight, radius, size, space, type } from '../ui/tokens';
+import { formatUsd } from '../../core';
+import { useDb } from '../../shell/Records';
+import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../../ui/parts';
+import { TextField } from '../../ui/fields';
+import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
+import { useColours } from '../../ui/theme';
+import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import {
   addPriceItem,
   deletePriceItem,
@@ -17,7 +17,7 @@ import {
   type PriceItem,
   type PriceItemErrors,
   type PriceItemInput,
-} from './priceList';
+} from '../priceList';
 
 // The Price list, a sub screen of Settings: the saved items that fill in
 // Document lines. Tap an item to change or delete it.

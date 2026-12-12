@@ -12,8 +12,8 @@ The intended order, lowest first: core → db → ledger → numbers and people 
 
 **Branch:** build/shape-08-no-import-cycles
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The cycle test exists and passes
-- [ ] No cycle among documents, payments, corrections and opening
-- [ ] No behaviour change; all tests pass
+- [x] The cycle test exists and passes
+- [x] No cycle among documents, payments, corrections and opening
+- [x] No behaviour change; all tests pass

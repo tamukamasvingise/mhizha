@@ -12,7 +12,7 @@
 import { postings, type Cents } from '../core';
 import type { Db } from '../db';
 import { postEntry } from '../ledger';
-import { appliedTo } from './allocations';
+import { appliedTo } from '../ledger/allocations';
 import { issueReceipt, type Reentry } from './receipts';
 
 export type DepositLot = {

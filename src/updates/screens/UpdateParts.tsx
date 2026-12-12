@@ -1,15 +1,15 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, StyleSheet, Text, View } from 'react-native';
-import { longDate, todayAt } from '../dates';
-import { useDb } from '../shell/Records';
-import { Toggle } from '../ui/fields';
-import { List, Row, Section } from '../ui/forms';
-import { Button } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { lineHeight, radius, size, space, type } from '../ui/tokens';
-import { shortVersion, SITE_URL } from './site';
-import { autoCheck, autoCheckOn, checkNow, dismissUpdate, lastChecked, setAutoCheck, updateBanner, type CheckOptions, type Fetch } from './updates';
+import { longDate, todayAt } from '../../dates';
+import { useDb } from '../../shell/Records';
+import { Toggle } from '../../ui/fields';
+import { List, Row, Section } from '../../ui/forms';
+import { Button } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { lineHeight, radius, size, space, type } from '../../ui/tokens';
+import { shortVersion, SITE_URL } from '../site';
+import { autoCheck, autoCheckOn, checkNow, dismissUpdate, lastChecked, setAutoCheck, updateBanner, type CheckOptions, type Fetch } from '../updates';
 
 // The update check on screen: the Home banner, which also runs the automatic
 // check once when the app opens, and the Updates section in Settings.

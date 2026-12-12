@@ -1,9 +1,9 @@
 // Runs the database checks on the real expo-sqlite, inside the `.test` app,
 // for the emulator job. Each check gets its own files, apart from the real
 // records, and they are deleted afterwards.
-import { dbChecks } from './checks';
-import { DATABASE_NAME } from './database';
-import { expoPlatform } from './expo';
+import { dbChecks } from './dbChecks';
+import { DATABASE_NAME } from '../db/database';
+import { expoPlatform } from '../db/expo';
 
 export type SelfTestResult = { passed: number; failed: { name: string; error: string }[] };
 

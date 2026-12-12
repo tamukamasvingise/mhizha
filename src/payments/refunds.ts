@@ -6,18 +6,17 @@
 import { formatUsd, isAccountingDate, PAYMENT_METHODS, postings, type Cents, type PaymentMethod } from '../core';
 import { longDate, longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
-import { signerFor, type FrozenCopy } from '../documents';
-import type { Signer } from '../setup/user';
-import { cancellationOf, type Cancelled } from '../corrections/records';
+import { signerFor, type FrozenCopy } from '../pdf/frozen';
+import { cancellationOf, type Cancelled } from '../ledger/corrections';
 import { lastRecordedAt, postEntry } from '../ledger';
-import type { CancelledMark } from '../pdf/invoice';
+import type { RefundPrint } from '../pdf/receipt';
 import { addressLine, phoneText } from '../people';
 import { InputError } from '../core';
-import { businessDetails, type BusinessDetails } from '../setup/store';
+import { businessDetails } from '../setup/store';
 import { numbers } from '../numbers';
-import { creditLots, creditTaken, useCredit } from './credit';
-import { depositLots, useLots } from './deposits';
-import { issueMoneyDocument, listed, type Reentry } from './receipts';
+import { creditLots, creditTaken, useCredit } from '../documents/credit';
+import { depositLots, useLots } from '../documents/deposits';
+import { issueMoneyDocument, listed, type Reentry } from '../documents/receipts';
 import { reentryProblems } from '../reentry/records';
 
 /** What a Refund can pay back from: a Deposit on a Quotation, or the Customer's Credit. */
@@ -66,27 +65,6 @@ export type Refund = {
   cancelled: Cancelled | null;
   /** Entered again after a Restore: the day it was. */
   reenteredOn: string | null;
-};
-
-/** What a Refund prints, from its frozen copy. */
-export type RefundPrint = {
-  number: string;
-  issueDate: string;
-  date: string;
-  business: BusinessDetails;
-  customer: { name: string; address: string; phones: readonly string[] };
-  sumInWords: string;
-  refundOf: string;
-  reason: string;
-  method: PaymentMethod;
-  otherDescription: string;
-  amount: Cents;
-  /** On the CANCELLED copy of a Cancelled one. */
-  cancelled?: CancelledMark | null;
-  /** Entered again after a Restore: the day it was. */
-  reentered?: string | null;
-  /** Who signs it, printed under "Paid by". */
-  signedBy?: Signer | null;
 };
 
 type Taken = { receiptNumber: string | null; dateReceived: string; heldFrom: string; method: PaymentMethod | null; take: Cents };
