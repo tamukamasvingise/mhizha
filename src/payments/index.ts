@@ -20,26 +20,28 @@ import {
 } from '../core';
 import { longDateTime, shortDate, todayAt } from '../dates';
 import type { Db } from '../db';
-import { documents, signerFor, type FrozenCopy } from '../documents';
+import { documents } from '../documents';
+import { signerFor, type FrozenCopy } from '../pdf/frozen';
 import { lastRecordedAt, postEntry } from '../ledger';
 import { addressLine, phoneText } from '../people';
 import { InputError } from '../core';
 import type { ReceiptPrint } from '../pdf/receipt';
-import { receiptName } from '../opening';
+import { receiptName } from '../documents/receipts';
 import { businessDetails, startDate } from '../setup/store';
 import { numbers } from '../numbers';
-import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
-import { appliedTo } from './allocations';
-import { applyCredit, appliesCredit, creditFrom, creditHeld } from './credit';
-import { appliedFrom, depositHeld, moveDepositToCredit } from './deposits';
-import { issueReceipt, listed, type Reentry } from './receipts';
+import { cancellationOf, writtenOff, type Cancelled } from '../ledger/corrections';
+import { appliedTo } from '../ledger/allocations';
+import { applyCredit, appliesCredit, creditFrom, creditHeld } from '../documents/credit';
+import { appliedFrom, depositHeld, moveDepositToCredit } from '../documents/deposits';
+import { issueReceipt, listed, type Reentry } from '../documents/receipts';
 import { reentryProblems } from '../reentry/records';
 import { refunds, type RefundInput } from './refunds';
 
-export { appliedTo } from './allocations';
-export { creditHeld } from './credit';
-export { depositHeld, depositsAppliedTo } from './deposits';
-export type { Refund, RefundFrom, RefundInput, RefundPrint, RefundSource } from './refunds';
+export { appliedTo } from '../ledger/allocations';
+export { creditHeld } from '../documents/credit';
+export { depositHeld, depositsAppliedTo } from '../documents/deposits';
+export type { Refund, RefundFrom, RefundInput, RefundSource } from './refunds';
+export type { RefundPrint } from '../pdf/receipt';
 
 /** The Receipt line for the part of a Payment kept as Credit. */
 export const KEPT_AS_CREDIT = 'Kept as Credit';

@@ -26,20 +26,21 @@ import {
 } from '../core';
 import type { Db, Row } from '../db';
 import { lastRecordedAt, postEntry } from '../ledger';
-import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
-import { appliedTo } from '../payments/allocations';
-import { applyCredit, creditHeld } from '../payments/credit';
-import type { Reentry } from '../payments/receipts';
-import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from '../payments/deposits';
-import { addressLine, noAddress, people, phoneText, type Address, type CustomerKind, type Phone } from '../people';
+import { cancellationOf, writtenOff, type Cancelled } from '../ledger/corrections';
+import { appliedTo } from '../ledger/allocations';
+import { applyCredit, creditHeld } from './credit';
+import type { Reentry } from './receipts';
+import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from './deposits';
+import { signerFor, type FrozenCopy } from '../pdf/frozen';
+import { addressLine, noAddress, people, phoneText } from '../people';
 import { InputError } from '../core';
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
 import type { PriceItem } from '../prices/priceList';
-import { businessDetails, emptyBusiness, quotationValidDays, type BusinessDetails } from '../setup/store';
+import { businessDetails, emptyBusiness, quotationValidDays } from '../setup/store';
 import { numbers, DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
-import { signer, SIGNATURE_NEEDED, type Signer } from '../setup/user';
+import { signer, SIGNATURE_NEEDED } from '../setup/user';
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -79,16 +80,6 @@ export type Draft = {
   reentry: { number: number; printed: string; issueDate: string | null; from: string; to: string } | null;
   /** Worked out from the lines; `error` says why the Discount does not fit. */
   totals: Totals & { error?: string };
-};
-
-/** What an Issued Document printed, kept inside its own record. */
-export type FrozenCopy = {
-  business: BusinessDetails;
-  customer: { kind: CustomerKind; name: string; phones: Phone[]; whatsapp: string; email: string; address: Address; taxNumber: string };
-  site: { name: string; address: Address; contactName: string; contactPhone: string };
-  job: { title: string };
-  /** Who signed it, as they were at issue. Missing on Documents issued before signers were kept. */
-  signer?: Signer | null;
 };
 
 export type Issued = {
@@ -237,11 +228,6 @@ function printOf(
     job: f.job.title,
     signedBy: f.signer ?? null,
   };
-}
-
-/** A frozen copy with who signs it: its own signer; one issued before signers were kept prints the User as they are now. */
-export function signerFor(db: Db, f: FrozenCopy): FrozenCopy {
-  return f.signer === undefined ? { ...f, signer: signer(db) } : f;
 }
 
 export function documents(db: Db, clock: () => number) {

@@ -15,8 +15,8 @@ import { formatUsd, isAccountingDate, parseUsd, postings, type Cents } from '../
 import type { Db, Row } from '../db';
 import { documents } from '../documents';
 import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
-import { undoWriteOffsOn, writtenOff } from '../corrections/records';
-import { appliedTo } from '../payments/allocations';
+import { undoWriteOffsOn, writtenOff } from '../ledger/corrections';
+import { appliedTo } from '../ledger/allocations';
 import { InputError } from '../core';
 import { addMonths, longDate, longDateTime, todayAt } from '../dates';
 import { startDate } from '../setup/store';
@@ -74,10 +74,7 @@ export function openingLine(x: OpeningItem): string {
     .join(' · ');
 }
 
-/** As a Receipt line names it: "Opening balance (invoice 1234)", or "Opening balance". */
-export function receiptName(x: Pick<OpeningItem, 'oldNumber'>): string {
-  return x.oldNumber ? `Opening balance (invoice ${x.oldNumber})` : 'Opening balance';
-}
+export { receiptName } from '../documents/receipts';
 
 const ITEM_SELECT = `SELECT o.*, c.name AS customer_name, j.title AS job_title FROM opening_balance_item o
   JOIN customer c ON c.id = o.customer_id LEFT JOIN job j ON j.id = o.job_id`;

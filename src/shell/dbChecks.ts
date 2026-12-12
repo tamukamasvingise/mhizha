@@ -1,9 +1,10 @@
 // The database checks. Plain functions over a SqlPlatform, so the same checks
 // run under Vitest on Node's SQLite (database.test.ts) and inside the `.test`
-// app on the real expo-sqlite in the emulator job (selfTest.ts).
-import { openDatabase, type Db, type OpenOptions } from './database';
-import { recordColumns, steps as appSteps, type Step } from './steps';
-import type { SqlPlatform } from './sql';
+// app on the real expo-sqlite in the emulator job (dbSelfTest.ts). They use the
+// whole app, so they sit here, above every module they check.
+import { openDatabase, type Db, type OpenOptions } from '../db/database';
+import { recordColumns, steps as appSteps, type Step } from '../db/steps';
+import type { SqlPlatform } from '../db/sql';
 import { noAddress, people, untagged, type CustomerDetails } from '../people';
 import { corrections } from '../corrections';
 import { documents } from '../documents';

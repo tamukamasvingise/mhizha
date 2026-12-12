@@ -1,5 +1,5 @@
 // What money has been applied to an Invoice: the allocations to it, less any
-// that were reversed. Kept apart so Documents can read it without the rest of Payments.
+// that were reversed. Kept in the ledger so Documents and Opening balances can read it without Payments.
 import type { Cents } from '../core';
 import type { Db } from '../db';
 

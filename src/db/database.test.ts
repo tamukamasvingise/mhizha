@@ -1,5 +1,5 @@
 import { describe, it } from 'vitest';
-import { dbChecks } from './checks';
+import { dbChecks } from '../shell/dbChecks';
 import { nodePlatform } from './node';
 
 describe('database on Node SQLite', () => {

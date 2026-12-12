@@ -5,7 +5,7 @@
 // the Document records.
 import { sumInWords, type Cents } from '../core';
 import type { Db } from '../db';
-import type { FrozenCopy } from '../documents';
+import type { FrozenCopy } from '../pdf/frozen';
 import { noAddress, people } from '../people';
 import { InputError } from '../core';
 import { TIME_ZONE, todayAt } from '../dates';
@@ -23,6 +23,11 @@ const NO_SITE: FrozenCopy['site'] = {
 /** "INV-0001", "INV-0001 and INV-0002", "INV-0001, INV-0002 and INV-0003". */
 export function listed(items: readonly string[]): string {
   return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+/** As a Receipt line names an Opening balance: "Opening balance (invoice 1234)", or "Opening balance". */
+export function receiptName(x: { oldNumber: string }): string {
+  return x.oldNumber ? `Opening balance (invoice ${x.oldNumber})` : 'Opening balance';
 }
 
 type MoneyType = 'REC' | 'REF';
