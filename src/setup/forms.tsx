@@ -79,10 +79,11 @@ export function useSetupForm(db: Db) {
   const moreRef = useRef<MoreDetails | null>(null);
   const [errors, setErrors] = useState<Errors>({});
 
-  const edit = (change: Partial<BusinessDetails>) => {
+  /** `fixed` names the fields typed in, when not every field of `change`. */
+  const edit = (change: Partial<BusinessDetails>, fixed: object = change) => {
     setBusiness((b) => ({ ...b, ...change }));
     // An error goes once its field is typed in again; Next checks it afresh.
-    setErrors((e) => clearFixed(e, change));
+    setErrors((e) => clearFixed(e, fixed));
   };
 
   function saveBusiness(problems: Errors): boolean {
@@ -237,18 +238,15 @@ export function FormError({ text }: { text?: string }) {
 export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 'name' | 'contact' }) {
   const { business: b, edit, errors } = form;
   const [places] = useState(() => people(form.db, today).places());
-  // The address fields work on a Customer-shaped address: its `lines` is the Business's `line1`.
-  const { line1, ...rest } = b.address;
   const addressProps = {
-    value: { ...rest, lines: line1 },
-    onChange: ({ lines, ...a }: Address) => {
-      const next = { ...a, line1: lines };
-      edit({ address: next });
-      const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k] !== b.address[k]);
-      form.setErrors((e) => clearFixed(e, Object.fromEntries(changed.map((k) => [k, true]))));
+    value: b.address,
+    onChange: (address: Address) => {
+      // Only the address fields typed in lose their error.
+      const changed = (Object.keys(address) as (keyof Address)[]).filter((k) => address[k] !== b.address[k]);
+      edit({ address }, Object.fromEntries(changed.map((k) => [`address.${k}`, true])));
     },
     learned: places,
-    errors: { 'address.lines': errors.line1 ?? '', 'address.suburb': errors.suburb ?? '', 'address.city': errors.city ?? '' },
+    errors,
   };
   const naming = part !== 'contact';
   const contact = part !== 'name';

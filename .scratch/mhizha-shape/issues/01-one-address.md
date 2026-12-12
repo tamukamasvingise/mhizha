@@ -6,9 +6,9 @@
 
 **Branch:** build/shape-01-one-address
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One `Address` type; `line1` appears only in setup's read and write of the Business record
-- [ ] `pdf/invoice.ts` and the Business form (`setup/forms.tsx`) pass the address straight through
-- [ ] The Business's problems are filed under `address.lines`, like a Customer's
-- [ ] Existing tests pass; a test shows a Business address saved and read back, and printed the same as before
+- [x] One `Address` type; `line1` appears only in setup's read and write of the Business record
+- [x] `pdf/invoice.ts` and the Business form (`setup/forms.tsx`) pass the address straight through
+- [x] The Business's problems are filed under `address.lines`, like a Customer's
+- [x] Existing tests pass; a test shows a Business address saved and read back, and printed the same as before

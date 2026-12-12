@@ -126,7 +126,7 @@ export function esc(s: string): string {
 }
 
 /** The Business's own address on one line; its own Country never prints. */
-const addressText = (a: BusinessDetails['address']) => addressLine({ ...a, lines: a.line1 }, a.country);
+const addressText = (a: BusinessDetails['address']) => addressLine(a, a.country);
 
 export type Kv = [string, string];
 export const filled = (rows: Kv[]) => rows.filter(([, v]) => v.trim() !== '');
