@@ -2,11 +2,10 @@
 // shape work, point 1). Each reader takes the typed text and returns the values
 // to save or the problems to show; the screen keeps only its state and layout.
 // Plain TypeScript, free of React.
-import { formatQuantity, parsePercent, parseQuantity, parseUsd, type Cents, type Discount, type Problems } from '../core';
+import { formatQuantity, parsePercent, parseQuantity, parseUsd, type Cents, type Discount, type Problems, type Read } from '../core';
 import type { LineInput } from './index';
 
-/** What was typed, read: the values to save, or what the User must fix, by field. */
-export type Read<T> = { ok: true; value: T } | { ok: false; problems: Problems };
+export type { Read };
 
 const done = <T>(value: T): Read<T> => ({ ok: true, value });
 const refused = <T>(problems: Problems): Read<T> => ({ ok: false, problems });

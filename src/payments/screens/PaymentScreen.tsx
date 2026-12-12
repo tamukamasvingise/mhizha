@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { fillOldestFirst, formatUsd, parseUsd, type Cents, type PaymentMethod } from '../../core';
+import { formatUsd, type Cents, type PaymentMethod } from '../../core';
 import { longDate, shortDate, todayAt } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { useProblems } from '../../ui/problems';
@@ -18,6 +18,7 @@ import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
+import { amountText, creditFrom, limitText, partAmountFrom, paymentFrom, type Payable as Pays } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
 // then what it pays: open Invoices oldest first, then Deposits on accepted
@@ -25,20 +26,8 @@ import { paysLine } from '../shortcuts';
 // "Check Payment" shows what will be saved (the confirmation); "Save and issue
 // Receipt" saves it and issues the Receipt in one go.
 
-/** One thing a Payment can pay: an open Invoice, or a Deposit on an accepted Quotation. */
-type Payable = {
-  id: string;
-  kind: 'invoice' | 'deposit';
-  /** "INV-0001", or "Deposit on QUO-0001". */
-  title: string;
-  subtitle: string;
-  /** The most this Payment can put on it. */
-  owed: Cents;
-  /** What is filled in for it unless the User changes it. */
-  suggested: Cents;
-  overdue: boolean;
-  jobTitle: string;
-};
+/** One thing a Payment can pay, as its row shows it. */
+type Payable = Pays & { subtitle: string; overdue: boolean; jobTitle: string };
 
 export function usePayments() {
   const db = useDb();
@@ -153,7 +142,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const owing = payables.filter((x) => x.kind === 'invoice');
   const deposits = payables.filter((x) => x.kind === 'deposit');
   const shownMethods = pay.methods().filter((m) => !m.hidden);
-  const [amountText, setAmountText] = useState('');
+  const [typedAmount, setTypedAmount] = useState('');
   const [dateReceived, setDateReceived] = useState(today);
   const [method, setMethod] = useState<PaymentMethod>(shownMethods[0]?.code ?? 'cash');
   const [other, setOther] = useState('');
@@ -174,26 +163,18 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
     check: () => ({}),
   });
 
-  const parsed = amountText.trim() === '' ? null : parseUsd(amountText);
-  const amount = parsed?.ok ? parsed.cents : 0;
-  const split = fillOldestFirst(
-    amount,
-    payables.filter((o) => ticked.has(o.id)),
-    { ...Object.fromEntries(deposits.map((x) => [x.id, x.suggested])), ...changed },
-  );
-  const onInvoice = new Map(split.parts.map((x) => [x.id, x.amount]));
+  const paying = paymentFrom(typedAmount, payables, ticked, changed);
+  const { amount } = paying;
   const input: PaymentInput = {
     customerId,
     amount,
     dateReceived,
     method,
     otherDescription: other,
-    parts: split.parts.map((x) =>
-      payables.find((y) => y.id === x.id)!.kind === 'deposit' ? { quotationId: x.id, amount: x.amount } : { invoiceId: x.id, amount: x.amount },
-    ),
+    parts: paying.parts,
     separate,
     // Shown on the form, and confirmed on Check Payment before it is saved.
-    toCredit: split.left,
+    toCredit: paying.toCredit,
     ...(reentry !== undefined ? { reentry: { number: reentry, issueDate } } : {}),
   };
 
@@ -208,8 +189,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   }, [checking]);
 
   const toCheck = () => {
-    const found = { ...pay.check(input).problems };
-    if (parsed && !parsed.ok) found.amount = parsed.message;
+    const found = { ...pay.check(input).problems, ...paying.problems };
     setProblems(found);
     if (Object.keys(found).length > 0) {
       AccessibilityInfo.announceForAccessibility(`Not ready. ${Object.values(found).join(' ')}`);
@@ -289,9 +269,9 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           {asCredit ? null : <>
               <TextField
                 label="Amount received (US$)"
-                value={amountText}
+                value={typedAmount}
                 onChange={(t) => {
-                  setAmountText(t);
+                  setTypedAmount(t);
                   setProblems({});
                 }}
                 error={problems.amount}
@@ -331,7 +311,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                         first={i === 0}
                         item={o}
                         ticked={ticked.has(o.id)}
-                        amount={onInvoice.get(o.id) ?? 0}
+                        amount={paying.on[o.id] ?? 0}
                         onToggle={() => toggle(o.id)}
                         onChange={() => setChanging(o)}
                       />
@@ -348,7 +328,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                         first={i === 0}
                         item={o}
                         ticked={ticked.has(o.id)}
-                        amount={onInvoice.get(o.id) ?? 0}
+                        amount={paying.on[o.id] ?? 0}
                         onToggle={() => toggle(o.id)}
                         onChange={() => setChanging(o)}
                       />
@@ -358,9 +338,9 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 </Section>
               ) : null}
               {problems.parts ? <ProblemText text={problems.parts} /> : null}
-              {split.left > 0 && amount > 0 && payables.length > 0 ? (
+              {paying.toCredit > 0 && amount > 0 && payables.length > 0 ? (
                 <View accessible accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
-                  <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${formatUsd(split.left)} is more than the ticked items take`}</Text>
+                  <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${formatUsd(paying.toCredit)} is more than the ticked items take`}</Text>
                   <Text style={[parts.small, { color: c.label }]}>
                     {`It becomes ${customer.name}'s Credit, unless you change the amounts.`}
                   </Text>
@@ -368,7 +348,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               ) : null}
               {problems.clock ? <ProblemText text={problems.clock} /> : null}
               {problems.business ? <ProblemText text={problems.business} /> : null}
-              {split.parts.length > 1 && !again ? <MoreDetailsRow more={more} /> : null}
+              {paying.parts.length > 1 && !again ? <MoreDetailsRow more={more} /> : null}
           </>}
         </ScrollView>
         <MoreDetailsSheet more={more}>
@@ -379,7 +359,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
       {changing ? (
         <ChangeAmount
           item={changing}
-          current={onInvoice.get(changing.id) ?? 0}
+          current={paying.on[changing.id] ?? 0}
           onClose={() => setChanging(null)}
           onSave={(cents) => {
             setChanged({ ...changed, [changing.id]: cents });
@@ -457,13 +437,12 @@ function ChangeAmount({
   onSave: (cents: Cents) => void;
   onReset: () => void;
 }) {
-  const [text, setText] = useState(current > 0 ? (current / 100).toFixed(2) : '');
+  const [text, setText] = useState(current > 0 ? amountText(current) : '');
   const [error, setError] = useState<string | undefined>();
   const save = () => {
-    const parsed = parseUsd(text);
-    if (!parsed.ok) return setError(parsed.message);
-    if (parsed.cents > item.owed) return setError(limitText(item));
-    onSave(parsed.cents);
+    const read = partAmountFrom(text, item);
+    if (!read.ok) return setError(read.problems.amount);
+    onSave(read.value);
   };
   return (
     <Sheet visible title={`Amount on ${item.title}`} onClose={onClose}>
@@ -482,13 +461,6 @@ function ChangeAmount({
       <Button label="Fill oldest first again" onPress={onReset} />
     </Sheet>
   );
-}
-
-/** "INV-0001 owes US$100.00. Put no more than that on it." or the most a Deposit can be. */
-function limitText(item: Payable): string {
-  return item.kind === 'deposit'
-    ? `${item.title} can be at most ${formatUsd(item.owed)}.`
-    : `${item.title} owes ${formatUsd(item.owed)}. Put no more on it.`;
 }
 
 /** What will be saved, before it is: the amount, how and when, what it pays, and the Receipts it issues. */
@@ -650,9 +622,9 @@ function CreditAppliedAgain({
       </Text>
     );
   const enter = () => {
-    const parsed = parseUsd(text);
-    if (!parsed.ok) return show({ amount: parsed.message });
-    sign.issue(() => applyAgain(parsed.cents));
+    const read = creditFrom(text);
+    if (!read.ok) return show(read.problems);
+    sign.issue(() => applyAgain(read.value));
   };
   const applyAgain = (cents: number) => {
     let id = '';
