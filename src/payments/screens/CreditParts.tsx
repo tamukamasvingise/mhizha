@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, parseUsd, refusal } from '../../core';
+import { formatUsd, refusal } from '../../core';
 import { HowThisWorks } from '../../help/HowThisWorks';
 import type { Nav } from '../../people/screens/common';
 import { TextField } from '../../ui/fields';
@@ -13,6 +13,7 @@ import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
 import { signer } from '../../setup/user';
 import { useDb } from '../../shell/Records';
 import { usePayments } from './PaymentScreen';
+import { amountText, creditFrom } from '../form';
 
 // Credit on the screens (spec section 6): Deposits and Credit are the
 // Customer's money, shown apart from what they owe and never taken off it
@@ -32,19 +33,19 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
   const { held, most } = pay.creditFor(invoiceId);
   if (most <= 0) return null;
   const start = () => {
-    setText((most / 100).toFixed(2));
+    setText(amountText(most));
     clear();
     setSigning(false);
     setOpen(true);
   };
   const apply = () => {
-    const parsed = parseUsd(text);
-    if (!parsed.ok) return show({ amount: parsed.message });
+    const read = creditFrom(text);
+    if (!read.ok) return show(read.problems);
     if (!signer(db)) return setSigning(true);
     let receipt = '';
-    if (!attempt(() => (receipt = pay.applyCredit(invoiceId, parsed.cents)), { quiet: true, refused: () => setSigning(false) })) return;
+    if (!attempt(() => (receipt = pay.applyCredit(invoiceId, read.value)), { quiet: true, refused: () => setSigning(false) })) return;
     setOpen(false);
-    AccessibilityInfo.announceForAccessibility(`Credit applied. ${formatUsd(parsed.cents)}.`);
+    AccessibilityInfo.announceForAccessibility(`Credit applied. ${formatUsd(read.value)}.`);
     nav.open({ screen: 'document', id: receipt });
   };
   return (
