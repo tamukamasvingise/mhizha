@@ -8,6 +8,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] Neither screen parses money or dates itself
-- [ ] Every rule has a Vitest test at the new interface
+- [x] Neither screen parses money or dates itself
+- [x] Every rule has a Vitest test at the new interface
 - [ ] The launch check and smoke run pass unchanged

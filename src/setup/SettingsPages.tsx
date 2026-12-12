@@ -30,7 +30,8 @@ import {
   type SetupForm,
 } from './forms';
 import { openingBalances } from '../opening';
-import { OpeningBalancesForm, salesBlank } from '../opening/screens/OpeningParts';
+import { OpeningBalancesForm } from '../opening/screens/OpeningParts';
+import { salesBlank } from '../opening/openingForm';
 import { phoneHasLock, unlockWithPhone } from './lock';
 import { periodLabel } from './period';
 import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from './finishing';
