@@ -6,7 +6,7 @@
 
 **Branch:** build/shape-10-navigation-wrappers
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] One function opens every full-screen page that needs nothing remembered
 - [ ] Back and the phone's Back behave as before (navigation tests and the launch check pass)

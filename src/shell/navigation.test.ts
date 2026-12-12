@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { back, current, leaveDraft, open, openBackup, openRestore, openHelp, openPaymentMethods, openPriceList, openReport, openSettings, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
+import { back, current, leaveDraft, open, openPage, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
 
 describe('the shell', () => {
   it('opens on Home', () => {
@@ -15,44 +15,44 @@ describe('the shell', () => {
   });
 
   it('opens Settings over the current tab and goes back to it', () => {
-    const settings = openSettings(selectTab(start, 'customers'));
+    const settings = openPage(selectTab(start, 'customers'), 'settings');
     expect(settings.screen).toBe('settings');
     expect(back(settings)).toEqual({ tab: 'customers', screen: 'tab' });
   });
 
   it('opens the Price list from Settings and goes back to Settings', () => {
-    const prices = openPriceList(openSettings(selectTab(start, 'money')));
+    const prices = openPage(openPage(selectTab(start, 'money'), 'settings'), 'prices');
     expect(prices).toEqual({ tab: 'money', screen: 'prices' });
     expect(back(prices)).toEqual({ tab: 'money', screen: 'settings' });
   });
 
   it('opens the Payment methods from Settings and goes back to Settings', () => {
-    const methods = openPaymentMethods(openSettings(selectTab(start, 'home')));
+    const methods = openPage(openPage(selectTab(start, 'home'), 'settings'), 'methods');
     expect(methods).toEqual({ tab: 'home', screen: 'methods' });
     expect(back(methods)).toEqual({ tab: 'home', screen: 'settings' });
   });
 
   it('opens Help from Settings and goes back to Settings', () => {
-    const help = openHelp(openSettings(selectTab(start, 'customers')));
+    const help = openPage(openPage(selectTab(start, 'customers'), 'settings'), 'help');
     expect(help).toEqual({ tab: 'customers', screen: 'help' });
     expect(back(help)).toEqual({ tab: 'customers', screen: 'settings' });
-expect(back(openReport(help))).toEqual({ tab: 'customers', screen: 'settings' });
+    expect(back(openPage(help, 'report'))).toEqual({ tab: 'customers', screen: 'settings' });
   });
 
   it('opens Back up from Settings and goes back to Settings', () => {
-    const backup = openBackup(openSettings(selectTab(start, 'money')));
+    const backup = openPage(openPage(selectTab(start, 'money'), 'settings'), 'backup');
     expect(backup).toEqual({ tab: 'money', screen: 'backup' });
     expect(back(backup)).toEqual({ tab: 'money', screen: 'settings' });
   });
 
   it('opens Restore from Settings and goes back to Settings', () => {
-    const restore = openRestore(openSettings(start));
+    const restore = openPage(openPage(start, 'settings'), 'restore');
     expect(restore).toEqual({ tab: 'home', screen: 'restore' });
     expect(back(restore)).toEqual({ tab: 'home', screen: 'settings' });
   });
 
   it('opens Back up from Home (Needs you) and goes back to Home', () => {
-    const backup = openBackup(start);
+    const backup = openPage(start, 'backup');
     expect(current(backup)).toBeNull();
     expect(back(backup)).toEqual(start);
   });
@@ -66,7 +66,7 @@ expect(back(openReport(help))).toEqual({ tab: 'customers', screen: 'settings' })
 
 describe('Settings pages', () => {
   it('open from Settings and go back to Settings', () => {
-    const settings = openSettings(start);
+    const settings = openPage(start, 'settings');
     const page = openSettingsPage(settings, 'numbers');
     expect(page).toEqual({ tab: 'home', screen: 'settings', page: 'numbers' });
     expect(back(page)).toEqual({ tab: 'home', screen: 'settings' });
@@ -112,22 +112,22 @@ describe('How this works', () => {
   });
 
   it('goes back to the Settings page it was opened from', () => {
-    const page = openSettingsPage(openSettings(start), 'start');
+    const page = openSettingsPage(openPage(start, 'settings'), 'start');
     expect(back(open(page, { screen: 'help-topic', id: 'start-date' }))).toEqual(page);
   });
 });
 
 describe('the problem report screen', () => {
   it('opens from Settings and goes back to Settings', () => {
-    const settings = openSettings(selectTab(start, 'money'));
-    const report = openReport(settings);
+    const settings = openPage(selectTab(start, 'money'), 'settings');
+    const report = openPage(settings, 'report');
     expect(report.screen).toBe('report');
     expect(back(report)).toEqual(settings);
   });
 
   it('opens from the check banner on a tab and goes back to that tab', () => {
     const tab = selectTab(start, 'customers');
-    expect(back(openReport(tab))).toEqual(tab);
+    expect(back(openPage(tab, 'report'))).toEqual(tab);
   });
 });
 

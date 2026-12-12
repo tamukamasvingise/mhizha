@@ -111,38 +111,18 @@ export function selectTab(_from: Place, tab: TabId): Place {
   return { tab, screen: 'tab' };
 }
 
-export function openSettings(from: Place): Place {
-  return { tab: from.tab, screen: 'settings' };
+/** The full-screen pages: Settings, the Price list (`prices`), the Payment methods (`methods`), Help, Back up, Restore and the problem report. */
+export type Page = 'settings' | 'prices' | 'methods' | 'help' | 'backup' | 'restore' | 'report';
+
+/** Opens a full-screen page over the current tab. Back up remembers when it was opened from a tab (Home's Needs you), and the problem report whether it came from a tab (the check banner) or from Settings or Help. */
+export function openPage(from: Place, page: Page): Place {
+  if (page === 'report') return { tab: from.tab, screen: 'report', from: from.screen === 'settings' || from.screen === 'help' ? 'settings' : 'tab' };
+  if (page === 'backup' && from.screen === 'tab') return { tab: from.tab, screen: 'backup', from: 'tab' };
+  return { tab: from.tab, screen: page };
 }
 
 export function openSettingsPage(from: Place, page: SettingsPage): Place {
   return { tab: from.tab, screen: 'settings', page };
-}
-
-export function openPriceList(from: Place): Place {
-  return { tab: from.tab, screen: 'prices' };
-}
-
-export function openPaymentMethods(from: Place): Place {
-  return { tab: from.tab, screen: 'methods' };
-}
-
-export function openHelp(from: Place): Place {
-  return { tab: from.tab, screen: 'help' };
-}
-
-export function openBackup(from: Place): Place {
-  if (from.screen === 'tab') return { tab: from.tab, screen: 'backup', from: 'tab' };
-  return { tab: from.tab, screen: 'backup' };
-}
-
-export function openRestore(from: Place): Place {
-  return { tab: from.tab, screen: 'restore' };
-}
-
-/** The problem report, from Settings, Help or from the banner a failed check shows on a tab. */
-export function openReport(from: Place): Place {
-  return { tab: from.tab, screen: 'report', from: from.screen === 'settings' || from.screen === 'help' ? 'settings' : 'tab' };
 }
 
 /** Opens a sub screen on top. */
