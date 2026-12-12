@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, type TextInputProps } from 'react-native';
-import { PHONE_TAGS, tagChoice, tagFrom, untagged, type Phone, type TagChoice } from '../people/phones';
-import { Choice, TextField } from './fields';
-import { SmallButton } from './forms';
-import { IconButton, Sheet, Tappable } from './parts';
-import { useColours } from './theme';
-import { lineHeight, radius, size, space, type } from './tokens';
+import { PHONE_TAGS, tagChoice, tagFrom, untagged, type Phone, type TagChoice } from '../phones';
+import { Choice, TextField } from '../../ui/fields';
+import { SmallButton } from '../../ui/forms';
+import { IconButton, Sheet, Tappable } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 
 // The one phone-list control (spec: Phones), on Customer, Business and You: a
 // Phone field with a Tag chip at its right edge, "+ Add another number", and

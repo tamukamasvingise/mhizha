@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { editAddress, pickPlace, suggestPlaces, type Address, type Place } from '../people/address';
-import { TextField } from './fields';
-import { List, Row } from './forms';
-import { space } from './tokens';
+import { editAddress, pickPlace, suggestPlaces, type Address, type Place } from '../address';
+import { TextField } from '../../ui/fields';
+import { List, Row } from '../../ui/forms';
+import { space } from '../../ui/tokens';
 
 // The address fields (spec: Addresses), in this order: Street address,
 // Building or complex, Suburb, Town or city. Province and Country are never

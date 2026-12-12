@@ -8,5 +8,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] Nothing under `src/ui/` imports from `src/people/`
-- [ ] The cycle test from 08 still passes
+- [x] Nothing under `src/ui/` imports from `src/people/`
+- [x] The cycle test from 08 still passes

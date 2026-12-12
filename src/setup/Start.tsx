@@ -3,7 +3,7 @@ import { AppState, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
 import { untagged, type Phone } from '../people/phones';
-import { PhoneList } from '../ui/PhoneList';
+import { PhoneList } from '../people/screens/PhoneList';
 import { useDb } from '../shell/Records';
 import { TextField } from '../ui/fields';
 import { Icon, Mark } from '../ui/Icon';

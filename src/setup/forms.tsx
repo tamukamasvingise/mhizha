@@ -34,8 +34,8 @@ import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from './fini
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
 import { people, type Address } from '../people';
 import { untagged } from '../people/phones';
-import { AddressFields } from '../ui/AddressFields';
-import { PhoneList } from '../ui/PhoneList';
+import { AddressFields } from '../people/screens/AddressFields';
+import { PhoneList } from '../people/screens/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
