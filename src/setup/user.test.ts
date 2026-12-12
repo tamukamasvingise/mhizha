@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import type { Db } from '../db';
 import { untagged } from '../people/phones';
 import { freshDb } from '../testing';
 import { startWithUser } from './quickStart';
-import { emptyBusiness, saveBusinessDetails, saveFile, SetupError } from './store';
+import { emptyBusiness, saveBusinessDetails, saveFile } from './store';
 import { saveUser, setSignature, signer, theUser, userProblems, type UserDetails } from './user';
 
 let db: Db;
@@ -47,7 +48,7 @@ describe('the User', () => {
       'phones.1': 'Enter a phone number using digits, for example 077 123 4567.',
     });
     expect(userProblems(tendai)).toEqual({});
-    expect(() => saveUser(db, { ...tendai, name: '' })).toThrow(SetupError);
+    expect(() => saveUser(db, { ...tendai, name: '' })).toThrow(InputError);
     expect(theUser(db)).toBeNull();
   });
 
@@ -61,7 +62,7 @@ describe('the User', () => {
   });
 
   it('cannot keep a signature before the name and number are saved', () => {
-    expect(() => setSignature(db, signature())).toThrow(SetupError);
+    expect(() => setSignature(db, signature())).toThrow(InputError);
   });
 });
 
@@ -83,6 +84,6 @@ describe('the signature drawn at the first Issue', () => {
   });
 
   it('needs the User to have given their name first', () => {
-    expect(() => setSignature(db, signature())).toThrow(SetupError);
+    expect(() => setSignature(db, signature())).toThrow(InputError);
   });
 });

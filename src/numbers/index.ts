@@ -1,7 +1,7 @@
 // Document numbers: the four Document types, their starting numbers, the
 // next number and how a number prints ("INV-0046"). Plain TypeScript over `Db`.
 import type { Db } from '../db';
-import { SetupError } from '../setup/errors';
+import { InputError } from '../core';
 
 export type DocumentType = 'QUO' | 'INV' | 'REC' | 'REF';
 
@@ -55,7 +55,7 @@ export function numbers(db: Db) {
 
   function counter(type: DocumentType): DocumentCounter {
     const c = counters().find((x) => x.type === type);
-    if (!c) throw new SetupError('No such Document type.');
+    if (!c) throw new InputError({ number: 'No such Document type.' });
     return c;
   }
 
@@ -83,9 +83,9 @@ export function numbers(db: Db) {
     /** Changes the number the first Document of this type gets. Fixed once one is Issued. */
     setStart(type: DocumentType, n: number): void {
       if (!Number.isInteger(n) || n < 1 || n > MAX_STARTING_NUMBER)
-        throw new SetupError(`Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.`);
+        throw new InputError({ number: `Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.` });
       if (counter(type).locked)
-        throw new SetupError(`${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.`);
+        throw new InputError({ number: `${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.` });
       db.update('document_counter', idOf(type), { starting_number: n });
     },
 

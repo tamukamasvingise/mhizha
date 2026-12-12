@@ -12,11 +12,11 @@ import {
   emptyBusiness,
   problemsWith,
   saveBusinessDetails,
-  throwFirstProblem,
   type BusinessDetails,
   flag,
   setFlag,
 } from './store';
+import { InputError } from '../core';
 import { saveUserStandingIn, theUser, type UserDetails } from './user';
 
 /** The card's items, each matching one Settings page. */
@@ -78,7 +78,8 @@ export function businessSetUpProblems(d: BusinessDetails): SetUpProblems {
 
 /** Saves Set up your Business. From then on the Business has its own name and numbers. */
 export function saveYourBusiness(db: Db, d: BusinessDetails, today: PlainDate): void {
-  throwFirstProblem(businessSetUpProblems(d));
+  const [field, first] = Object.entries(businessSetUpProblems(d))[0] ?? [];
+  if (field) throw new InputError({ [field]: first! });
   db.transaction(() => {
     saveBusinessDetails(db, d, today);
     if (!flag(db, 'businessSetUp')) setFlag(db, 'businessSetUp', true);

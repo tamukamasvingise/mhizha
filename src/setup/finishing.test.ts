@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import type { Db } from '../db';
 import { documents } from '../documents';
 import { openingBalances } from '../opening';
@@ -19,7 +20,6 @@ import {
   saveBusinessDetails,
   saveFile,
   setStartDate,
-  SetupError,
   startDate,
   startDateLocked,
   flag,
@@ -97,7 +97,7 @@ describe('Set up your Business', () => {
   it('needs its own name, a phone, and the street, suburb and town', () => {
     const empty = { ...ownBusiness(), name: ' ', phones: [], address: { lines: '', building: '', suburb: '', city: '', province: '', country: 'Zimbabwe' } };
     expect(Object.keys(businessSetUpProblems(empty)).sort()).toEqual(['address.city', 'address.lines', 'address.suburb', 'name', 'phones']);
-    expect(() => saveYourBusiness(db, empty, TODAY)).toThrow(SetupError);
+    expect(() => saveYourBusiness(db, empty, TODAY)).toThrow(InputError);
     expect(flag(db, 'businessSetUp')).toBe(false);
   });
 
@@ -141,7 +141,7 @@ describe('the Start date', () => {
     setSignature(db, saveFile(db, { kind: 'signature', path: 'files/s.svg', checksum: 'ab', size: 9 }));
     d.issue(id);
     expect(startDateLocked(db)).toBe(true);
-    expect(() => setStartDate(db, '2026-12-01', TODAY)).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-12-01', TODAY)).toThrow(InputError);
     expect(startDate(db)).toBe(TODAY);
   });
 
@@ -155,6 +155,6 @@ describe('the Start date', () => {
       customerId: c, kind: 'owed', oldNumber: '', oldDate: null, amount: 5_000, note: '', jobId: null,
     });
     expect(startDateLocked(db)).toBe(true);
-    expect(() => setStartDate(db, '2026-12-01', TODAY)).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-12-01', TODAY)).toThrow(InputError);
   });
 });

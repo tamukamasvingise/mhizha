@@ -1,7 +1,6 @@
 import { useReducer, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
-import { InputError } from '../../people';
 import type { Nav } from '../../people/screens/common';
 import { invoiceSteps } from '../../shell/navigation';
 import { longDate, longDateTime, todayAt } from '../../dates';
@@ -9,6 +8,7 @@ import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
+import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import type { Quotation } from '..';
 import { DocumentList, isBad, STATUS_WORDS, useDocuments } from './common';
@@ -26,26 +26,17 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
   const d = useDocuments();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [sheet, setSheet] = useState<SheetKind>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { message: problem, attempt: save } = useProblems(null);
   const q = d.quotation(id);
   const f = q.frozen;
   const today = todayAt(Date.now());
   const invoiced = q.invoices.some((i) => !i.draft);
 
   const attempt = (fn: () => void, done?: string) => {
-    try {
-      fn();
-      setSheet(null);
-      setProblem(null);
-      refresh();
-      if (done) AccessibilityInfo.announceForAccessibility(done);
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      const text = Object.values(e.problems).join(' ');
-      setSheet(null);
-      setProblem(text);
-      AccessibilityInfo.announceForAccessibility(text);
-    }
+    setSheet(null);
+    if (!save(fn)) return;
+    refresh();
+    if (done) AccessibilityInfo.announceForAccessibility(done);
   };
   /** A Draft Invoice from it, opened at its lines with the steps before behind them. */
   const makeInvoice = () =>

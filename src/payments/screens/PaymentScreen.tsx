@@ -3,7 +3,7 @@ import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, Style
 import { fillOldestFirst, formatUsd, parseUsd, type Cents, type PaymentMethod } from '../../core';
 import { longDate, shortDate, todayAt } from '../../dates';
 import { customerOwes } from '../../ledger';
-import { InputError } from '../../people';
+import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { useSignatureFirst } from '../../setup/SignatureAsk';
 import { useDb } from '../../shell/Records';
@@ -516,15 +516,10 @@ function CheckPayment({
   const many = checked.receipts.length > 1;
   // The first Receipt with no signature drawn asks for it, then saves.
   const sign = useSignatureFirst();
+  const { attempt } = useProblems();
   const save = () => {
-    try {
-      const ids = pay.record(input);
-      nav.replace({ screen: 'document', id: ids.at(-1)! });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      AccessibilityInfo.announceForAccessibility(`Not saved. ${e.message}`);
-      onProblems(e.problems);
-    }
+    let ids: string[] = [];
+    if (attempt(() => (ids = pay.record(input)), { refused: onProblems })) nav.replace({ screen: 'document', id: ids.at(-1)! });
   };
   return (
     <View style={styles.screen}>
@@ -644,7 +639,7 @@ function CreditAppliedAgain({
   const invoices = pay.owing(customerId).filter((o) => o.kind === 'invoice');
   const [invoiceId, setInvoiceId] = useState(invoices[0]?.id ?? '');
   const [text, setText] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const { problems, attempt, show, clear } = useProblems('Not entered');
   const sign = useSignatureFirst();
   if (held <= 0 || invoices.length === 0)
     return (
@@ -656,21 +651,18 @@ function CreditAppliedAgain({
     );
   const enter = () => {
     const parsed = parseUsd(text);
-    if (!parsed.ok) return setError(parsed.message);
+    if (!parsed.ok) return show({ amount: parsed.message });
     sign.issue(() => applyAgain(parsed.cents));
   };
   const applyAgain = (cents: number) => {
-    try {
-      const id = pay.applyCredit(invoiceId, cents, { reentry: { number, issueDate } });
-      AccessibilityInfo.announceForAccessibility(`${printed} entered again. Used ${formatUsd(cents)} of their Credit.`);
-      nav.replace({ screen: 'document', id });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      const { amount, ...rest } = e.problems;
-      setError(amount);
-      onProblems(rest);
-      AccessibilityInfo.announceForAccessibility(`Not entered. ${e.message}`);
-    }
+    let id = '';
+    const saved = attempt(() => (id = pay.applyCredit(invoiceId, cents, { reentry: { number, issueDate } })), {
+      // The amount's problem shows here; the others on the form.
+      refused: ({ amount: _amount, ...rest }) => onProblems(rest),
+    });
+    if (!saved) return;
+    AccessibilityInfo.announceForAccessibility(`${printed} entered again. Used ${formatUsd(cents)} of their Credit.`);
+    nav.replace({ screen: 'document', id });
   };
   return (
     <View style={styles.group}>
@@ -689,9 +681,9 @@ function CreditAppliedAgain({
         value={text}
         onChange={(t) => {
           setText(t);
-          setError(undefined);
+          clear();
         }}
-        error={error}
+        error={problems.amount}
         keyboardType="decimal-pad"
       />
       <Button primary label={`Enter again ${printed}`} onPress={enter} />

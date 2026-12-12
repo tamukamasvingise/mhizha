@@ -6,7 +6,8 @@
 import { sumInWords, type Cents } from '../core';
 import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
-import { InputError, noAddress, people } from '../people';
+import { noAddress, people } from '../people';
+import { InputError } from '../core';
 import { TIME_ZONE, todayAt } from '../dates';
 import { businessDetails } from '../setup/store';
 import { numbers } from '../numbers';

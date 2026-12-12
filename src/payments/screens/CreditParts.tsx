@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { formatUsd, parseUsd } from '../../core';
+import { formatUsd, parseUsd, refusal } from '../../core';
 import { HowThisWorks } from '../../help/HowThisWorks';
-import { InputError } from '../../people';
 import type { Nav } from '../../people/screens/common';
 import { TextField } from '../../ui/fields';
 import { List, Row, Section } from '../../ui/forms';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
+import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
 import { signer } from '../../setup/user';
@@ -28,29 +28,24 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
   // The first Receipt with no signature drawn asks for it in this same sheet, then applies.
   const [signing, setSigning] = useState(false);
   const [text, setText] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const { message: error, attempt, show, clear } = useProblems('Not applied');
   const { held, most } = pay.creditFor(invoiceId);
   if (most <= 0) return null;
   const start = () => {
     setText((most / 100).toFixed(2));
-    setError(undefined);
+    clear();
     setSigning(false);
     setOpen(true);
   };
   const apply = () => {
     const parsed = parseUsd(text);
-    if (!parsed.ok) return setError(parsed.message);
+    if (!parsed.ok) return show({ amount: parsed.message });
     if (!signer(db)) return setSigning(true);
-    try {
-      const receipt = pay.applyCredit(invoiceId, parsed.cents);
-      setOpen(false);
-      AccessibilityInfo.announceForAccessibility(`Credit applied. ${formatUsd(parsed.cents)}.`);
-      nav.open({ screen: 'document', id: receipt });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setSigning(false);
-      setError(Object.values(e.problems).join(' '));
-    }
+    let receipt = '';
+    if (!attempt(() => (receipt = pay.applyCredit(invoiceId, parsed.cents)), { quiet: true, refused: () => setSigning(false) })) return;
+    setOpen(false);
+    AccessibilityInfo.announceForAccessibility(`Credit applied. ${formatUsd(parsed.cents)}.`);
+    nav.open({ screen: 'document', id: receipt });
   };
   return (
     <View accessible={false} style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -68,7 +63,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
               value={text}
               onChange={(t) => {
                 setText(t);
-                setError(undefined);
+                clear();
               }}
               error={error}
               keyboardType="decimal-pad"
@@ -111,15 +106,11 @@ export function HeldForCustomer({
   const toApply = Math.min(credit, owes);
   const apply = () => {
     if (!signer(db)) return setSigning(true);
-    try {
-      const ids = pay.applyCreditToOwing(customerId);
-      setAsking(false);
-      onChanged(`Credit applied with ${ids.length === 1 ? 'one "Credit applied" Receipt' : `${ids.length} "Credit applied" Receipts`}.`);
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setAsking(false);
-      onChanged(`Not applied. ${e.message}`);
-    }
+    let ids: string[] = [];
+    const refused = refusal(() => (ids = pay.applyCreditToOwing(customerId)));
+    setAsking(false);
+    if (refused) return onChanged(`Not applied. ${refused.message}`);
+    onChanged(`Credit applied with ${ids.length === 1 ? 'one "Credit applied" Receipt' : `${ids.length} "Credit applied" Receipts`}.`);
   };
   return (
     <Section title="Money you hold for them">

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
-import { InputError } from '../../people';
 import { useDocuments } from '../../documents/screens/common';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
@@ -9,6 +8,7 @@ import { longDate } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
+import { useProblems } from '../../ui/problems';
 import { radius, size, space } from '../../ui/tokens';
 import { corrections, type Cancelled, type Corrections } from '..';
 
@@ -67,27 +67,20 @@ export function CancelSheet({
   const fix = useCorrections();
   const docs = useDocuments();
   const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const { message: error, attempt, show, clear } = useProblems('Not cancelled');
   if (!visible) return null;
   const check = fix.cancelCheck(id);
   const save = () => {
     if (reason.trim() === '') {
-      setError('Say why it is cancelled.');
+      show({ reason: 'Say why it is cancelled.' });
       AccessibilityInfo.announceForAccessibility('Not cancelled. Say why it is cancelled.');
       return;
     }
-    try {
-      const draft = replace ? fix.cancelAndReplace(id, reason) : (fix.cancel(id, reason), null);
-      setReason('');
-      setError(undefined);
-      AccessibilityInfo.announceForAccessibility(`${check.number} cancelled.`);
-      onDone(draft);
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      const text = Object.values(e.problems).join(' ');
-      setError(text);
-      AccessibilityInfo.announceForAccessibility(`Not cancelled. ${text}`);
-    }
+    let draft: string | null = null;
+    if (!attempt(() => (draft = replace ? fix.cancelAndReplace(id, reason) : (fix.cancel(id, reason), null)))) return;
+    setReason('');
+    AccessibilityInfo.announceForAccessibility(`${check.number} cancelled.`);
+    onDone(draft);
   };
   return (
     <Sheet visible={visible} title={replace ? `Cancel ${check.number} and replace it?` : `Cancel ${check.number}?`} onClose={onClose}>
@@ -130,7 +123,7 @@ export function CancelSheet({
             value={reason}
             onChange={(t) => {
               setReason(t);
-              setError(undefined);
+              clear();
             }}
             error={error}
           />
@@ -158,22 +151,14 @@ export function WriteOffSheet({
   const c = useColours();
   const fix = useCorrections();
   const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const { message: error, attempt, clear } = useProblems('Not written off');
   if (!visible) return null;
   const amount = fix.writeOffAmount(toId);
   const save = () => {
-    try {
-      fix.writeOff(toId, reason);
-      setReason('');
-      setError(undefined);
-      AccessibilityInfo.announceForAccessibility(`${name} closed. ${formatUsd(amount)} written off.`);
-      onDone();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      const text = Object.values(e.problems).join(' ');
-      setError(text);
-      AccessibilityInfo.announceForAccessibility(`Not written off. ${text}`);
-    }
+    if (!attempt(() => fix.writeOff(toId, reason))) return;
+    setReason('');
+    AccessibilityInfo.announceForAccessibility(`${name} closed. ${formatUsd(amount)} written off.`);
+    onDone();
   };
   return (
     <Sheet visible={visible} title={`Write off ${name}?`} onClose={onClose}>
@@ -185,7 +170,7 @@ export function WriteOffSheet({
         value={reason}
         onChange={(t) => {
           setReason(t);
-          setError(undefined);
+          clear();
         }}
         error={error}
       />

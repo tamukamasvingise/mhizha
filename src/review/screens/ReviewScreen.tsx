@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HowThisWorks } from '../../help/HowThisWorks';
 import { longDate, today } from '../../dates';
 import { useDocuments } from '../../documents/screens/common';
+import { useProblems } from '../../ui/problems';
 import { WriteOffSheet } from '../../corrections/screens/CorrectionParts';
-import { InputError } from '../../people';
+import { refusal } from '../../core';
 import { callLink } from '../../people/contact';
-import { openLink, useProblems, type Nav } from '../../people/screens/common';
+import { openLink, type Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { reentry } from '../../reentry';
 import { TextField } from '../../ui/fields';
@@ -137,13 +138,8 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
         setLosing(action);
         return;
       default:
-        try {
-          r.act(item, action);
-        } catch (e) {
-          if (!(e instanceof InputError)) throw e;
-          toast.show(`Not done. ${e.message}`);
-          return;
-        }
+        const refused = refusal(() => r.act(item, action));
+        if (refused) return toast.show(`Not done. ${refused.message}`);
         kept(action.kind === 'answer' ? `Kept: ${action.label}.` : `Done: ${action.label}.`);
     }
   };

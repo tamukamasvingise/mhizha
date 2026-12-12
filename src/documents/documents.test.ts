@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { customerOwes, readJournal, totalOwed } from '../ledger';
-import { InputError, noAddress, people, untagged, type People } from '../people';
+import { noAddress, people, untagged, type People } from '../people';
+import { InputError } from '../core';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { numbers } from '../numbers';
