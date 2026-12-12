@@ -1,4 +1,4 @@
-// The setup records: Business details, Document numbers, the Start date, the
+// The setup records: Business details, files, the Start date, the
 // Accounting period and the App lock. Plain TypeScript over `Db`; the setup
 // wizard and Settings both use these.
 import type { Db, Row } from '../db';
@@ -7,15 +7,10 @@ import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
 import { DEFAULT_COUNTRY, noAddress, type Address } from '../people';
+import { numbers } from '../numbers';
+import { SetupError } from './errors';
 
-/** A setup rule was broken. The message is plain words for the User. */
-export class SetupError extends Error {}
-
-/** Throws the first of these problems as a SetupError; does nothing when there are none. */
-export function throwFirstProblem(problems: Partial<Record<string, string>>): void {
-  const first = Object.values(problems).find((x) => x !== undefined);
-  if (first !== undefined) throw new SetupError(first);
-}
+export { SetupError, throwFirstProblem } from './errors';
 
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
@@ -215,73 +210,6 @@ export function fileRecord(db: Db, id: string): StoredFile | null {
   return r ? { kind: r.kind as FileKind, path: String(r.path), checksum: String(r.checksum), size: Number(r.size) } : null;
 }
 
-// --- Document numbers ---
-
-export type DocumentType = 'QUO' | 'INV' | 'REC' | 'REF';
-export type DocumentCounter = {
-  type: DocumentType;
-  prefix: string;
-  startingNumber: number;
-  lastNumber: number | null;
-  /** True once the first Document of this type is Issued. */
-  locked: boolean;
-};
-
-/** The one map from a type's code to its glossary name: "Invoice", "Invoices". */
-export const DOCUMENT_TYPES: Record<DocumentType, { name: string; plural: string }> = {
-  QUO: { name: 'Quotation', plural: 'Quotations' },
-  INV: { name: 'Invoice', plural: 'Invoices' },
-  REC: { name: 'Receipt', plural: 'Receipts' },
-  REF: { name: 'Refund', plural: 'Refunds' },
-};
-
-const ORDER: readonly DocumentType[] = ['QUO', 'INV', 'REC', 'REF'];
-export const MAX_STARTING_NUMBER = 999999;
-
-export function documentCounters(db: Db): DocumentCounter[] {
-  const rows = db.all('SELECT type, prefix, starting_number, last_number FROM document_counter');
-  return rows
-    .map((r) => ({
-      type: r.type as DocumentType,
-      prefix: String(r.prefix),
-      startingNumber: Number(r.starting_number),
-      lastNumber: r.last_number == null ? null : Number(r.last_number),
-      locked: r.last_number != null,
-    }))
-    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
-}
-
-/** A printed number: prefix, then at least four digits ("INV-0046"). */
-export function formatNumber(prefix: string, n: number): string {
-  return `${prefix}-${String(n).padStart(4, '0')}`;
-}
-
-/** The number the first Document of this type gets. */
-export function firstNumber(c: DocumentCounter): string {
-  return formatNumber(c.prefix, c.startingNumber);
-}
-
-/** The number the next Document of this type gets. */
-export function nextNumber(c: DocumentCounter): string {
-  return formatNumber(c.prefix, c.lastNumber == null ? c.startingNumber : c.lastNumber + 1);
-}
-
-/** The number the first Document of this type will get, while none is Issued; null after. The confirm sheet offers to change it. */
-export function firstIssueNumber(db: Db, type: DocumentType): string | null {
-  const c = documentCounters(db).find((x) => x.type === type);
-  return c && !c.locked ? firstNumber(c) : null;
-}
-
-export function setStartingNumber(db: Db, type: DocumentType, n: number): void {
-  if (!Number.isInteger(n) || n < 1 || n > MAX_STARTING_NUMBER)
-    throw new SetupError(`Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.`);
-  const c = documentCounters(db).find((x) => x.type === type);
-  if (!c) throw new SetupError('No such Document type.');
-  if (c.locked) throw new SetupError(`${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.`);
-  const row = db.get('SELECT id FROM document_counter WHERE type = ?', [type])!;
-  db.update('document_counter', String(row.id), { starting_number: n });
-}
-
 // --- Start date ---
 
 export function startDate(db: Db): PlainDate {
@@ -290,7 +218,7 @@ export function startDate(db: Db): PlainDate {
 
 /** The Start date is fixed once the first Document is issued or an Opening balance added. */
 export function startDateLocked(db: Db): boolean {
-  if (documentCounters(db).some((c) => c.locked)) return true;
+  if (numbers(db).anyIssued()) return true;
   return !!db.get('SELECT 1 AS x FROM opening_balance_item WHERE cancelled_on IS NULL LIMIT 1');
 }
 

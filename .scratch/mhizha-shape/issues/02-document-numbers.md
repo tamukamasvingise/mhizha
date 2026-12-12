@@ -6,7 +6,7 @@
 
 **Branch:** build/shape-02-document-numbers
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `setup/store` has no numbering left
 - [ ] Tests for numbering sit at the new module's interface; any old ones they replace are deleted

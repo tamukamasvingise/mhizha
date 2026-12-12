@@ -38,15 +38,14 @@ import {
   appLock,
   businessDetails,
   businessSetUp,
-  documentCounters,
   markOpeningQuestionAsked,
-  nextNumber,
   periodSetting,
   quotationValidDays,
   setAppLock,
   startDate,
   startDateLocked,
 } from './store';
+import { formatNumber, numbers as documentNumbers } from '../numbers';
 import { theUser } from './user';
 
 // Settings in five groups (You, Your business, Documents, Records, This phone)
@@ -105,7 +104,7 @@ export function SettingsGroups({
   const b = businessDetails(db);
   const you = theUser(db);
   const logo = b?.logoFileId ? fileUri(db, b.logoFileId) : null;
-  const numbers = documentCounters(db).map(nextNumber).join(', ');
+  const numbers = documentNumbers(db).counters().map((c) => formatNumber(c.prefix, c.next)).join(', ');
   const colour = BRAND_COLOURS.find((x) => x.hex === b?.brandColour)?.name ?? 'Your own colour';
   const days = quotationValidDays(db);
   return (

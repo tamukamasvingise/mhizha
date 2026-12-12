@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatNumber, type DocumentType } from '../../setup/store';
+import { formatNumber, type DocumentType } from '../../numbers';
 import { longDate, longDateTime } from '../../dates';
 import { FormError, Lead } from '../../setup/forms';
 import { useDb, useReplaceRecords } from '../../shell/Records';

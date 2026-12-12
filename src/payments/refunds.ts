@@ -12,10 +12,11 @@ import { cancellationOf, type Cancelled } from '../corrections/records';
 import { lastRecordedAt, postEntry } from '../ledger';
 import type { CancelledMark } from '../pdf/invoice';
 import { addressLine, InputError, phoneText } from '../people';
-import { businessDetails, formatNumber, type BusinessDetails } from '../setup/store';
+import { businessDetails, type BusinessDetails } from '../setup/store';
+import { numbers } from '../numbers';
 import { creditLots, creditTaken, useCredit } from './credit';
 import { depositLots, useLots } from './deposits';
-import { counterOf, issueMoneyDocument, listed, type Reentry } from './receipts';
+import { issueMoneyDocument, listed, type Reentry } from './receipts';
 import { reentryProblems } from '../reentry/records';
 
 /** What a Refund can pay back from: a Deposit on a Quotation, or the Customer's Credit. */
@@ -196,7 +197,7 @@ export function refunds(db: Db, clock: () => number) {
       const { number, issueDate } = input.reentry;
       Object.assign(problems, reentryProblems(db, 'REF', number, issueDate));
       if (!problems.number && !problems.issueDate && !problems.date && input.date > issueDate)
-        problems.date = `The money was paid back after ${formatNumber(counterOf(db, 'REF').prefix, number)} was issued, ${shortDate(issueDate)}. Pick that day or an earlier one.`;
+        problems.date = `The money was paid back after ${numbers(db).printed('REF', number)} was issued, ${shortDate(issueDate)}. Pick that day or an earlier one.`;
     }
     if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
     return problems;
@@ -267,8 +268,8 @@ export function refunds(db: Db, clock: () => number) {
 
     /** The problems that stop the Refund, and the number it would get. */
     check(input: RefundInput): { problems: Record<string, string>; number: string } {
-      const c = counterOf(db, 'REF');
-      return { problems: problemsOf(input), number: formatNumber(c.prefix, input.reentry?.number ?? c.next) };
+      const refunds = numbers(db);
+      return { problems: problemsOf(input), number: refunds.printed('REF', input.reentry?.number ?? refunds.next('REF')) };
     },
 
     /** Issues the Refund in one save. Throws InputError, saving nothing, when anything is wrong. Returns its id. */

@@ -11,11 +11,8 @@ import {
   openingQuestionAsked,
   setupCardHidden,
   choosePeriod,
-  documentCounters,
   emptyBusiness,
   finishSetup,
-  firstNumber,
-  nextNumber,
   periodSetting,
   problemsWith,
   quotationValidDays,
@@ -23,7 +20,6 @@ import {
   saveFile,
   setAppLock,
   setStartDate,
-  setStartingNumber,
   setupStatus,
   startDate,
   startNew,
@@ -148,41 +144,6 @@ describe('Business details', () => {
     expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(SetupError);
-  });
-});
-
-describe('Document numbers', () => {
-  it('start at 1 for each type', () => {
-    expect(documentCounters(db).map((c) => [c.type, firstNumber(c), c.locked])).toEqual([
-      ['QUO', 'QUO-0001', false],
-      ['INV', 'INV-0001', false],
-      ['REC', 'REC-0001', false],
-      ['REF', 'REF-0001', false],
-    ]);
-  });
-
-  it('can start from any whole number', () => {
-    setStartingNumber(db, 'INV', 46);
-    expect(firstNumber(documentCounters(db).find((c) => c.type === 'INV')!)).toBe('INV-0046');
-    expect(() => setStartingNumber(db, 'INV', 0)).toThrow(SetupError);
-    expect(() => setStartingNumber(db, 'INV', 1.5)).toThrow(SetupError);
-  });
-
-  it('lock once the first Document of that type is Issued', () => {
-    db.run("UPDATE document_counter SET last_number = 1 WHERE type = 'QUO'");
-    const quo = documentCounters(db).find((c) => c.type === 'QUO')!;
-    expect(quo.locked).toBe(true);
-    expect(() => setStartingNumber(db, 'QUO', 10)).toThrow(SetupError);
-    // The database itself refuses it too.
-    expect(() => db.run("UPDATE document_counter SET starting_number = 10 WHERE type = 'QUO'")).toThrow();
-    setStartingNumber(db, 'INV', 10);
-  });
-
-  it('say which number comes next: the starting number, then the one after the last Issued', () => {
-    setStartingNumber(db, 'INV', 46);
-    db.run("UPDATE document_counter SET last_number = 12 WHERE type = 'QUO'");
-    const byType = Object.fromEntries(documentCounters(db).map((c) => [c.type, nextNumber(c)]));
-    expect(byType).toMatchObject({ QUO: 'QUO-0013', INV: 'INV-0046' });
   });
 });
 

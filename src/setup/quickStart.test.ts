@@ -9,13 +9,12 @@ import {
   appLockAsked,
   businessDetails,
   businessSetUp,
-  documentCounters,
-  firstNumber,
   periodSetting,
   setupStatus,
   SetupError,
   startDate,
 } from './store';
+import { formatNumber, numbers } from '../numbers';
 import { theUser } from './user';
 
 const TODAY = '2026-12-09';
@@ -70,7 +69,7 @@ describe('your name and number', () => {
     startWithUser(db, you, TODAY);
     expect(startDate(db)).toBe(TODAY);
     expect(periodSetting(db, TODAY)).toEqual(DEFAULT_PERIOD);
-    expect(documentCounters(db).map(firstNumber)).toEqual(['QUO-0001', 'INV-0001', 'REC-0001', 'REF-0001']);
+    expect(numbers(db).counters().map((c) => formatNumber(c.prefix, c.startingNumber))).toEqual(['QUO-0001', 'INV-0001', 'REC-0001', 'REF-0001']);
   });
 });
 

@@ -8,7 +8,7 @@ import { useDb } from '../../shell/Records';
 import { SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { size, space } from '../../ui/tokens';
-import { DOCUMENT_TYPES } from '../../setup/store';
+import { DOCUMENT_TYPES } from '../../numbers';
 import { useDocuments } from './common';
 
 // A Draft's pages as they would print, marked DRAFT. Rebuilt each time it is
