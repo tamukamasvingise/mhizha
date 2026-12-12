@@ -5,7 +5,7 @@
 import type { Db } from '../db';
 import type { PlainDate } from '../dates';
 import type { Phone } from '../people/phones';
-import { finishSetup, setAppLock, startNew } from './store';
+import { finishSetup, startNew, setFlag } from './store';
 import { saveUserStandingIn, theUser } from './user';
 
 export type QuickStartStep = 'welcome' | 'you' | 'restore' | 'lock';
@@ -35,7 +35,10 @@ export function startWithUser(db: Db, you: YourNameAndNumber, today: PlainDate):
 /** Ends the quick start on Home. `lock` is the App lock answer, or null when the phone has no screen lock to offer. */
 export function finishQuickStart(db: Db, lock: boolean | null): void {
   db.transaction(() => {
-    if (lock !== null) setAppLock(db, lock);
+    if (lock !== null) {
+      setFlag(db, 'appLock', lock);
+      setFlag(db, 'appLockAsked', true);
+    }
     finishSetup(db);
   });
 }

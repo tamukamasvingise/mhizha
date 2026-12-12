@@ -35,15 +35,13 @@ import { phoneHasLock, unlockWithPhone } from './lock';
 import { periodLabel } from './period';
 import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from './finishing';
 import {
-  appLock,
   businessDetails,
-  businessSetUp,
-  markOpeningQuestionAsked,
   periodSetting,
   quotationValidDays,
-  setAppLock,
   startDate,
   startDateLocked,
+  flag,
+  setFlag,
 } from './store';
 import { formatNumber, numbers as documentNumbers } from '../numbers';
 import { theUser } from './user';
@@ -128,7 +126,7 @@ export function SettingsGroups({
         />
         <Row
           title="Contact and address"
-          sub={businessSetUp(db) && b ? [b.address.suburb, b.address.city].filter((x) => x.trim()).join(', ') || 'Saved' : 'Not set up yet'}
+          sub={flag(db, 'businessSetUp') && b ? [b.address.suburb, b.address.city].filter((x) => x.trim()).join(', ') || 'Saved' : 'Not set up yet'}
           onPress={() => onOpen('contact')}
         />
         <Row title="Look" sub={`${colour}, ${b?.font ?? 'Inter'}`} onPress={() => onOpen('look')} />
@@ -169,7 +167,7 @@ function openingCount(db: ReturnType<typeof useDb>): string {
 function AppLockSwitch() {
   const c = useColours();
   const db = useDb();
-  const [on, setOn] = useState(() => appLock(db));
+  const [on, setOn] = useState(() => flag(db, 'appLock'));
   const [hasLock, setHasLock] = useState<boolean | null>(null);
   const [note, setNote] = useState('');
   useEffect(() => {
@@ -187,7 +185,8 @@ function AppLockSwitch() {
       say("Your phone's lock was not confirmed, so Mhizha is not locked.");
       return;
     }
-    setAppLock(db, next);
+    setFlag(db, 'appLock', next);
+    setFlag(db, 'appLockAsked', true);
     setOn(next);
     say(next ? 'Mhizha now asks for your phone’s lock when it opens.' : 'Mhizha no longer asks for your phone’s lock.');
   }
@@ -289,7 +288,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
   const db = useDb();
   const form = useSetupForm(db);
   const [saved, setSaved] = useState(false);
-  const [setUp] = useState(() => businessSetUp(db));
+  const [setUp] = useState(() => flag(db, 'businessSetUp'));
   const [asking, setAsking] = useState(false);
   const [fixed] = useState(() => page === 'opening' || (page === 'start' && startDateLocked(db)));
   function save() {
@@ -300,7 +299,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
     if ((page === 'business' || page === 'contact') && needsOpeningQuestion(db)) setAsking(true);
   }
   const answer = (yes: boolean) => {
-    markOpeningQuestionAsked(db);
+    setFlag(db, 'openingQuestionAsked', true);
     setAsking(false);
     if (yes) onOpen('opening');
   };

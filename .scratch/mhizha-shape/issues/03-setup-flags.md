@@ -6,8 +6,8 @@
 
 **Branch:** build/shape-03-setup-flags
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One get and one set for all five flags; the ten functions are gone
-- [ ] Stored values are unchanged (same table and keys); an existing install keeps its answers
-- [ ] One test covers every flag through the new interface
+- [x] One get and one set for all five flags; the ten functions are gone
+- [x] Stored values are unchanged (same table and keys); an existing install keeps its answers
+- [x] One test covers every flag through the new interface

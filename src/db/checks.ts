@@ -14,7 +14,7 @@ import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup
 import { formatNumber, numbers } from '../numbers';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
-import { businessDetails, businessSetUp, quotationValidDays } from '../setup/store';
+import { businessDetails, flag, quotationValidDays } from '../setup/store';
 import { saveUser, theUser } from '../setup/user';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };
@@ -677,7 +677,7 @@ dbChecks.push({
     same(businessDetails(db)?.phones, [{ number: '077 000 0000', tag: '' }, { number: '024 270 1234', tag: '' }], 'the Business phones');
     same(businessDetails(db)?.address.building, 'Unit 4 Eastgate', 'the Business Building or complex');
     same(quotationValidDays(db), 30, 'Quotations valid for');
-    same(businessSetUp(db), true, 'a finished setup has its Business set up');
+    same(flag(db, 'businessSetUp'), true, 'a finished setup has its Business set up');
     const p = people(db, () => '2026-11-27');
     same(p.customer(c).phones, [{ number: '077 123 4567', tag: '' }], 'the Customer phones');
     same(p.customer(bare).phones, [], 'a Customer with no phone');

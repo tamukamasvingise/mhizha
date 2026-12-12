@@ -7,7 +7,7 @@ import { Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { radius, size, space } from '../ui/tokens';
 import { hasPaymentDetails, setupCard } from './finishing';
-import { businessDetails, hideSetupCard } from './store';
+import { businessDetails, setFlag } from './store';
 import { numbers } from '../numbers';
 
 // The "Finish setting up" card at the top of Home, and the one link on the
@@ -21,7 +21,7 @@ export function SetupCard({ onOpen }: { onOpen: (page: SettingsPage) => void }) 
   const card = setupCard(db);
   if (!card.show) return null;
   const hide = () => {
-    hideSetupCard(db);
+    setFlag(db, 'setupCardHidden', true);
     setHidden(true);
     AccessibilityInfo.announceForAccessibility('Hidden. What is left stays in Settings.');
   };
