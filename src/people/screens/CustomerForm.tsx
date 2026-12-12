@@ -10,8 +10,8 @@ import { customerProblems, noAddress, untagged, type CustomerDetails } from '..'
 import { InputError } from '../../core';
 import { customerMoreDetails } from '../customerMore';
 import { fromContact } from '../fromContact';
-import { AddressFields } from '../../ui/AddressFields';
-import { PhoneList } from '../../ui/PhoneList';
+import { AddressFields } from './AddressFields';
+import { PhoneList } from './PhoneList';
 import { styles, usePlaces, usePeople, type Nav } from './common';
 import { useProblems } from '../../ui/problems';
 

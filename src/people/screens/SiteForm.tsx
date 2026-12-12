@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useToast } from '../../ui/forms';
 import { TextField } from '../../ui/fields';
-import { AddressFields } from '../../ui/AddressFields';
+import { AddressFields } from './AddressFields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';

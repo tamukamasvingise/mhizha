@@ -14,7 +14,6 @@ const src = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allowed: Record<string, string> = {
   'screens -> shell': 'One layer: the shell holds the screens, and the screens read the records and open pages through it.',
   'review -> shell': "Each fix names the page it opens (shell's Sub). Stays until navigation is reshaped (ticket 10).",
-  'people -> ui': 'ui/AddressFields and ui/PhoneList import people. Ticket 09 takes people out of ui.',
   'setup -> opening': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
   'setup -> screens': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
   'setup -> shell': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
@@ -120,5 +119,9 @@ describe('top-level modules under src', () => {
   it('allow only imports that still close a cycle', () => {
     const closing = cycles(graph).flatMap((group) => importsWithin(graph, group));
     expect(Object.keys(allowed).filter((edge) => !closing.includes(edge))).toEqual([]);
+  });
+
+  it('keep the shared ui free of features: it imports only core, dates and brand', () => {
+    expect([...(graph.get('ui') ?? [])].sort()).toEqual(['brand', 'core', 'dates']);
   });
 });
