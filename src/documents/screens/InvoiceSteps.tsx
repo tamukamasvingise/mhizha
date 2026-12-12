@@ -171,7 +171,7 @@ function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kin
   const choose = (customerId: string) => {
     if (!draft && reentry !== undefined) {
       let id = '';
-      if (!attempt(() => (id = d.newReentry(kind, reentry, customerId)))) return;
+      if (!attempt(() => (id = d.newReentry(kind, reentry, customerId)), { quiet: true })) return;
       nav.replace({ screen: 'invoice-step', step: 'who', id });
       nav.open({ screen: 'invoice-step', step: 'job', id });
       return;
@@ -235,7 +235,7 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
   const fromQuotations = draft.reentry && draft.type === 'INV' ? d.acceptedQuotations(draft.customerId) : [];
   const { message: problem, attempt } = useProblems();
   const fromQuotation = (quotationId: string) => {
-    if (attempt(() => d.setQuotation(draft.id, quotationId))) onChosen();
+    if (attempt(() => d.setQuotation(draft.id, quotationId), { quiet: true })) onChosen();
   };
   return (
     <View style={styles.group}>

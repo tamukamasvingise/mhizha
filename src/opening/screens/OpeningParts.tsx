@@ -181,6 +181,7 @@ export function AddOpeningSheet({
           });
         }),
       {
+        quiet: true,
         refused: (found) => {
           // A problem with a field behind More details opens it at that field.
           latest.current = found;
@@ -330,7 +331,7 @@ export function OpeningItemSheet({
   const x = ob.item(item.id);
   const quotations = ob.depositQuotations(x.id);
   const attempt = (fn: () => void, message: string) => {
-    if (save(fn)) onChanged(message);
+    if (save(fn, { quiet: true })) onChanged(message);
   };
   const title = x.oldNumber ? `Opening balance · invoice ${x.oldNumber}` : 'Opening balance';
   return (

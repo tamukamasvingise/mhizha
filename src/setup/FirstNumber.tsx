@@ -24,7 +24,7 @@ export function FirstNumber({ type, onChanged }: { type: DocumentType; onChanged
 
   const save = () => {
     const n = /^\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
-    if (!attempt(() => setStartingNumber(db, type, n))) return;
+    if (!attempt(() => setStartingNumber(db, type, n), { quiet: true })) return;
     setChanging(false);
     setText('');
     onChanged();

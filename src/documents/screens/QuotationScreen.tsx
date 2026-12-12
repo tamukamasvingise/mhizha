@@ -26,7 +26,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
   const d = useDocuments();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [sheet, setSheet] = useState<SheetKind>(null);
-  const { message: problem, attempt: save } = useProblems();
+  const { message: problem, attempt: save } = useProblems(null);
   const q = d.quotation(id);
   const f = q.frozen;
   const today = todayAt(Date.now());

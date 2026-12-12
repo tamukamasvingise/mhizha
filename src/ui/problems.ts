@@ -13,10 +13,11 @@ export type AttemptOptions = {
 
 /**
  * A form's problems. `attempt` runs a save; if the User must fix something it
- * keeps the problems for the fields, says "Not saved." (or `notDone`) to screen
- * readers and returns false. `message` is all the problems in one line.
+ * keeps the problems for the fields, says "Not saved." (or `notDone`; with null,
+ * just the problems) to screen readers and returns false. `message` is all the
+ * problems in one line.
  */
-export function useProblems(notDone = 'Not saved', initial: Problems = {}) {
+export function useProblems(notDone: string | null = 'Not saved', initial: Problems = {}) {
   const [problems, setProblems] = useState<Problems>(initial);
   const without = (fields: readonly string[]) => {
     const left = { ...problems };
@@ -31,7 +32,7 @@ export function useProblems(notDone = 'Not saved', initial: Problems = {}) {
       return true;
     }
     setProblems(fields ? { ...without(fields), ...e.problems } : e.problems);
-    if (!quiet) AccessibilityInfo.announceForAccessibility(`${notDone}. ${e.message}`);
+    if (!quiet) AccessibilityInfo.announceForAccessibility(notDone === null ? e.message : `${notDone}. ${e.message}`);
     refused?.(e.problems);
     return false;
   };

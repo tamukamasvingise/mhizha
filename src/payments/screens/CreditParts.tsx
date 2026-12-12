@@ -42,7 +42,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
     if (!parsed.ok) return show({ amount: parsed.message });
     if (!signer(db)) return setSigning(true);
     let receipt = '';
-    if (!attempt(() => (receipt = pay.applyCredit(invoiceId, parsed.cents)), { refused: () => setSigning(false) })) return;
+    if (!attempt(() => (receipt = pay.applyCredit(invoiceId, parsed.cents)), { quiet: true, refused: () => setSigning(false) })) return;
     setOpen(false);
     AccessibilityInfo.announceForAccessibility(`Credit applied. ${formatUsd(parsed.cents)}.`);
     nav.open({ screen: 'document', id: receipt });

@@ -13,7 +13,7 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
   const c = useColours();
   const pay = usePayments();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const { message: problem, attempt } = useProblems();
+  const { message: problem, attempt } = useProblems(null);
   const set = (code: Parameters<typeof pay.setHidden>[0], shown: boolean) => {
     if (attempt(() => pay.setHidden(code, !shown))) refresh();
   };
