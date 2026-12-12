@@ -153,7 +153,7 @@ for mode in light dark; do
   has "$mode-card-business" 'text="Set up your Business"' && has "$mode-card-business" 'Town or city' && ! has "$mode-card-business" 'Brand colour' &&
     pass "$mode: Set up your Business opens only its own page" || fail "$mode: Set up your Business opens only its own page"
   # The Suburb suggests its Town from the built-in list; a pick fills Town or city.
-  tap_field 'Suburb' && adb shell input text 'Greend' || fail "$mode: type a Suburb"
+  type_into 'Suburb' 'Greend' || fail "$mode: type a Suburb"
   if wait_for 'Greendale, Harare'; then
     capture "$mode-suburb-suggested"
     pass "$mode: a Suburb suggests its Town"
@@ -210,15 +210,15 @@ for mode in light dark; do
   has "$mode-price-add-errors" "Enter the item's name" &&
     pass "$mode: an item with no name is refused, saying why" || fail "$mode: an item with no name is refused, saying why"
   # One item: listed with its price, and tapping it opens the change or delete sheet.
-  tap_field Name && adb shell input text 'Labour' || fail "$mode: type the item's name"
+  type_into Name 'Labour' || fail "$mode: type the item's name"
   hide_keyboard
-  tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type the item's price"
+  type_into 'Unit price \(US\$\)' '45' || fail "$mode: type the item's price"
   hide_keyboard
   # The Unit sits behind More details, a second page of the item's sheet.
   # A busy emulator now and then drops this tap: tap again if the Unit field is not there.
   { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } ||
     { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } || fail "$mode: open the item's More details"
-  tap_field 'Unit' && adb shell input text 'day' || fail "$mode: type the item's unit"
+  type_into 'Unit' 'day' || fail "$mode: type the item's unit"
   hide_keyboard
   tap Done || fail "$mode: back from the item's More details"
   capture "$mode-price-more"
@@ -258,8 +258,8 @@ for mode in light dark; do
   has "$mode-customer-form-errors" "Enter the Customer's name" && has "$mode-customer-form-errors" 'Enter a phone number' &&
     pass "$mode: a Customer with no name or phone is refused, saying why" || fail "$mode: a Customer with no name or phone is refused, saying why"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
-  tap_field Name && adb shell input text 'Test%sCustomer' || fail "$mode: type a name"
-  tap_field 'Phone' && adb shell input text '0771234567' || fail "$mode: type a phone"
+  type_into Name 'Test%sCustomer' || fail "$mode: type a name"
+  type_into 'Phone' '0771234567' || fail "$mode: type a phone"
   hide_keyboard
   to_end
   tap 'Save Customer' && sleep 1 || fail "$mode: save the Customer"
@@ -315,8 +315,7 @@ for mode in light dark; do
   fi
   to_top
   tap 'Add Job' && capture "$mode-job-form" || fail "$mode: open New Job"
-  tap_field 'What is the work\?' || true
-  adb shell input text 'Kitchen%srewiring'
+  type_into 'What is the work\?' 'Kitchen%srewiring' || fail "$mode: type what the work is"
   hide_keyboard
   tap 'Add Job' || fail "$mode: add the Job"
   capture "$mode-job"
@@ -355,7 +354,7 @@ for mode in light dark; do
   tap 'Type a line' || fail "$mode: open Type a line"
   # The first line's Description starts as the Job's work; only the price is typed.
   hide_keyboard
-  tap_field 'Unit price \(US\$\)' && adb shell input text '45' || fail "$mode: type a price"
+  type_into 'Unit price \(US\$\)' '45' || fail "$mode: type a price"
   hide_keyboard
   capture "$mode-invoice-line"
   has "$mode-invoice-line" 'text="Kitchen rewiring"' && pass "$mode: the first line starts as the Job's work" ||
@@ -375,7 +374,7 @@ for mode in light dark; do
   found=1
   for _ in 1 2 3; do tap_once '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
-  tap_field 'Discount in %' && adb shell input text '10' || fail "$mode: type the Discount"
+  type_into 'Discount in %' '10' || fail "$mode: type the Discount"
   hide_keyboard
   capture "$mode-invoice-check-discount"
   has "$mode-invoice-check-discount" '10% = US\$4\.50' && pass "$mode: the Discount shows as it is typed" || fail "$mode: the Discount shows as it is typed"
@@ -432,7 +431,7 @@ for mode in light dark; do
   tap 'Record Payment' || fail "$mode: tap Record Payment"
   # One Invoice is owed, so the Payment names it instead of listing it; Change shows the list.
   wait_for 'Pays INV-0001' && capture "$mode-payment" && pass "$mode: Record Payment opens on Pays INV-0001" || fail "$mode: Record Payment opens on Pays INV-0001"
-  tap_field 'Amount received \(US\$\)' && adb shell input text '20' || fail "$mode: type the amount received"
+  type_into 'Amount received \(US\$\)' '20' || fail "$mode: type the amount received"
   hide_keyboard
   tap 'Change what this Payment pays' || fail "$mode: tap Change"
   wait_for 'What it pays, oldest first' || fail "$mode: Change lists what it pays"
@@ -472,9 +471,9 @@ for mode in light dark; do
   tap 'Test Customer' || fail "$mode: pick the Quotation's Customer"
   wait_for 'What are you quoting for?' && pass "$mode: New Quotation asks what you are quoting for" || fail "$mode: New Quotation asks what you are quoting for"
   tap 'Type a line' || fail "$mode: open Type a line on the Quotation"
-  tap_field Description && adb shell input text 'Wiring' || fail "$mode: type the Quotation line"
+  type_into Description 'Wiring' || fail "$mode: type the Quotation line"
   hide_keyboard
-  tap_field 'Unit price \(US\$\)' && adb shell input text '100' || fail "$mode: type the Quotation price"
+  type_into 'Unit price \(US\$\)' '100' || fail "$mode: type the Quotation price"
   hide_keyboard
   tap 'Add line' || fail "$mode: add the Quotation line"
   tap Next || fail "$mode: tap Next to check the Quotation"
@@ -497,7 +496,7 @@ for mode in light dark; do
   # A Deposit on the Accepted Quotation, then applied when its Invoice is issued.
   tap 'Record Deposit' || fail "$mode: tap Record Deposit"
   wait_for 'Amount received' && capture "$mode-deposit" || fail "$mode: Record Deposit opens the Payment"
-  tap_field 'Amount received \(US\$\)' && adb shell input text '30' || fail "$mode: type the Deposit"
+  type_into 'Amount received \(US\$\)' '30' || fail "$mode: type the Deposit"
   hide_keyboard
   capture "$mode-deposit-filled"
   has "$mode-deposit-filled" 'Deposit on QUO-0001, [^"]*US\$30\.00 from this Payment' &&
@@ -547,7 +546,7 @@ for mode in light dark; do
   tap Customers && tap 'Test Customer, [^"]*' || fail "$mode: open the Customer for Credit"
   wait_for 'Record Payment' && tap 'Record Payment' || fail "$mode: Record Payment from the Customer"
   wait_for 'What it pays, oldest first' || fail "$mode: the Payment opens from the Customer"
-  tap_field 'Amount received \(US\$\)' && adb shell input text '100' || fail "$mode: type an overpayment"
+  type_into 'Amount received \(US\$\)' '100' || fail "$mode: type an overpayment"
   hide_keyboard
   to_end
   capture "$mode-overpayment"
@@ -567,7 +566,7 @@ for mode in light dark; do
   has "$mode-refund" 'Credit, US\$9\.50 held, chosen' && has "$mode-refund" 'text="9\.50"' &&
     pass "$mode: the one Credit held is chosen, all of it filled in" || fail "$mode: the one Credit held is chosen, all of it filled in"
   to_end
-  tap_field Reason && adb shell input text 'Not%sneeded' || fail "$mode: type the Refund reason"
+  type_into Reason 'Not%sneeded' || fail "$mode: type the Refund reason"
   hide_keyboard
   capture "$mode-refund-filled"
   tap 'Issue Refund REF-0001' || fail "$mode: tap Issue Refund"
@@ -582,13 +581,12 @@ for mode in light dark; do
   to_end
   tap 'Add opening balance' && capture "$mode-opening-add" || fail "$mode: open Add opening balance"
   has "$mode-opening-add" 'Money customers owed you' && pass "$mode: Add opening balance opens" || fail "$mode: Add opening balance opens"
-  tap_field 'Amount still owed \(US\$\)' || { to_end; tap_field 'Amount still owed \(US\$\)'; } || fail "$mode: find the amount owed"
-  adb shell input text '450'
+  type_into 'Amount still owed \(US\$\)' '450' || { to_end; type_into 'Amount still owed \(US\$\)' '450'; } || fail "$mode: type the amount owed"
   hide_keyboard
   to_end
   # The invoice number is on the sheet's second page, behind More details.
   tap 'More details[^"]*' || fail "$mode: open the Opening balance's More details"
-  tap_field 'Invoice number' && adb shell input text '1234' || fail "$mode: type the invoice number"
+  type_into 'Invoice number' '1234' || fail "$mode: type the invoice number"
   hide_keyboard
   tap Done || fail "$mode: back from the Opening balance's More details"
   to_end
@@ -615,7 +613,7 @@ for mode in light dark; do
   tap 'Cancel and replace' || fail "$mode: tap Cancel and replace"
   wait_for 'Why is it cancelled?' && capture "$mode-cancel-replace" || fail "$mode: Cancel and replace asks why"
   has "$mode-cancel-replace" 'goes back to the Deposit it came from, or to the Customer' && pass "$mode: Cancel says where the money goes" || fail "$mode: Cancel says where the money goes"
-  tap_field 'Why is it cancelled\?' && adb shell input text 'Wrong%sprice' || fail "$mode: type why it is cancelled"
+  type_into 'Why is it cancelled\?' 'Wrong%sprice' || fail "$mode: type why it is cancelled"
   hide_keyboard
   tap 'Cancel and make a new Draft' || fail "$mode: tap Cancel and make a new Draft"
   wait_for 'What are you charging for?' && pass "$mode: the replacement Draft opens at its lines" || fail "$mode: the replacement Draft opens at its lines"
@@ -646,7 +644,7 @@ for mode in light dark; do
   has "$mode-opening-sheet" 'Never going to be paid' && fail "$mode: the Write-off reason waits for Write off" ||
     pass "$mode: the Write-off reason waits for Write off"
   tap 'Write off' && capture "$mode-opening-write-off" || fail "$mode: tap Write off"
-  tap_field 'Never going to be paid\? Say why' && adb shell input text 'Business%sclosed' || fail "$mode: type why it will never be paid"
+  type_into 'Never going to be paid\? Say why' 'Business%sclosed' || fail "$mode: type why it will never be paid"
   hide_keyboard
   tap 'Write off US\$450\.00' || fail "$mode: tap Write off"
   sleep 2
@@ -688,12 +686,12 @@ for mode in light dark; do
   [ $found -eq 0 ] && capture "$mode-backup" || fail "$mode: open Back up from Settings"
   has "$mode-backup" 'Not backed up' && has "$mode-backup" 'text="Backup password"' &&
     pass "$mode: Back up asks for a backup password the first time" || fail "$mode: Back up asks for a backup password the first time"
-  tap_field 'Backup password' && adb shell input text 'short' || fail "$mode: type a short backup password"
+  type_into 'Backup password' 'short' || fail "$mode: type a short backup password"
   hide_keyboard
   tap 'Make the backup' && capture "$mode-backup-short" || fail "$mode: tap Make the backup"
   has "$mode-backup-short" 'Use at least 8 characters' && pass "$mode: a short backup password is refused" || fail "$mode: a short backup password is refused"
-  tap_field 'Backup password' && adb shell input text 'enough1' || fail "$mode: type the backup password"
-  tap_field 'Type it again' && adb shell input text 'shortenough1' || fail "$mode: type the backup password again"
+  type_into 'Backup password' 'enough1' || fail "$mode: type the backup password"
+  type_into 'Type it again' 'shortenough1' || fail "$mode: type the backup password again"
   hide_keyboard
   tap 'Make the backup' || fail "$mode: make the backup"
   # The Share menu opens over the app; close it without saving.

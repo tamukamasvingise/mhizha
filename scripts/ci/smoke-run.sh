@@ -53,9 +53,7 @@ scroll_to_tap() {
 TYPED=0
 TYPED_LIST=''
 enter() {
-  tap_field "$1" || tap_first_field || return 1
-  sleep 1
-  adb shell input text "$2"
+  type_into "$1" "$2" || { tap_first_field && sleep 1 && adb shell input text "$2"; } || return 1
   TYPED=$((TYPED + 1)); TYPED_LIST="$TYPED_LIST $(echo "$1" | tr -d '\\');"
   hide_keyboard
 }
@@ -185,7 +183,7 @@ wait_for 'Unpaid · US\$100\.00' || fail "back from the Share menu"
 step "Payment, with its Receipt"
 tap 'Record Payment' || fail "tap Record Payment"
 wait_for 'Pays INV-0001' || fail "Record Payment opens on Pays INV-0001"
-tap_field 'Amount received \(US\$\)' && adb shell input text '100' || fail "type the amount"
+type_into 'Amount received \(US\$\)' '100' || fail "type the amount"
 hide_keyboard
 tap 'Check Payment' && wait_for 'Save and issue Receipt' || fail "check the Payment"
 tap 'Save and issue Receipt' || fail "save the Payment"
@@ -204,9 +202,9 @@ wait_for 'Who is it for?' && tap 'Test Customer' || fail "pick the Quotation's C
 # One open Job: it is chosen and the Job step is skipped.
 wait_for 'What are you quoting for?' || fail "the Quotation asks for its lines"
 tap 'Type a line' || fail "open Type a line"
-tap_field Description && adb shell input text 'Wiring' || fail "type the line"
+type_into Description 'Wiring' || fail "type the line"
 hide_keyboard
-tap_field 'Unit price \(US\$\)' && adb shell input text '100' || fail "type the price"
+type_into 'Unit price \(US\$\)' '100' || fail "type the price"
 hide_keyboard
 tap 'Add line' || fail "add the line"
 tap Next || fail "tap Next to check the Quotation"
@@ -231,8 +229,8 @@ step "Backup"
 tap Settings || fail "open Settings"
 scroll_to_tap 'Back up, [^"]*' || fail "open Back up"
 wait_for 'Backup password' || fail "Back up asks for a password"
-tap_field 'Backup password' && adb shell input text "$PASSWORD" || fail "type the backup password"
-tap_field 'Type it again' && adb shell input text "$PASSWORD" || fail "type it again"
+type_into 'Backup password' "$PASSWORD" || fail "type the backup password"
+type_into 'Type it again' "$PASSWORD" || fail "type it again"
 hide_keyboard
 tap 'Make the backup' || fail "tap Make the backup"
 if wait_for_share; then pass "the Backup opens the Share menu"; else fail "the Backup opens the Share menu"; save_log backup; fi
@@ -260,8 +258,8 @@ back_until 'content-desc="Settings"' 3 || fail "back to the tabs"
 # A Customer added after the Backup, which the Restore must drop.
 tap 'New Quotation, Invoice, Payment or Customer' && tap 'Customer, A person or organisation you work for' || fail "New offers a Customer"
 wait_for 'Fill in from phone contacts' || fail "New Customer opens from New"
-tap_field Name && adb shell input text 'After%sBackup' || fail "type the second Customer's name"
-tap_field 'Phone' && adb shell input text '0779876543' || fail "type the second Customer's phone"
+type_into Name 'After%sBackup' || fail "type the second Customer's name"
+type_into 'Phone' '0779876543' || fail "type the second Customer's phone"
 hide_keyboard
 to_end
 tap 'Save Customer' || fail "save the second Customer"
@@ -285,7 +283,7 @@ wait_for 'Pick the backup file' && tap 'Pick the backup file' || fail "tap Pick 
 if pick_file "$PICKED"; then pass "the file picker finds the Backup in Downloads"; else fail "the file picker finds the Backup in Downloads"; fi
 capture restore-picked
 if wait_for 'Open the backup'; then pass "Restore asks for the password of the picked file"; else fail "Restore asks for the password of the picked file"; save_log restore; fi
-tap_field 'Backup password' && adb shell input text "$PASSWORD" || fail "type the backup password"
+type_into 'Backup password' "$PASSWORD" || fail "type the backup password"
 hide_keyboard
 tap 'Open the backup' || fail "tap Open the backup"
 # The password check is slow on purpose; allow two waits.
