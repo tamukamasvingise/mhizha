@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { useDb } from '../shell/Records';
-import type { SettingsPage } from '../shell/navigation';
-import { List, Row, SmallButton } from '../ui/forms';
-import { Tappable, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { radius, size, space } from '../ui/tokens';
-import { hasPaymentDetails, setupCard } from './finishing';
-import { businessDetails, setFlag } from './store';
-import { numbers } from '../numbers';
+import { useDb } from '../../shell/Records';
+import type { SettingsPage } from '../../navigation';
+import { List, Row, SmallButton } from '../../ui/forms';
+import { Tappable, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { radius, size, space } from '../../ui/tokens';
+import { hasPaymentDetails, setupCard } from '../finishing';
+import { businessDetails, setFlag } from '../store';
+import { numbers } from '../../numbers';
 
 // The "Finish setting up" card at the top of Home, and the one link on the
 // first Invoice's confirm sheet when no payment details are saved.

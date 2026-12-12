@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Button, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { radius, size, space } from '../ui/tokens';
-import { signaturePath, signatureSvg, type Stroke } from './signature';
+import { Button, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { radius, size, space } from '../../ui/tokens';
+import { signaturePath, signatureSvg, type Stroke } from '../signature';
 
 /** A pad to draw a signature on with a finger. `onKeep` gets the SVG file text. */
 export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep: (svg: string) => void; keepLabel?: string }) {

@@ -3,20 +3,17 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Spec point 2: top-level modules under src/ import in one direction only,
-// lowest first: core → db → ledger → numbers and people → documents →
-// payments and opening → corrections → review → screens and shell.
+// Top-level modules under src/ import in one direction only, lowest first:
+// core → db → ledger → numbers and people → documents → payments and opening →
+// corrections → review → screens and shell. Small leaf modules (dates, help,
+// navigation, ui) sit low and import none of the features.
 // Tests are left out: a test may reach up to build what it needs.
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Imports that still close a cycle, allowed for now, and why each stays.
+// Imports that close a cycle, allowed, and why each stays.
 const allowed: Record<string, string> = {
   'screens -> shell': 'One layer: the shell holds the screens, and the screens read the records and open pages through it.',
-  'review -> shell': "Each fix names the page it opens (shell's Sub). Stays until navigation is reshaped (ticket 10).",
-  'setup -> opening': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
-  'setup -> screens': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
-  'setup -> shell': "Setup's screens sit at the top of setup, not in setup/screens. Tickets 03 and 07 are changing them; move them after.",
 };
 
 function sourceFiles(dir: string): string[] {

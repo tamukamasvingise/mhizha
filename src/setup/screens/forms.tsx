@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { refusal, wholeNumber } from '../core';
-import type { Db } from '../db';
-import { Choice, FieldGroup, TextField, Toggle } from '../ui/fields';
-import { Button, Tappable, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { lineHeight, radius, size, space, type } from '../ui/tokens';
-import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from './colour';
-import { longDate, MONTHS, todayAt, type PlainDate } from '../dates';
-import { fileText, fileUri, keepSignature, pickPicture } from './files';
-import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from './period';
-import { SalesBeforeStartForm } from '../opening/screens/OpeningParts';
-import { saveSalesTexts, salesTexts } from '../opening/openingForm';
+import { refusal, wholeNumber } from '../../core';
+import type { Db } from '../../db';
+import { Choice, FieldGroup, TextField, Toggle } from '../../ui/fields';
+import { Button, Tappable, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { lineHeight, radius, size, space, type } from '../../ui/tokens';
+import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from '../colour';
+import { longDate, MONTHS, todayAt, type PlainDate } from '../../dates';
+import { fileText, fileUri, keepSignature, pickPicture } from '../files';
+import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from '../period';
+import { SalesBeforeStartForm } from '../../opening/screens/OpeningParts';
+import { saveSalesTexts, salesTexts } from '../../opening/openingForm';
 import { SignaturePad } from './SignaturePad';
 import {
   businessDetails,
@@ -28,17 +28,17 @@ import {
   startDateLocked,
   type BusinessDetails,
   type FontName,
-} from './store';
-import { numbers as documentNumbers, DOCUMENT_TYPES, formatNumber, type DocumentType } from '../numbers';
-import { setSignature, theUser, userProblems, type UserDetails } from './user';
-import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from './finishing';
-import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
-import { people, type Address } from '../people';
-import { untagged } from '../people/phones';
-import { AddressFields } from '../people/screens/AddressFields';
-import { PhoneList } from '../people/screens/PhoneList';
-import { clearFixed, stepProblems, type StepId } from './wizard';
-import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from './setupForm';
+} from '../store';
+import { numbers as documentNumbers, DOCUMENT_TYPES, formatNumber, type DocumentType } from '../../numbers';
+import { setSignature, theUser, userProblems, type UserDetails } from '../user';
+import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from '../finishing';
+import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../../ui/MoreDetails';
+import { people, type Address } from '../../people';
+import { untagged } from '../../people/phones';
+import { AddressFields } from '../../people/screens/AddressFields';
+import { PhoneList } from '../../people/screens/PhoneList';
+import { clearFixed, stepProblems, type StepId } from '../wizard';
+import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from '../setupForm';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
 // the same forms on its own pages. `useSetupForm` holds what the User typed and

@@ -34,7 +34,7 @@ Deepen modules in place, without changing behaviour. Each ticket is one pull req
 
 - The More details modules (`customerMore`, `siteMore`, `openingMore`, `checkMore`): they already share `DetailGroup` and `summaryOf`.
 - The real seams with two adapters each: the database (`expo`/`node`), backups (`expo`/`node`) and reminders.
-- `db/checks.ts`: it is the set of checks run on Node's SQLite and on the real expo-sqlite, so it imports every feature on purpose.
+- `shell/dbChecks.ts` (was `db/checks.ts`): it is the set of checks run on Node's SQLite and on the real expo-sqlite, so it imports every feature on purpose. Ticket 08 moved it to `shell` because importing every feature puts it above them in the cycle test's order.
 - `core`: small and pure.
 
 ## Not yet specified

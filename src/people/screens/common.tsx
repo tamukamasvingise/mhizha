@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { today } from '../../dates';
 import { useDb } from '../../shell/Records';
-import type { Sub } from '../../shell/navigation';
+import type { Sub } from '../../navigation';
 import { space } from '../../ui/tokens';
 import { people, type People, type Place } from '..';
 

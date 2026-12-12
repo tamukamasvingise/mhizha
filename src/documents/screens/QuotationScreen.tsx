@@ -2,7 +2,7 @@ import { useReducer, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import type { Nav } from '../../people/screens/common';
-import { invoiceSteps } from '../../shell/navigation';
+import { invoiceSteps } from '../../navigation';
 import { longDate, longDateTime, todayAt } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';

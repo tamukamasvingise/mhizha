@@ -18,7 +18,7 @@ import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
 import type { Issued } from '..';
-import { invoiceSteps } from '../../shell/navigation';
+import { invoiceSteps } from '../../navigation';
 import { isBad, STATUS_WORDS, useDocuments } from './common';
 import { QuotationScreen } from './QuotationScreen';
 

@@ -1,17 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useDb } from '../shell/Records';
-import type { SettingsPage } from '../shell/navigation';
-import { HowThisWorks } from '../help/HowThisWorks';
-import type { HowTopicId } from '../help/help';
-import { Toggle } from '../ui/fields';
-import { Icon } from '../ui/Icon';
-import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { lineHeight, radius, size, space, type } from '../ui/tokens';
-import { longDate } from '../dates';
-import { BRAND_COLOURS } from './colour';
-import { fileUri } from './files';
+import { useDb } from '../../shell/Records';
+import type { SettingsPage } from '../../navigation';
+import { HowThisWorks } from '../../help/HowThisWorks';
+import type { HowTopicId } from '../../help/help';
+import { Toggle } from '../../ui/fields';
+import { Icon } from '../../ui/Icon';
+import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { lineHeight, radius, size, space, type } from '../../ui/tokens';
+import { longDate } from '../../dates';
+import { BRAND_COLOURS } from '../colour';
+import { fileUri } from '../files';
 import {
   BusinessForm,
   FormError,
@@ -29,12 +29,12 @@ import {
   useSetupForm,
   type SetupForm,
 } from './forms';
-import { openingBalances } from '../opening';
-import { OpeningBalancesForm } from '../opening/screens/OpeningParts';
-import { salesBlank } from '../opening/openingForm';
-import { phoneHasLock, unlockWithPhone } from './lock';
-import { periodLabel } from './period';
-import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from './finishing';
+import { openingBalances } from '../../opening';
+import { OpeningBalancesForm } from '../../opening/screens/OpeningParts';
+import { salesBlank } from '../../opening/openingForm';
+import { phoneHasLock, unlockWithPhone } from '../lock';
+import { periodLabel } from '../period';
+import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from '../finishing';
 import {
   businessDetails,
   periodSetting,
@@ -43,9 +43,9 @@ import {
   startDateLocked,
   flag,
   setFlag,
-} from './store';
-import { formatNumber, numbers as documentNumbers } from '../numbers';
-import { theUser } from './user';
+} from '../store';
+import { formatNumber, numbers as documentNumbers } from '../../numbers';
+import { theUser } from '../user';
 
 // Settings in five groups (You, Your business, Documents, Records, This phone)
 // and the short pages they open. Every silent default can be changed here.

@@ -1,7 +1,7 @@
 // Where the User is in the app shell, and how the four tabs, Settings and the
 // phone's back button move between places. Plain TypeScript, free of React.
 
-import type { HowTopicId } from '../help/help';
+import type { HowTopicId } from './help/help';
 
 export type TabId = 'home' | 'customers' | 'documents' | 'money';
 export type TabIcon = 'home' | 'people' | 'doc' | 'wallet';

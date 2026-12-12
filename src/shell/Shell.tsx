@@ -17,7 +17,7 @@ import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
 import { BackupRows, BackupScreen } from '../backup/screens/BackupScreen';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
-import { SettingsGroups, SettingsPageScreen } from '../setup/SettingsPages';
+import { SettingsGroups, SettingsPageScreen } from '../setup/screens/SettingsPages';
 import { openLink } from '../people/screens/common';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
@@ -44,7 +44,7 @@ import {
   type SettingsPage,
   type Sub,
   type TabId,
-} from './navigation';
+} from '../navigation';
 
 // The app shell: top bar with the Mhizha mark and Settings, the current tab,
 // the New button and the four bottom tabs.

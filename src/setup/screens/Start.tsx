@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RestoreScreen } from '../backup/screens/RestoreScreen';
-import { untagged, type Phone } from '../people/phones';
-import { PhoneList } from '../people/screens/PhoneList';
-import { useDb } from '../shell/Records';
-import { TextField } from '../ui/fields';
-import { Icon, Mark } from '../ui/Icon';
-import { Button, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { lineHeight, size, space, type } from '../ui/tokens';
+import { RestoreScreen } from '../../backup/screens/RestoreScreen';
+import { untagged, type Phone } from '../../people/phones';
+import { PhoneList } from '../../people/screens/PhoneList';
+import { useDb } from '../../shell/Records';
+import { TextField } from '../../ui/fields';
+import { Icon, Mark } from '../../ui/Icon';
+import { Button, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { lineHeight, size, space, type } from '../../ui/tokens';
 import { FormError, today } from './forms';
-import { phoneHasLock, unlockWithPhone } from './lock';
-import { finishQuickStart, startWithUser, type QuickStartStep } from './quickStart';
-import { refusal } from '../core';
-import { flag, setupStatus } from './store';
-import { theUser, userProblems } from './user';
+import { phoneHasLock, unlockWithPhone } from '../lock';
+import { finishQuickStart, startWithUser, type QuickStartStep } from '../quickStart';
+import { refusal } from '../../core';
+import { flag, setupStatus } from '../store';
+import { theUser, userProblems } from '../user';
 
 // What the app opens on: the quick start on a new install (Welcome, your name
 // and number, Restore from backup, App lock), then the app itself, behind the

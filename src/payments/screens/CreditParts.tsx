@@ -9,7 +9,7 @@ import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import { SIGN_TITLE, SignatureAsk } from '../../setup/SignatureAsk';
+import { SIGN_TITLE, SignatureAsk } from '../../setup/screens/SignatureAsk';
 import { signer } from '../../setup/user';
 import { useDb } from '../../shell/Records';
 import { usePayments } from './PaymentScreen';

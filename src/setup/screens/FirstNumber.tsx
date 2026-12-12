@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { useDb } from '../shell/Records';
-import { TextField } from '../ui/fields';
-import { SmallButton } from '../ui/forms';
-import { Button, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { space } from '../ui/tokens';
-import { useProblems } from '../ui/problems';
-import { numbers, DOCUMENT_TYPES, type DocumentType } from '../numbers';
+import { useDb } from '../../shell/Records';
+import { TextField } from '../../ui/fields';
+import { SmallButton } from '../../ui/forms';
+import { Button, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { space } from '../../ui/tokens';
+import { useProblems } from '../../ui/problems';
+import { numbers, DOCUMENT_TYPES, type DocumentType } from '../../numbers';
 
 // "Number: INV-0001 · Change" on the confirm step of the first Document of a
 // type, so a User with old numbering can carry on from it. Gone once one is

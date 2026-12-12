@@ -25,7 +25,7 @@ import { customerOwes, postEntry, reverseEntry } from '../ledger';
 import { people, readPhones, type Phone } from '../people';
 import { appliedTo } from '../ledger/allocations';
 import { payments } from '../payments';
-import type { Sub } from '../shell/navigation';
+import type { Sub } from '../navigation';
 import { periodContaining } from '../setup/period';
 import { periodSetting, setupStatus, startDate } from '../setup/store';
 import { DOCUMENT_TYPES, type DocumentType } from '../numbers';

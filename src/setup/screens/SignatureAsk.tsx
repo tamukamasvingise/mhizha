@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
-import { useDb } from '../shell/Records';
-import { Sheet, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { keepSignature } from './files';
+import { useDb } from '../../shell/Records';
+import { Sheet, styles as parts } from '../../ui/parts';
+import { useColours } from '../../ui/theme';
+import { keepSignature } from '../files';
 import { FormError } from './forms';
 import { SignaturePad } from './SignaturePad';
-import { setSignature, signer } from './user';
+import { setSignature, signer } from '../user';
 
 // The first Issue of any Document with no signature drawn asks for it, once:
 // "Draw your signature", then "Save and issue" keeps it and the Document is
