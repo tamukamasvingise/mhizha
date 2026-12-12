@@ -12,8 +12,8 @@ How a version reaches Users (spec sections 2 and 14). The workflows are `.github
 ## Each release
 
 1. On a branch: set `version` in `package.json` (for example `1.2.0`), add its notes at the top of `src/release/changes.ts`, run `pnpm sample-db` and commit `src/release/samples/mhizha-1.2.0.db`. Merge to main once CI passes.
-2. Tag the merged commit on main: `git tag v1.2.0` and `git push origin v1.2.0`.
-3. Release runs the whole of CI on that commit. Once it passes, approve the `release` environment. It signs `mhizha.apk` with the release key and makes a draft release with the APK, its checksum and the notes.
+2. Wait for main's CI run on the merged commit to pass, then tag that commit: `git tag v1.2.0` and `git push origin v1.2.0`.
+3. Release checks the tag and reuses main's passing CI run on that commit (its first job names the run). Without one (tagged too early, or main's run failed), it runs the whole of CI itself first. Then approve the `release` environment. It signs `mhizha.apk` with the release key and makes a draft release with the APK, its checksum and the notes.
 4. On the Galaxy S22 Ultra, download `mhizha.apk` from the draft and do each line of the release checklist in its notes (`src/release/checklist.ts`). Edit the draft to tick each box.
 5. Publish the release. The site then moves to it: the Download button, the checksum and `version.json`, which the app's update check reads. If a box is not ticked, the site stays on the previous release and the Site run says which.
 
