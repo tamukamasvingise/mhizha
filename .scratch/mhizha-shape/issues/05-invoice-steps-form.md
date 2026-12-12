@@ -8,6 +8,6 @@
 
 **Status:** done
 
-- [ ] `InvoiceSteps.tsx` no longer imports `parseUsd`, `parseQuantity` or `parsePercent`
-- [ ] Every rule the screen applied has a Vitest test at the new module's interface
+- [x] `InvoiceSteps.tsx` no longer imports `parseUsd`, `parseQuantity` or `parsePercent`
+- [x] Every rule the screen applied has a Vitest test at the new module's interface
 - [ ] The launch check and smoke run pass unchanged
