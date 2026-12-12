@@ -10,7 +10,8 @@ import { documents } from '../documents';
 import { customerOwes } from '../ledger';
 import { openingBalances } from '../opening';
 import { payments } from '../payments';
-import { emptyBusiness, saveBusinessDetails, saveFile, startNew, documentCounters, nextNumber } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup/store';
+import { formatNumber, numbers } from '../numbers';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
 import { businessDetails, businessSetUp, quotationValidDays } from '../setup/store';
@@ -599,7 +600,7 @@ dbChecks.push({
       const done = replaceRecords({ unpacked, lastIssued: { INV: 2 }, current: db, io });
       if (!done.ok) throw new CheckFailed(`restore failed: ${done.message}`);
       same(done.db.get('SELECT count(*) AS n FROM customer')?.n, 1, "the Backup's Customers");
-      same(documentCounters(done.db).map(nextNumber), ['QUO-0001', 'INV-0003', 'REC-0001', 'REF-0001'], 'numbering continues');
+      same(numbers(done.db).counters().map((c) => formatNumber(c.prefix, c.next)), ['QUO-0001', 'INV-0003', 'REC-0001', 'REF-0001'], 'numbering continues');
       same(missingNumbers(done.db).map((m) => [m.type, m.first, m.last]), [['INV', 2, 2]], 'the numbers issued after the Backup');
       same(done.checks.failed, false, 'the ledger checks after the Restore');
       throws(() => done.db.run('DELETE FROM restore_missing'), 'a deleted missing number');
@@ -637,7 +638,7 @@ dbChecks.push({
       d.setJob(id, job);
       d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1000, unitPrice: 5000 }]);
       d.setReentryDate(id, '2026-11-27');
-      same([d.issue(id), d.issued(id).issueDate, documentCounters(done.db).map(nextNumber)[1]], ['INV-0001', '2026-11-27', 'INV-0003'], 'entered again');
+      same([d.issue(id), d.issued(id).issueDate, numbers(done.db).counters().map((c) => formatNumber(c.prefix, c.next))[1]], ['INV-0001', '2026-11-27', 'INV-0003'], 'entered again');
       throws(() => done.db.run('UPDATE document SET reentry_number = NULL WHERE id = ?', [id]), 'a changed number entered again');
       reentry(done.db, clock).markLost('INV', 2, 'No copy survives');
       throws(() => done.db.run("UPDATE lost_number SET reason = 'x'"), 'a changed Lost number');

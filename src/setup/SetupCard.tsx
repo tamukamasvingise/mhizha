@@ -7,7 +7,8 @@ import { Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { radius, size, space } from '../ui/tokens';
 import { hasPaymentDetails, setupCard } from './finishing';
-import { businessDetails, firstIssueNumber, hideSetupCard } from './store';
+import { businessDetails, hideSetupCard } from './store';
+import { numbers } from '../numbers';
 
 // The "Finish setting up" card at the top of Home, and the one link on the
 // first Invoice's confirm sheet when no payment details are saved.
@@ -51,7 +52,7 @@ export function SetupCard({ onOpen }: { onOpen: (page: SettingsPage) => void }) 
 export function AddPaymentLink({ onOpen }: { onOpen: () => void }) {
   const c = useColours();
   const db = useDb();
-  if (!firstIssueNumber(db, 'INV') || hasPaymentDetails(businessDetails(db))) return null;
+  if (!numbers(db).firstIssued('INV') || hasPaymentDetails(businessDetails(db))) return null;
   return (
     <Tappable accessibilityRole="link" onPress={onOpen} style={local.link}>
       <Text style={[parts.body, parts.strong, local.underline, { color: c.fg }]}>Add how Customers pay you</Text>

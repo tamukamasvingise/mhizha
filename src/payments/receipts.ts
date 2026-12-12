@@ -8,7 +8,8 @@ import type { Db } from '../db';
 import type { FrozenCopy } from '../documents';
 import { InputError, noAddress, people } from '../people';
 import { TIME_ZONE, todayAt } from '../dates';
-import { businessDetails, documentCounters, formatNumber } from '../setup/store';
+import { businessDetails } from '../setup/store';
+import { numbers } from '../numbers';
 import { signer, SIGNATURE_NEEDED } from '../setup/user';
 
 const NO_SITE: FrozenCopy['site'] = {
@@ -24,15 +25,6 @@ export function listed(items: readonly string[]): string {
 }
 
 type MoneyType = 'REC' | 'REF';
-
-/** A sequence (REC or REF), and the number the next Document of it gets. */
-export function counterOf(db: Db, type: MoneyType) {
-  const c = documentCounters(db).find((x) => x.type === type)!;
-  return { ...c, next: c.lastNumber == null ? c.startingNumber : c.lastNumber + 1 };
-}
-
-/** The REC sequence, and the number the next Receipt gets. */
-export const receiptCounter = (db: Db) => counterOf(db, 'REC');
 
 /** Entered again after a Restore: the number it was first issued under, and the day. */
 export type Reentry = { number: number; issueDate: string };
@@ -51,11 +43,10 @@ export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: str
   if (!signedBy) throw new InputError({ signature: SIGNATURE_NEEDED });
   const issuedAt = new Date(r.at).toISOString();
   const issueDate = r.reentry?.issueDate ?? todayAt(r.at);
-  const c = counterOf(db, type);
+  const docNumbers = numbers(db);
   // Entered again: its own number; the Restore already moved the counter past it.
-  const n = r.reentry?.number ?? c.next;
-  const number = formatNumber(c.prefix, n);
-  if (!r.reentry) db.update('document_counter', String(db.get('SELECT id FROM document_counter WHERE type = ?', [type])!.id), { last_number: c.next });
+  const n = r.reentry?.number ?? docNumbers.take(type);
+  const number = docNumbers.printed(type, n);
   const cust = people(db, () => issueDate).customer(r.customerId);
   const jobs = [...new Set(r.jobIds)];
   const frozen: FrozenCopy = {

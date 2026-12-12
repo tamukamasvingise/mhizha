@@ -35,7 +35,7 @@ import { appliedTo } from '../payments/allocations';
 import { creditHeld } from '../payments/credit';
 import { LIVE, moveDepositToCredit, quotationFamily } from '../payments/deposits';
 import { longDateTime, todayAt } from '../dates';
-import { DOCUMENT_TYPES, type DocumentType } from '../setup/store';
+import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { isCancelled, undoWriteOffRecord, undoWriteOffsOn, writeOffsOf, writtenOff } from './records';
 
 export { cancellationOf, replacementOf, writeOffsOf, writtenOff, type Cancelled, type WriteOff } from './records';

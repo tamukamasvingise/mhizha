@@ -26,7 +26,8 @@ import { people, readPhones, type Phone } from '../people';
 import { appliedTo, payments } from '../payments';
 import type { Sub } from '../shell/navigation';
 import { periodContaining } from '../setup/period';
-import { DOCUMENT_TYPES, periodSetting, setupStatus, startDate, type DocumentType } from '../setup/store';
+import { periodSetting, setupStatus, startDate } from '../setup/store';
+import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { reentry } from '../reentry';
 
 import { ADJUSTMENT_SOURCE } from './adjustments';

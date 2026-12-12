@@ -25,12 +25,13 @@ import { lastRecordedAt, postEntry } from '../ledger';
 import { addressLine, InputError, phoneText } from '../people';
 import type { ReceiptPrint } from '../pdf/receipt';
 import { receiptName } from '../opening';
-import { businessDetails, formatNumber, startDate } from '../setup/store';
+import { businessDetails, startDate } from '../setup/store';
+import { numbers } from '../numbers';
 import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
 import { appliedTo } from './allocations';
 import { applyCredit, appliesCredit, creditFrom, creditHeld } from './credit';
 import { appliedFrom, depositHeld, moveDepositToCredit } from './deposits';
-import { issueReceipt, listed, receiptCounter, type Reentry } from './receipts';
+import { issueReceipt, listed, type Reentry } from './receipts';
 import { reentryProblems } from '../reentry/records';
 import { refunds, type RefundInput } from './refunds';
 
@@ -354,7 +355,7 @@ export function payments(db: Db, clock: () => number) {
       const { number, issueDate } = input.reentry;
       Object.assign(problems, reentryProblems(db, 'REC', number, issueDate));
       if (!problems.number && !problems.issueDate && !problems.dateReceived && input.dateReceived > issueDate) {
-        const printed = formatNumber(receiptCounter(db).prefix, number);
+        const printed = numbers(db).printed('REC', number);
         problems.dateReceived = `The money was received after ${printed} was issued, ${shortDate(issueDate)}. Pick that day or an earlier one.`;
       }
     }
@@ -555,9 +556,10 @@ export function payments(db: Db, clock: () => number) {
     /** What saving would do: the problems that stop it, the warnings, and the Receipt numbers it issues. */
     check(input: PaymentInput): { problems: Record<string, string>; warnings: string[]; receipts: string[] } {
       const { problems, warnings } = problemsOf(input);
-      const c = receiptCounter(db);
-      if (input.reentry) return { problems, warnings, receipts: [formatNumber(c.prefix, input.reentry.number)] };
-      return { problems, warnings, receipts: groups(input).map((_, i) => formatNumber(c.prefix, c.next + i)) };
+      const receipts = numbers(db);
+      if (input.reentry) return { problems, warnings, receipts: [receipts.printed('REC', input.reentry.number)] };
+      const next = receipts.next('REC');
+      return { problems, warnings, receipts: groups(input).map((_, i) => receipts.printed('REC', next + i)) };
     },
 
     /**

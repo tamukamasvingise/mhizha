@@ -9,7 +9,7 @@
 import type { Db } from '../db';
 import { InputError } from '../people';
 import { todayAt } from '../dates';
-import type { DocumentType } from '../setup/store';
+import type { DocumentType } from '../numbers';
 import {
   draftFor,
   issuedUnder,

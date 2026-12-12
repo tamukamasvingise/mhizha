@@ -15,25 +15,20 @@ import { SignaturePad } from './SignaturePad';
 import {
   businessDetails,
   choosePeriod,
-  DOCUMENT_TYPES,
-  documentCounters,
   emptyBusiness,
   FONTS,
-  formatNumber,
-  nextNumber,
   pendingPeriod,
   periodSetting,
   problemsWith,
   saveBusinessDetails,
   setStartDate,
-  setStartingNumber,
   SetupError,
   startDate,
   startDateLocked,
   type BusinessDetails,
-  type DocumentType,
   type FontName,
 } from './store';
+import { numbers as documentNumbers, DOCUMENT_TYPES, formatNumber, type DocumentType } from '../numbers';
 import { setSignature, theUser, userProblems, type UserDetails } from './user';
 import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from './finishing';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../ui/MoreDetails';
@@ -61,7 +56,7 @@ export function useSetupForm(db: Db) {
   const [business, setBusiness] = useState<BusinessDetails>(() => businessDetails(db) ?? emptyBusiness());
   const [numbers, setNumbers] = useState<Record<DocumentType, string>>(() => {
     const out = {} as Record<DocumentType, string>;
-    for (const c of documentCounters(db)) out[c.type] = String(c.startingNumber);
+    for (const c of documentNumbers(db).counters()) out[c.type] = String(c.startingNumber);
     return out;
   });
   const [start, setStart] = useState(() => {
@@ -148,12 +143,12 @@ export function useSetupForm(db: Db) {
     if (BUSINESS_STEPS.includes(step)) return saveBusiness(stepProblems(step, business));
     if (step === 'numbers') {
       const found: Errors = {};
-      for (const c of documentCounters(db)) {
+      for (const c of documentNumbers(db).counters()) {
         if (c.locked) continue;
         const text = numbers[c.type].trim();
         const n = /^\d+$/.test(text) ? Number(text) : NaN;
         try {
-          if (n !== c.startingNumber) setStartingNumber(db, c.type, n);
+          if (n !== c.startingNumber) documentNumbers(db).setStart(c.type, n);
         } catch (e) {
           found[c.type] = message(e);
         }
@@ -530,7 +525,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
   const { db, numbers, setNumbers, errors } = form;
   return (
     <>
-      {documentCounters(db).map((counter) => {
+      {documentNumbers(db).counters().map((counter) => {
         const name = DOCUMENT_TYPES[counter.type].plural;
         if (counter.locked)
           return (
@@ -538,7 +533,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
               <Text style={[local.label, { color: c.fg }]}>{`First ${name.slice(0, -1)} number`}</Text>
               <Text style={[parts.body, { color: c.fg }]}>{formatNumber(counter.prefix, counter.startingNumber)}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                {`Locked: ${name} have been Issued. Next is ${nextNumber(counter)}.`}
+                {`Locked: ${name} have been Issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
               </Text>
             </View>
           );

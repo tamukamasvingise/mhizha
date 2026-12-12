@@ -6,7 +6,8 @@ import { SmallButton } from '../ui/forms';
 import { Button, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { space } from '../ui/tokens';
-import { DOCUMENT_TYPES, firstIssueNumber, setStartingNumber, SetupError, type DocumentType } from './store';
+import { SetupError } from './store';
+import { numbers, DOCUMENT_TYPES, type DocumentType } from '../numbers';
 
 // "Number: INV-0001 · Change" on the confirm step of the first Document of a
 // type, so a User with old numbering can carry on from it. Gone once one is
@@ -18,18 +19,18 @@ export function FirstNumber({ type, onChanged }: { type: DocumentType; onChanged
   const [changing, setChanging] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
-  const number = firstIssueNumber(db, type);
+  const number = numbers(db).firstIssued(type);
   if (!number) return null;
 
   const save = () => {
     const n = /^\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
     try {
-      setStartingNumber(db, type, n);
+      numbers(db).setStart(type, n);
       setChanging(false);
       setText('');
       setError(undefined);
       onChanged();
-      AccessibilityInfo.announceForAccessibility(`Number changed to ${firstIssueNumber(db, type)}.`);
+      AccessibilityInfo.announceForAccessibility(`Number changed to ${numbers(db).firstIssued(type)}.`);
     } catch (e) {
       if (!(e instanceof SetupError)) throw e;
       setError(e.message);
