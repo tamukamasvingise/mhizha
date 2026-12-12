@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { HowThisWorks } from '../../help/HowThisWorks';
-import { formatUsd, InputError, parseUsd, refusal } from '../../core';
+import { formatUsd, InputError, refusal } from '../../core';
 import { longDate, shortDate } from '../../dates';
 import { useCorrections } from '../../corrections/screens/CorrectionParts';
-import { customerProblems, noAddress, untagged, type CustomerDetails } from '../../people';
+import { noAddress, untagged, type CustomerDetails } from '../../people';
 import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
@@ -19,14 +19,12 @@ import {
   monthName,
   openingBalances,
   openingLine,
-  readMonthTotals,
-  salesBeforeStart,
-  setSalesBeforeStart,
   type OpeningItem,
   type OpeningKind,
   type Openings,
 } from '..';
 import { openingMoreDetails } from '../openingMore';
+import { openingFrom } from '../openingForm';
 
 // The Opening balance parts the Customer screen, the setup step and Settings
 // share: the list of items, the sheet that adds one, the sheet that shows one
@@ -158,11 +156,9 @@ export function AddOpeningSheet({
   };
 
   const save = () => {
-    const parsed = parseUsd(amountText);
-    const found: Record<string, string> = {};
-    if (!parsed.ok) found.amount = amountText.trim() === '' ? 'Enter the amount, more than US$0.00.' : parsed.message;
-    if (who === NEW_CUSTOMER) Object.assign(found, customerProblems(newCustomer));
-    if (Object.keys(found).length) return setProblems(found);
+    const read = openingFrom({ kind, amount: amountText, oldNumber, oldDate, note, jobId }, who === NEW_CUSTOMER ? newCustomer : null);
+    if (!read.ok) return setProblems(read.problems);
+    const item = read.value;
     const saved = attempt(
       () =>
         db.transaction(() => {
@@ -170,15 +166,7 @@ export function AddOpeningSheet({
             who === NEW_CUSTOMER
               ? p.addCustomer({ ...newCustomer, firstSiteName: '', note: '' })
               : who;
-          ob.add({
-            customerId: id,
-            kind,
-            oldNumber,
-            oldDate: oldDate || null,
-            amount: parsed.ok ? parsed.cents : 0,
-            note,
-            jobId: jobId || null,
-          });
+          ob.add({ ...item, customerId: id });
         }),
       {
         quiet: true,
@@ -190,7 +178,7 @@ export function AddOpeningSheet({
       },
     );
     if (!saved) return;
-    onSaved(`Opening balance of ${formatUsd(parsed.ok ? parsed.cents : 0)} added.`);
+    onSaved(`Opening balance of ${formatUsd(item.amount)} added.`);
   };
 
   if (more.open)
@@ -472,23 +460,6 @@ export function SalesBeforeStartForm({
       ))}
     </View>
   );
-}
-
-/** What the sales form starts with: what was entered, in dollars, or empty. */
-export function salesTexts(db: ReturnType<typeof useDb>): Record<string, string> {
-  return Object.fromEntries(salesBeforeStart(db).map((m) => [m.month, m.amount === null ? '' : (m.amount / 100).toFixed(2)]));
-}
-
-/** Saves the sales typed in. Returns the problems by month; empty when saved. */
-export function saveSalesTexts(db: ReturnType<typeof useDb>, texts: Readonly<Record<string, string>>): Record<string, string> {
-  const { totals, problems } = readMonthTotals(texts);
-  if (Object.keys(problems).length) return problems;
-  return refusal(() => setSalesBeforeStart(db, totals))?.problems ?? {};
-}
-
-/** True when no month before the Start date has a sales total. */
-export function salesBlank(db: ReturnType<typeof useDb>): boolean {
-  return salesBeforeStart(db).every((m) => m.amount === null);
 }
 
 function ProblemLine({ text }: { text: string }) {

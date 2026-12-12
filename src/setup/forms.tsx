@@ -8,10 +8,11 @@ import { Button, Tappable, styles as parts } from '../ui/parts';
 import { useColours } from '../ui/theme';
 import { lineHeight, radius, size, space, type } from '../ui/tokens';
 import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from './colour';
-import { dateFromParts, longDate, MONTHS, todayAt, type PlainDate } from '../dates';
+import { longDate, MONTHS, todayAt, type PlainDate } from '../dates';
 import { fileText, fileUri, keepSignature, pickPicture } from './files';
 import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from './period';
-import { SalesBeforeStartForm, saveSalesTexts, salesTexts } from '../opening/screens/OpeningParts';
+import { SalesBeforeStartForm } from '../opening/screens/OpeningParts';
+import { saveSalesTexts, salesTexts } from '../opening/openingForm';
 import { SignaturePad } from './SignaturePad';
 import {
   businessDetails,
@@ -37,6 +38,7 @@ import { untagged } from '../people/phones';
 import { AddressFields } from '../ui/AddressFields';
 import { PhoneList } from '../ui/PhoneList';
 import { clearFixed, stepProblems, type StepId } from './wizard';
+import { numberTexts, saveStartingNumbers, startFrom, startingNumberFrom, startTexts, validityFrom } from './setupForm';
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
 // the same forms on its own pages. `useSetupForm` holds what the User typed and
@@ -52,15 +54,8 @@ const notSaved = (save: () => void): string | null => refusal(save)?.message ?? 
 
 export function useSetupForm(db: Db) {
   const [business, setBusiness] = useState<BusinessDetails>(() => businessDetails(db) ?? emptyBusiness());
-  const [numbers, setNumbers] = useState<Record<DocumentType, string>>(() => {
-    const out = {} as Record<DocumentType, string>;
-    for (const c of documentNumbers(db).counters()) out[c.type] = String(c.startingNumber);
-    return out;
-  });
-  const [start, setStart] = useState(() => {
-    const [y, m, d] = startDate(db).split('-');
-    return { day: String(Number(d)), month: String(Number(m)), year: y! };
-  });
+  const [numbers, setNumbers] = useState<Record<DocumentType, string>>(() => numberTexts(db));
+  const [start, setStart] = useState(() => startTexts(startDate(db)));
   const [period, setPeriod] = useState<PeriodSetting>(() => pendingPeriod(db, today())?.setting ?? periodSetting(db, today()));
   // The 12 months before the Start date; read again when the Start date moves.
   const [sales, setSales] = useState<Record<string, string>>(() => salesTexts(db));
@@ -111,13 +106,12 @@ export function useSetupForm(db: Db) {
       return !problem;
     }
     if (step === 'validity') {
-      const days = /^\d+$/.test(validDays.trim()) ? Number(validDays.trim()) : NaN;
-      const next = { ...business, quotationValidDays: days };
-      const problems = stepProblems('validity', next);
-      if (Object.keys(problems).length) {
-        setErrors(problems);
+      const read = validityFrom(validDays, business);
+      if (!read.ok) {
+        setErrors(read.problems);
         return false;
       }
+      const next = read.value;
       setBusiness(next);
       const problem = notSaved(() => saveBusinessDetails(db, next, today()));
       if (problem) setErrors({ form: problem });
@@ -125,23 +119,17 @@ export function useSetupForm(db: Db) {
     }
     if (BUSINESS_STEPS.includes(step)) return saveBusiness(stepProblems(step, business));
     if (step === 'numbers') {
-      const found: Errors = {};
-      for (const c of documentNumbers(db).counters()) {
-        if (c.locked) continue;
-        const text = numbers[c.type].trim();
-        const n = /^\d+$/.test(text) ? Number(text) : NaN;
-        const problem = n === c.startingNumber ? null : notSaved(() => documentNumbers(db).setStart(c.type, n));
-        if (problem) found[c.type] = problem;
-      }
+      const found = saveStartingNumbers(db, numbers);
       setErrors(found);
       return Object.keys(found).length === 0;
     }
     if (step === 'start') {
-      const date = dateFromParts(start.day, start.month, start.year);
-      if (!date) {
-        setErrors({ start: 'Enter a real day, such as 1 11 2026 for 1 November 2026.' });
+      const read = startFrom(start);
+      if (!read.ok) {
+        setErrors(read.problems);
         return false;
       }
+      const date = read.value;
       const problem = notSaved(() => setStartDate(db, date, today()));
       if (problem) {
         setErrors({ start: problem });
@@ -509,7 +497,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
             </View>
           );
         const text = numbers[counter.type];
-        const n = /^\d+$/.test(text.trim()) ? Number(text) : null;
+        const n = startingNumberFrom(text);
         return (
           <TextField
             key={counter.type}
@@ -536,7 +524,8 @@ export function StartForm({ form }: { form: SetupForm }) {
         <Text style={[parts.small, { color: c.label }]}>Fixed once you issue a Document or add an Opening balance.</Text>
       </View>
     );
-  const date = dateFromParts(start.day, start.month, start.year);
+  const read = startFrom(start);
+  const date = read.ok ? read.value : null;
   return (
     <>
       <View style={local.dateRow}>
