@@ -40,7 +40,7 @@ const ownBusiness = () => ({
   ...businessDetails(db)!,
   name: 'Demo Building Services',
   phones: [{ number: '024 270 1234', tag: 'Business' }],
-  address: { ...businessDetails(db)!.address, line1: '8 Cambridge Close', suburb: 'Kamfinsa', city: 'Harare' },
+  address: { ...businessDetails(db)!.address, lines: '8 Cambridge Close', suburb: 'Kamfinsa', city: 'Harare' },
 });
 
 const ticks = () => Object.fromEntries(setupCard(db).items.map((x) => [x.id, x.done]));
@@ -96,8 +96,8 @@ describe('the Finish setting up card', () => {
 
 describe('Set up your Business', () => {
   it('needs its own name, a phone, and the street, suburb and town', () => {
-    const empty = { ...ownBusiness(), name: ' ', phones: [], address: { line1: '', building: '', suburb: '', city: '', province: '', country: 'Zimbabwe' } };
-    expect(Object.keys(businessSetUpProblems(empty)).sort()).toEqual(['city', 'line1', 'name', 'phones', 'suburb']);
+    const empty = { ...ownBusiness(), name: ' ', phones: [], address: { lines: '', building: '', suburb: '', city: '', province: '', country: 'Zimbabwe' } };
+    expect(Object.keys(businessSetUpProblems(empty)).sort()).toEqual(['address.city', 'address.lines', 'address.suburb', 'name', 'phones']);
     expect(() => saveYourBusiness(db, empty, TODAY)).toThrow(SetupError);
     expect(businessSetUp(db)).toBe(false);
   });

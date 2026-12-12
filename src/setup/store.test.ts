@@ -27,6 +27,7 @@ import {
   type BusinessDetails,
 } from './store';
 import { untagged } from '../people/phones';
+import { addressLine, noAddress } from '../people';
 
 let counter = 0;
 const random = (n: number) => {
@@ -58,7 +59,7 @@ const demo: BusinessDetails = {
   whatWeDo: 'Plumbing, tiling and building',
   phones: [{ number: '+263 77 123 4567', tag: 'Business' }],
   email: 'demo@example.com',
-  address: { line1: '12 Example Road', building: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
+  address: { lines: '12 Example Road', building: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
 };
 
 describe('first open', () => {
@@ -126,10 +127,12 @@ describe('Business details', () => {
     expect(businessDetails(db)?.phones).toEqual(phones);
   });
 
-  it('keep the Building or complex in the second address line, and take Zimbabwe as the Country', () => {
-    expect(emptyBusiness().address.country).toBe('Zimbabwe');
+  it('keep the same Address as a Customer: saved and read back whole, and printed on one line as before', () => {
+    expect(emptyBusiness().address).toEqual({ ...noAddress, country: 'Zimbabwe' });
     saveBusinessDetails(db, { ...demo, address: { ...demo.address, building: 'Unit 4 Eastgate', country: '' } }, TODAY);
-    expect(businessDetails(db)?.address).toMatchObject({ building: 'Unit 4 Eastgate', country: 'Zimbabwe' });
+    const address = businessDetails(db)!.address;
+    expect(address).toEqual({ lines: '12 Example Road', building: 'Unit 4 Eastgate', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' });
+    expect(addressLine(address, address.country)).toBe('Unit 4 Eastgate, 12 Example Road, Avondale, Harare');
   });
 
   it('say how many days Quotations are valid for: 30 until changed, from 1 to 365', () => {
