@@ -17,14 +17,13 @@ import {
 import { finishQuickStart, startWithUser } from './quickStart';
 import {
   businessDetails,
-  businessSetUp,
-  hideSetupCard,
-  markOpeningQuestionAsked,
   saveBusinessDetails,
   saveFile,
   setStartDate,
   startDate,
   startDateLocked,
+  flag,
+  setFlag,
 } from './store';
 import { setSignature, theUser } from './user';
 
@@ -60,7 +59,7 @@ describe('the Finish setting up card', () => {
   it('ticks Set up your Business once its own name, phone and address are saved', () => {
     saveYourBusiness(db, ownBusiness(), TODAY);
     expect(ticks().business).toBe(true);
-    expect(businessSetUp(db)).toBe(true);
+    expect(flag(db, 'businessSetUp')).toBe(true);
   });
 
   it('ticks Your profile once the signature is drawn', () => {
@@ -88,7 +87,7 @@ describe('the Finish setting up card', () => {
   it('goes for good on Hide, and Settings then names what is not finished', () => {
     expect(notFinishedLine(db)).toBeNull();
     saveBusinessDetails(db, { ...businessDetails(db)!, bankName: 'CBZ' }, TODAY);
-    hideSetupCard(db);
+    setFlag(db, 'setupCardHidden', true);
     expect(setupCard(db).show).toBe(false);
     expect(notFinishedLine(db)).toBe('Not finished: Business details, signature, logo');
   });
@@ -99,7 +98,7 @@ describe('Set up your Business', () => {
     const empty = { ...ownBusiness(), name: ' ', phones: [], address: { lines: '', building: '', suburb: '', city: '', province: '', country: 'Zimbabwe' } };
     expect(Object.keys(businessSetUpProblems(empty)).sort()).toEqual(['address.city', 'address.lines', 'address.suburb', 'name', 'phones']);
     expect(() => saveYourBusiness(db, empty, TODAY)).toThrow(InputError);
-    expect(businessSetUp(db)).toBe(false);
+    expect(flag(db, 'businessSetUp')).toBe(false);
   });
 
   it('stops the User standing in for the Business', () => {
@@ -112,7 +111,7 @@ describe('Set up your Business', () => {
     expect(needsOpeningQuestion(db)).toBe(false);
     saveYourBusiness(db, ownBusiness(), TODAY);
     expect(needsOpeningQuestion(db)).toBe(true);
-    markOpeningQuestionAsked(db);
+    setFlag(db, 'openingQuestionAsked', true);
     saveYourBusiness(db, { ...ownBusiness(), name: 'Demo Builders' }, TODAY);
     expect(needsOpeningQuestion(db)).toBe(false);
   });

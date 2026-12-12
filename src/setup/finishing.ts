@@ -9,14 +9,12 @@ import { cleanPhones } from '../people/phones';
 import { BRAND_COLOURS } from './colour';
 import {
   businessDetails,
-  businessSetUp,
   emptyBusiness,
-  markBusinessSetUp,
-  openingQuestionAsked,
   problemsWith,
   saveBusinessDetails,
-  setupCardHidden,
   type BusinessDetails,
+  flag,
+  setFlag,
 } from './store';
 import { InputError } from '../core';
 import { saveUserStandingIn, theUser, type UserDetails } from './user';
@@ -42,7 +40,7 @@ function itemsDone(db: Db): Record<CardItemId, boolean> {
   const b = businessDetails(db);
   const plain = emptyBusiness();
   return {
-    business: businessSetUp(db),
+    business: flag(db, 'businessSetUp'),
     you: theUser(db)?.signatureFileId != null,
     look: !!b && (b.logoFileId !== null || b.brandColour !== BRAND_COLOURS[0]!.hex || b.font !== plain.font),
     payment: hasPaymentDetails(b),
@@ -53,12 +51,12 @@ function itemsDone(db: Db): Record<CardItemId, boolean> {
 export function setupCard(db: Db): { show: boolean; items: CardItem[] } {
   const done = itemsDone(db);
   const items = ITEMS.map((x) => ({ id: x.id, title: x.title, done: done[x.id] }));
-  return { show: !setupCardHidden(db) && items.some((x) => !x.done), items };
+  return { show: !flag(db, 'setupCardHidden') && items.some((x) => !x.done), items };
 }
 
 /** Under Your business once the card is hidden: "Not finished: logo, payment details". Null when nothing is left, or while the card shows. */
 export function notFinishedLine(db: Db): string | null {
-  if (!setupCardHidden(db)) return null;
+  if (!flag(db, 'setupCardHidden')) return null;
   const done = itemsDone(db);
   const left = ITEMS.filter((x) => !done[x.id]).map((x) => x.missing);
   return left.length ? `Not finished: ${left.join(', ')}` : null;
@@ -84,13 +82,13 @@ export function saveYourBusiness(db: Db, d: BusinessDetails, today: PlainDate): 
   if (field) throw new InputError({ [field]: first! });
   db.transaction(() => {
     saveBusinessDetails(db, d, today);
-    if (!businessSetUp(db)) markBusinessSetUp(db);
+    if (!flag(db, 'businessSetUp')) setFlag(db, 'businessSetUp', true);
   });
 }
 
 /** "Does anyone owe you money from before today?" waits to be asked: once, after the Business is first set up. */
 export function needsOpeningQuestion(db: Db): boolean {
-  return businessSetUp(db) && !openingQuestionAsked(db);
+  return flag(db, 'businessSetUp') && !flag(db, 'openingQuestionAsked');
 }
 
 /** Saves Settings › You. Until the Business is set up, it keeps standing in with the same name and numbers. */
