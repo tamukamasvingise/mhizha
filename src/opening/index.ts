@@ -17,7 +17,7 @@ import { documents } from '../documents';
 import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
 import { undoWriteOffsOn, writtenOff } from '../corrections/records';
 import { appliedTo } from '../payments/allocations';
-import { InputError } from '../people';
+import { InputError } from '../core';
 import { addMonths, longDate, longDateTime, todayAt } from '../dates';
 import { startDate } from '../setup/store';
 

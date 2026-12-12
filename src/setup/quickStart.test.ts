@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import type { Db } from '../db';
 import { untagged } from '../people/phones';
 import { freshDb } from '../testing';
@@ -13,7 +14,6 @@ import {
   firstNumber,
   periodSetting,
   setupStatus,
-  SetupError,
   startDate,
 } from './store';
 import { theUser } from './user';
@@ -52,8 +52,8 @@ describe('your name and number', () => {
   });
 
   it('are both needed: nothing is kept without them', () => {
-    expect(() => startWithUser(db, { name: ' ', phones: [untagged('077 123 4567')] }, TODAY)).toThrow(SetupError);
-    expect(() => startWithUser(db, { name: 'Tendai Moyo', phones: [untagged('')] }, TODAY)).toThrow(SetupError);
+    expect(() => startWithUser(db, { name: ' ', phones: [untagged('077 123 4567')] }, TODAY)).toThrow(InputError);
+    expect(() => startWithUser(db, { name: 'Tendai Moyo', phones: [untagged('')] }, TODAY)).toThrow(InputError);
     expect(theUser(db)).toBeNull();
     expect(businessDetails(db)).toBeNull();
     expect(setupStatus(db)).toBe('new');

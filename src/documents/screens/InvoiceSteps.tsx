@@ -14,8 +14,8 @@ import {
 import { addDays, longDate, todayAt } from '../../dates';
 import { corrections } from '../../corrections';
 import { reentry } from '../../reentry';
-import { InputError } from '../../people';
-import { useProblems, usePeople, type Nav } from '../../people/screens/common';
+import { usePeople, type Nav } from '../../people/screens/common';
+import { useProblems } from '../../ui/problems';
 import { jobStatusWord } from '../../people/screens/JobScreen';
 import { priceItems, unitDetails } from '../../prices/priceList';
 import { useDb } from '../../shell/Records';
@@ -167,17 +167,13 @@ function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kin
   const [search, setSearch] = useState('');
   const all = p.customers();
   const shown = p.customers({ search });
-  const [problem, setProblem] = useState<string | null>(null);
+  const { message: problem, attempt } = useProblems();
   const choose = (customerId: string) => {
     if (!draft && reentry !== undefined) {
-      try {
-        const id = d.newReentry(kind, reentry, customerId);
-        nav.replace({ screen: 'invoice-step', step: 'who', id });
-        nav.open({ screen: 'invoice-step', step: 'job', id });
-      } catch (e) {
-        if (!(e instanceof InputError)) throw e;
-        setProblem(e.message);
-      }
+      let id = '';
+      if (!attempt(() => (id = d.newReentry(kind, reentry, customerId)))) return;
+      nav.replace({ screen: 'invoice-step', step: 'who', id });
+      nav.open({ screen: 'invoice-step', step: 'job', id });
       return;
     }
     const id = draft ? draft.id : kind === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
@@ -237,15 +233,9 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
   };
   // An Invoice entered again may have been made from a Quotation: then it applied its Deposit.
   const fromQuotations = draft.reentry && draft.type === 'INV' ? d.acceptedQuotations(draft.customerId) : [];
-  const [problem, setProblem] = useState<string | null>(null);
+  const { message: problem, attempt } = useProblems();
   const fromQuotation = (quotationId: string) => {
-    try {
-      d.setQuotation(draft.id, quotationId);
-      onChosen();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblem(e.message);
-    }
+    if (attempt(() => d.setQuotation(draft.id, quotationId))) onChosen();
   };
   return (
     <View style={styles.group}>
@@ -570,29 +560,23 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
   const [text, setText] = useState(
     saved === null ? '' : saved.kind === 'amount' ? (saved.cents / 100).toFixed(2) : String(saved.tenths / 10),
   );
-  const [error, setError] = useState<string | undefined>(draft.totals.error);
+  const { problems, attempt, show } = useProblems('Not saved', draft.totals.error ? { discount: draft.totals.error } : {});
+  const error = problems.discount;
 
   const apply = (k: DiscountKind, t: string) => {
     let discount: Discount | null = null;
     if (t.trim() !== '') {
       if (k === 'percent') {
         const pc = parsePercent(t);
-        if (!pc.ok) return setError(pc.message);
+        if (!pc.ok) return show({ discount: pc.message });
         discount = { kind: 'percent', tenths: pc.tenths };
       } else {
         const a = parseUsd(t);
-        if (!a.ok) return setError(a.message);
+        if (!a.ok) return show({ discount: a.message });
         discount = { kind: 'amount', cents: a.cents };
       }
     }
-    try {
-      d.setDiscount(draft.id, discount);
-      setError(undefined);
-      onChange();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setError(e.problems.discount);
-    }
+    if (attempt(() => d.setDiscount(draft.id, discount), { quiet: true })) onChange();
   };
 
   const percentText =
@@ -641,7 +625,8 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
   const saved = draft.discount?.kind === 'amount' ? draft.discount.cents : 0;
   const [text, setText] = useState(saved > 0 ? (saved / 100).toFixed(2) : '');
   const [shownFor, setShownFor] = useState(saved);
-  const [error, setError] = useState<string | undefined>();
+  const { problems, attempt, show } = useProblems();
+  const error = problems.discount;
   if (from.discount === 0) return null;
   // The app moves the share when the lines change; show the new one.
   if (saved !== shownFor && !error) {
@@ -651,16 +636,10 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
   const apply = (t: string) => {
     setText(t);
     const a = t.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(t);
-    if (!a.ok) return setError(a.message);
-    try {
-      d.setDiscount(draft.id, { kind: 'amount', cents: a.cents });
-      setError(undefined);
-      setShownFor(a.cents);
-      onChange();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setError(e.problems.discount);
-    }
+    if (!a.ok) return show({ discount: a.message });
+    if (!attempt(() => d.setDiscount(draft.id, { kind: 'amount', cents: a.cents }), { quiet: true })) return;
+    setShownFor(a.cents);
+    onChange();
   };
   return (
     <View style={styles.group}>
@@ -732,7 +711,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const p = usePeople();
   const d = useDocuments();
   const [sheet, setSheet] = useState<'issue' | 'sign' | 'delete' | null>(null);
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const { problems, show: setProblems, attempt } = useProblems('Not issued');
   const [orderNo, setOrderNo] = useState(draft.orderNo);
   const [deposit, setDeposit] = useState(draft.depositAsked ? (draft.depositAsked / 100).toFixed(2) : '');
   const [leadTime, setLeadTime] = useState(draft.leadTime);
@@ -787,15 +766,11 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
     const t = { validUntil: draft.validUntil, deposit, leadTime, ...next };
     const cents = t.deposit.trim() === '' ? null : parseUsd(t.deposit);
     if (cents !== null && !cents.ok) return setProblems({ ...problems, depositAsked: cents.message });
-    try {
-      d.setTerms(draft.id, { validUntil: t.validUntil, depositAsked: cents === null ? null : cents.cents, leadTime: t.leadTime });
-      const { depositAsked: _d, validUntil: _v, ...rest } = problems;
-      setProblems(rest);
-      onChange();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblems({ ...problems, ...e.problems });
-    }
+    const saved = attempt(
+      () => d.setTerms(draft.id, { validUntil: t.validUntil, depositAsked: cents === null ? null : cents.cents, leadTime: t.leadTime }),
+      { fields: ['depositAsked', 'validUntil'], quiet: true },
+    );
+    if (saved) onChange();
   };
 
   const details = (next: { dueDate?: string | null; orderNo?: string }) => {
@@ -813,38 +788,32 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
       setProblems({ credit: creditParsed && !creditParsed.ok ? creditParsed.message : 'Enter the Credit to apply.' });
       return;
     }
-    try {
-      d.issue(draft.id, {
-        ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
-        ...(creditToApply > 0 ? { credit: creditToApply } : {}),
-        ...(needsDepositReceipt && receiptNumber(depositReceiptText) !== undefined ? { depositReceipt: receiptNumber(depositReceiptText) } : {}),
-        ...(needsCreditReceipt && receiptNumber(creditReceiptText) !== undefined ? { creditReceipt: receiptNumber(creditReceiptText) } : {}),
-      });
-      // A Revision or an Invoice from a Quotation opened over the Quotation's screen: show the new Document in its place.
-      if (draft.revisesId) nav.leave(draft.id);
-      if (draft.revisesId) nav.replace({ screen: 'document', id: draft.id });
-      else nav.leave(draft.id, { screen: 'document', id: draft.id });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setSheet(null);
-      setProblems(e.problems);
-      AccessibilityInfo.announceForAccessibility(`Not issued. ${e.message}`);
-      // A problem with a field behind More details opens it at that field.
-      latest.current = e.problems;
-      more.ready();
-    }
+    const issued = attempt(
+      () =>
+        d.issue(draft.id, {
+          ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
+          ...(creditToApply > 0 ? { credit: creditToApply } : {}),
+          ...(needsDepositReceipt && receiptNumber(depositReceiptText) !== undefined ? { depositReceipt: receiptNumber(depositReceiptText) } : {}),
+          ...(needsCreditReceipt && receiptNumber(creditReceiptText) !== undefined ? { creditReceipt: receiptNumber(creditReceiptText) } : {}),
+        }),
+      {
+        refused: (found) => {
+          setSheet(null);
+          // A problem with a field behind More details opens it at that field.
+          latest.current = found;
+          more.ready();
+        },
+      },
+    );
+    if (!issued) return;
+    // A Revision or an Invoice from a Quotation opened over the Quotation's screen: show the new Document in its place.
+    if (draft.revisesId) nav.leave(draft.id);
+    if (draft.revisesId) nav.replace({ screen: 'document', id: draft.id });
+    else nav.leave(draft.id, { screen: 'document', id: draft.id });
   };
 
   const setFirstDay = (date: string) => {
-    try {
-      d.setReentryDate(draft.id, date);
-      const { issueDate: _i, ...rest } = problems;
-      setProblems(rest);
-      onChange();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblems({ ...problems, ...e.problems });
-    }
+    if (attempt(() => d.setReentryDate(draft.id, date), { fields: ['issueDate'], quiet: true })) onChange();
   };
   const owedFrom = re ? longDate(issueDay) : 'today';
 

@@ -1,10 +1,10 @@
-import { useReducer, useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { InputError } from '../../people';
+import { useReducer } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Toggle } from '../../ui/fields';
 import { List } from '../../ui/forms';
 import { SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
+import { useProblems } from '../../ui/problems';
 import { size, space } from '../../ui/tokens';
 import { usePayments } from './PaymentScreen';
 
@@ -13,17 +13,9 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
   const c = useColours();
   const pay = usePayments();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { message: problem, attempt } = useProblems();
   const set = (code: Parameters<typeof pay.setHidden>[0], shown: boolean) => {
-    try {
-      pay.setHidden(code, !shown);
-      setProblem(null);
-      refresh();
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblem(e.message);
-      AccessibilityInfo.announceForAccessibility(e.message);
-    }
+    if (attempt(() => pay.setHidden(code, !shown))) refresh();
   };
   return (
     <>

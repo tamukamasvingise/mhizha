@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import {
@@ -27,7 +28,6 @@ import {
   setupStatus,
   startDate,
   startNew,
-  SetupError,
   type BusinessDetails,
 } from './store';
 import { untagged } from '../people/phones';
@@ -81,7 +81,7 @@ describe('first open', () => {
 
   it('cannot finish without the Business name', () => {
     startNew(db, TODAY);
-    expect(() => finishSetup(db)).toThrow(SetupError);
+    expect(() => finishSetup(db)).toThrow(InputError);
   });
 });
 
@@ -113,7 +113,7 @@ describe('Business details', () => {
   });
 
   it('are refused when a problem remains', () => {
-    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(SetupError);
+    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(InputError);
     expect(businessDetails(db)).toBeNull();
   });
 
@@ -144,7 +144,7 @@ describe('Business details', () => {
     expect(quotationValidDays(db)).toBe(14);
     expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
-    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(SetupError);
+    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(InputError);
   });
 });
 
@@ -161,15 +161,15 @@ describe('Document numbers', () => {
   it('can start from any whole number', () => {
     setStartingNumber(db, 'INV', 46);
     expect(firstNumber(documentCounters(db).find((c) => c.type === 'INV')!)).toBe('INV-0046');
-    expect(() => setStartingNumber(db, 'INV', 0)).toThrow(SetupError);
-    expect(() => setStartingNumber(db, 'INV', 1.5)).toThrow(SetupError);
+    expect(() => setStartingNumber(db, 'INV', 0)).toThrow(InputError);
+    expect(() => setStartingNumber(db, 'INV', 1.5)).toThrow(InputError);
   });
 
   it('lock once the first Document of that type is Issued', () => {
     db.run("UPDATE document_counter SET last_number = 1 WHERE type = 'QUO'");
     const quo = documentCounters(db).find((c) => c.type === 'QUO')!;
     expect(quo.locked).toBe(true);
-    expect(() => setStartingNumber(db, 'QUO', 10)).toThrow(SetupError);
+    expect(() => setStartingNumber(db, 'QUO', 10)).toThrow(InputError);
     // The database itself refuses it too.
     expect(() => db.run("UPDATE document_counter SET starting_number = 10 WHERE type = 'QUO'")).toThrow();
     setStartingNumber(db, 'INV', 10);
@@ -193,7 +193,7 @@ describe('Start date', () => {
   });
 
   it('cannot be later than today', () => {
-    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(InputError);
   });
 });
 

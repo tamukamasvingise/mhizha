@@ -4,7 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { Button, SubTopBar } from '../../ui/parts';
 import { Choice, TextField } from '../../ui/fields';
 import type { JobDetails } from '..';
-import { styles, useProblems, usePeople, type Nav } from './common';
+import { styles, usePeople, type Nav } from './common';
+import { useProblems } from '../../ui/problems';
 
 // Adding or changing a Job: what the work is, and at which of the Customer's Sites.
 

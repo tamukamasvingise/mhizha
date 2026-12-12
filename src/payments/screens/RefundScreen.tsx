@@ -3,7 +3,7 @@ import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, 
 import { formatUsd, parseUsd, type PaymentMethod } from '../../core';
 import { CancelledNotice, CancelSheet } from '../../corrections/screens/CorrectionParts';
 import { PdfPart } from '../../documents/screens/DocumentScreen';
-import { InputError } from '../../people';
+import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { longDate, longDateTime, todayAt } from '../../dates';
 import { Choice, TextField } from '../../ui/fields';
@@ -90,7 +90,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const [method, setMethod] = useState<PaymentMethod>(startMethod);
   const [other, setOther] = useState('');
   const [reason, setReason] = useState('');
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const { problems, show: setProblems, attempt } = useProblems('Not issued');
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const parsed = amountText.trim() === '' ? null : parseUsd(amountText);
@@ -129,14 +129,8 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
     sign.issue(issue);
   };
   const issue = () => {
-    try {
-      const id = pay.refund(input);
-      nav.replace({ screen: 'document', id });
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblems(e.problems);
-      AccessibilityInfo.announceForAccessibility(`Not issued. ${e.message}`);
-    }
+    let id = '';
+    if (attempt(() => (id = pay.refund(input)))) nav.replace({ screen: 'document', id });
   };
 
   return (

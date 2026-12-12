@@ -7,15 +7,7 @@ import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
 import { DEFAULT_COUNTRY } from '../people';
-
-/** A setup rule was broken. The message is plain words for the User. */
-export class SetupError extends Error {}
-
-/** Throws the first of these problems as a SetupError; does nothing when there are none. */
-export function throwFirstProblem(problems: Partial<Record<string, string>>): void {
-  const first = Object.values(problems).find((x) => x !== undefined);
-  if (first !== undefined) throw new SetupError(first);
-}
+import { InputError } from '../core';
 
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
@@ -99,7 +91,7 @@ function setupRow(db: Db): Row | undefined {
 
 function requireSetup(db: Db): Row {
   const row = setupRow(db);
-  if (!row) throw new SetupError('Setup has not started.');
+  if (!row) throw new InputError({ setup: 'Setup has not started.' });
   return row;
 }
 
@@ -125,7 +117,7 @@ export function startNew(db: Db, today: PlainDate): void {
 
 export function finishSetup(db: Db): void {
   const row = requireSetup(db);
-  if (!businessDetails(db)) throw new SetupError('Enter the name of your business first.');
+  if (!businessDetails(db)) throw new InputError({ name: 'Enter the name of your business first.' });
   if (!row.finished_at) db.update('setup', String(row.id), { finished_at: new Date().toISOString() });
 }
 
@@ -188,8 +180,8 @@ const fromRow = (r: Row): BusinessDetails => ({
  * are kept for the dates they applied. Nothing is saved if nothing changed.
  */
 export function saveBusinessDetails(db: Db, d: BusinessDetails, today: PlainDate): void {
-  const problems = Object.values(problemsWith(d));
-  if (problems.length) throw new SetupError(problems[0]);
+  const [field, first] = Object.entries(problemsWith(d))[0] ?? [];
+  if (field) throw new InputError({ [field]: first! });
   const current = businessDetails(db);
   const row = toRow(d);
   if (current && JSON.stringify(toRow(current)) === JSON.stringify(row)) return;
@@ -283,10 +275,10 @@ export function firstIssueNumber(db: Db, type: DocumentType): string | null {
 
 export function setStartingNumber(db: Db, type: DocumentType, n: number): void {
   if (!Number.isInteger(n) || n < 1 || n > MAX_STARTING_NUMBER)
-    throw new SetupError(`Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.`);
+    throw new InputError({ number: `Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.` });
   const c = documentCounters(db).find((x) => x.type === type);
-  if (!c) throw new SetupError('No such Document type.');
-  if (c.locked) throw new SetupError(`${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.`);
+  if (!c) throw new InputError({ number: 'No such Document type.' });
+  if (c.locked) throw new InputError({ number: `${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.` });
   const row = db.get('SELECT id FROM document_counter WHERE type = ?', [type])!;
   db.update('document_counter', String(row.id), { starting_number: n });
 }
@@ -305,11 +297,11 @@ export function startDateLocked(db: Db): boolean {
 
 /** The Start date can be today or earlier, never later. */
 export function setStartDate(db: Db, date: PlainDate, today: PlainDate): void {
-  if (date > today) throw new SetupError('The Start date cannot be later than today.');
+  if (date > today) throw new InputError({ start: 'The Start date cannot be later than today.' });
   const row = requireSetup(db);
   // Documents and Opening balances are dated from the Start date, and their entries never change.
   if (date !== String(row.start_date) && startDateLocked(db))
-    throw new SetupError('The Start date is fixed once you issue a Document or add an Opening balance.');
+    throw new InputError({ start: 'The Start date is fixed once you issue a Document or add an Opening balance.' });
   db.transaction(() => {
     db.update('setup', String(row.id), { start_date: date });
     // During setup the first Accounting period setting moves with the Start date.
@@ -343,7 +335,7 @@ export function pendingPeriod(db: Db, today: PlainDate): { setting: PeriodSettin
  */
 export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainDate {
   if (![1, 3, 12].includes(s.every) || !Number.isInteger(s.yearStarts) || s.yearStarts < 1 || s.yearStarts > 12)
-    throw new SetupError('Pick how often, and the month your year starts.');
+    throw new InputError({ period: 'Pick how often, and the month your year starts.' });
   const row = requireSetup(db);
   const from = row.finished_at ? nextPeriodStart(today, periodSetting(db, today)) : String(row.start_date);
   const existing = db.get('SELECT id FROM accounting_period_setting WHERE effective_from = ?', [from]);

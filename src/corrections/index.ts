@@ -30,7 +30,7 @@ import type { Db, Row } from '../db';
 import { documents } from '../documents';
 import { lastRecordedAt, postEntry, readJournal, reverseEntry } from '../ledger';
 import { receiptName } from '../opening';
-import { InputError } from '../people';
+import { InputError } from '../core';
 import { appliedTo } from '../payments/allocations';
 import { creditHeld } from '../payments/credit';
 import { LIVE, moveDepositToCredit, quotationFamily } from '../payments/deposits';

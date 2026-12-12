@@ -13,7 +13,8 @@ import { lineHeight, size, space, type } from '../ui/tokens';
 import { FormError, today } from './forms';
 import { phoneHasLock, unlockWithPhone } from './lock';
 import { finishQuickStart, startWithUser, type QuickStartStep } from './quickStart';
-import { appLock, setupStatus, SetupError } from './store';
+import { refusal } from '../core';
+import { appLock, setupStatus } from './store';
 import { theUser, userProblems } from './user';
 
 // What the app opens on: the quick start on a new install (Welcome, your name
@@ -128,13 +129,9 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
     const found = userProblems({ name, phones, position: '', signatureFileId: null });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    try {
-      startWithUser(db, { name, phones }, today());
-      onNext();
-    } catch (e) {
-      if (!(e instanceof SetupError)) throw e;
-      setErrors({ form: e.message });
-    }
+    const refused = refusal(() => startWithUser(db, { name, phones }, today()));
+    if (refused) return setErrors({ form: refused.message });
+    onNext();
   }
 
   return (
