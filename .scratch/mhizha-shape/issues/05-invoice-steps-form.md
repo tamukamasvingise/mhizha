@@ -6,7 +6,7 @@
 
 **Branch:** build/shape-05-invoice-steps-form
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `InvoiceSteps.tsx` no longer imports `parseUsd`, `parseQuantity` or `parsePercent`
 - [ ] Every rule the screen applied has a Vitest test at the new module's interface

@@ -5,9 +5,6 @@ import {
   discountLabel,
   formatQuantity,
   formatUsd,
-  parsePercent,
-  parseQuantity,
-  parseUsd,
   sumInWords,
   type Discount,
 } from '../../core';
@@ -31,6 +28,7 @@ import { type Documents, type Draft, type LineInput } from '..';
 import { invoiceMoreDetails, quotationMoreDetails } from '../checkMore';
 import { newLineStart } from '../firstLine';
 import { jobStepChoice } from '../jobStep';
+import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, receiptNumberFrom, shareFrom, termsFrom, workFrom } from '../stepsForm';
 import { FirstNumber } from '../../setup/FirstNumber';
 import { AddPaymentLink } from '../../setup/SetupCard';
 import { quotationValidDays } from '../../setup/store';
@@ -104,8 +102,7 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
           label: 'Next',
           onPress: () =>
             attempt(() => {
-              const siteId = work.siteId || p.sites(forDraft.customerId)[0]?.id || '';
-              d.setJob(forDraft.id, p.addJob(forDraft.customerId, { title: work.title, siteId }));
+              d.setJob(forDraft.id, p.addJob(forDraft.customerId, workFrom(work, p.sites(forDraft.customerId))));
               nav.replace({ screen: 'invoice-step', step: 'lines', id: forDraft.id });
             }),
         };
@@ -456,10 +453,9 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const save = () => {
-    const parsed = parseUsd(text);
-    if (!parsed.ok) return setError(parsed.message);
-    if (parsed.cents <= 0) return setError('Enter the real total, more than US$0.00.');
-    onSave(parsed.cents);
+    const total = lostTotalFrom(text);
+    if (!total.ok) return setError(total.problems.total);
+    onSave(total.value);
   };
   return (
     <Sheet visible title="Details lost" onClose={onClose}>
@@ -501,32 +497,19 @@ function LineSheet({
   const [errors, setErrors] = useState<Record<string, string>>({});
   if (editing !== openFor) {
     setOpenFor(editing);
-    if (editing) {
-      const l = editing.line;
-      setF({
-        description: l.description,
-        unit: l.unit,
-        quantity: formatQuantity(l.quantity),
-        // A typed new line has no price yet, even when its Description starts filled in.
-        unitPrice: editing.index === null && l.priceListItemId === null && l.unitPrice === 0 ? '' : (l.unitPrice / 100).toFixed(2),
-      });
-    }
+    if (editing) setF(lineTexts(editing.line, editing.index === null));
     setErrors({});
   }
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const save = () => {
-    const e: Record<string, string> = {};
-    if (f.description.trim() === '') e.description = 'Say what this line is for.';
-    const q = parseQuantity(f.quantity);
-    if (!q.ok) e.quantity = q.message;
-    const price = parseUsd(f.unitPrice);
-    if (!price.ok) e.unitPrice = price.message;
-    setErrors(e);
-    if (!q.ok || !price.ok || e.description) {
-      AccessibilityInfo.announceForAccessibility(`Not saved. ${Object.values(e).join(' ')}`);
+    const line = lineFrom(f, editing!.line);
+    if (!line.ok) {
+      setErrors(line.problems);
+      AccessibilityInfo.announceForAccessibility(`Not saved. ${Object.values(line.problems).join(' ')}`);
       return;
     }
-    onSave({ ...editing!.line, description: f.description, unit: f.unit, quantity: q.thousandths, unitPrice: price.cents });
+    setErrors({});
+    onSave(line.value);
   };
   const isNew = editing?.index == null;
   // The Unit sits behind More details, a second page of this sheet.
@@ -558,26 +541,14 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
   const d = useDocuments();
   const saved = draft.discount;
   const [kind, setKind] = useState<DiscountKind>(saved?.kind ?? 'amount');
-  const [text, setText] = useState(
-    saved === null ? '' : saved.kind === 'amount' ? (saved.cents / 100).toFixed(2) : String(saved.tenths / 10),
-  );
+  const [text, setText] = useState(discountText(saved));
   const { problems, attempt, show } = useProblems('Not saved', draft.totals.error ? { discount: draft.totals.error } : {});
   const error = problems.discount;
 
   const apply = (k: DiscountKind, t: string) => {
-    let discount: Discount | null = null;
-    if (t.trim() !== '') {
-      if (k === 'percent') {
-        const pc = parsePercent(t);
-        if (!pc.ok) return show({ discount: pc.message });
-        discount = { kind: 'percent', tenths: pc.tenths };
-      } else {
-        const a = parseUsd(t);
-        if (!a.ok) return show({ discount: a.message });
-        discount = { kind: 'amount', cents: a.cents };
-      }
-    }
-    if (attempt(() => d.setDiscount(draft.id, discount), { quiet: true })) onChange();
+    const discount = discountFrom(k, t);
+    if (!discount.ok) return show(discount.problems);
+    if (attempt(() => d.setDiscount(draft.id, discount.value), { quiet: true })) onChange();
   };
 
   const percentText =
@@ -636,10 +607,10 @@ function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void })
   }
   const apply = (t: string) => {
     setText(t);
-    const a = t.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(t);
-    if (!a.ok) return show({ discount: a.message });
-    if (!attempt(() => d.setDiscount(draft.id, { kind: 'amount', cents: a.cents }), { quiet: true })) return;
-    setShownFor(a.cents);
+    const share = shareFrom(t);
+    if (!share.ok) return show(share.problems);
+    if (!attempt(() => d.setDiscount(draft.id, share.value), { quiet: true })) return;
+    setShownFor(share.value.cents);
     onChange();
   };
   return (
@@ -731,17 +702,20 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const validUntil = draft.validUntil ?? addDays(issueDay, validDays);
   // An Invoice from a Quotation applies the Deposit held on it, up to its Total; the User may apply less.
   const from = d.fromQuotation(draft.id);
-  const depositMost = from ? Math.min(from.depositHeld, Math.max(0, draft.totals.total)) : 0;
   const [depositText, setDepositText] = useState<string | null>(null);
-  const depositParsed = depositText === null ? null : depositText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(depositText);
-  const toApply = depositParsed === null ? depositMost : depositParsed.ok ? depositParsed.cents : null;
   // A replacement made by Cancel and replace: the money its Cancelled Invoice gave back is suggested as Credit to apply.
   const replacing = quotation ? null : corrections(db, Date.now).replacement(draft.id);
-  const creditMost = replacing ? Math.max(0, Math.min(replacing.creditHeld, draft.totals.total - (toApply ?? 0))) : 0;
-  const creditSuggested = replacing ? Math.min(replacing.releasedCredit, creditMost) : 0;
   const [creditText, setCreditText] = useState<string | null>(null);
-  const creditParsed = creditText === null ? null : creditText.trim() === '' ? { ok: true as const, cents: 0 } : parseUsd(creditText);
-  const creditToApply = creditParsed === null ? creditSuggested : creditParsed.ok ? creditParsed.cents : null;
+  const applying = applyFrom(
+    { deposit: depositText, credit: creditText },
+    {
+      deposit: from?.depositHeld ?? 0,
+      credit: replacing?.creditHeld ?? 0,
+      creditGivenBack: replacing?.releasedCredit ?? 0,
+      total: draft.totals.total,
+    },
+  );
+  const { depositOffered: depositMost, creditMost, creditOffered: creditSuggested, deposit: toApply, credit: creditToApply } = applying;
   // Entered again: a "Deposit applied" or "Credit applied" Receipt issued with it is entered again under its own number.
   const openReceipts = re && !quotation ? (reentry(db, Date.now).open().find((g) => g.type === 'REC')?.numbers ?? []).filter((x) => x.state.kind === 'missing') : [];
   const needsDepositReceipt = re !== null && !quotation && (toApply ?? 0) > 0;
@@ -750,7 +724,6 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [creditReceipt, setCreditReceipt] = useState<string | null>(null);
   const depositReceiptText = depositReceipt ?? (openReceipts[0] ? String(openReceipts[0].number) : '');
   const creditReceiptText = creditReceipt ?? (openReceipts[needsDepositReceipt ? 1 : 0] ? String(openReceipts[needsDepositReceipt ? 1 : 0]!.number) : '');
-  const receiptNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined);
 
   // The optional terms sit behind More details. An Invoice from a Quotation keeps its Discount share open.
   const discountSummary = !draft.discount || draft.totals.discount <= 0 ? '' : `${discountLabel(draft.discount)} −${formatUsd(draft.totals.discount)}`;
@@ -764,11 +737,10 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   });
 
   const terms = (next: { validUntil?: string | null; deposit?: string; leadTime?: string }) => {
-    const t = { validUntil: draft.validUntil, deposit, leadTime, ...next };
-    const cents = t.deposit.trim() === '' ? null : parseUsd(t.deposit);
-    if (cents !== null && !cents.ok) return setProblems({ ...problems, depositAsked: cents.message });
+    const t = termsFrom({ validUntil: draft.validUntil, deposit, leadTime, ...next });
+    if (!t.ok) return setProblems({ ...problems, ...t.problems });
     const saved = attempt(
-      () => d.setTerms(draft.id, { validUntil: t.validUntil, depositAsked: cents === null ? null : cents.cents, leadTime: t.leadTime }),
+      () => d.setTerms(draft.id, t.value),
       { fields: ['depositAsked', 'validUntil'], quiet: true },
     );
     if (saved) onChange();
@@ -779,14 +751,9 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
     onChange();
   };
   const issue = () => {
-    if (toApply === null) {
+    if (toApply === null || creditToApply === null) {
       setSheet(null);
-      setProblems({ deposit: depositParsed && !depositParsed.ok ? depositParsed.message : 'Enter the Deposit to apply.' });
-      return;
-    }
-    if (creditToApply === null) {
-      setSheet(null);
-      setProblems({ credit: creditParsed && !creditParsed.ok ? creditParsed.message : 'Enter the Credit to apply.' });
+      setProblems(applying.problems);
       return;
     }
     const issued = attempt(
@@ -794,8 +761,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
         d.issue(draft.id, {
           ...(from && from.depositHeld > 0 ? { deposit: toApply } : {}),
           ...(creditToApply > 0 ? { credit: creditToApply } : {}),
-          ...(needsDepositReceipt && receiptNumber(depositReceiptText) !== undefined ? { depositReceipt: receiptNumber(depositReceiptText) } : {}),
-          ...(needsCreditReceipt && receiptNumber(creditReceiptText) !== undefined ? { creditReceipt: receiptNumber(creditReceiptText) } : {}),
+          ...(needsDepositReceipt && receiptNumberFrom(depositReceiptText) !== undefined ? { depositReceipt: receiptNumberFrom(depositReceiptText) } : {}),
+          ...(needsCreditReceipt && receiptNumberFrom(creditReceiptText) !== undefined ? { creditReceipt: receiptNumberFrom(creditReceiptText) } : {}),
         }),
       {
         refused: (found) => {
