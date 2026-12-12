@@ -6,21 +6,11 @@ import { BRAND_COLOURS, parseColour } from './colour';
 import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { DEFAULT_COUNTRY } from '../people';
+import { DEFAULT_COUNTRY, noAddress, type Address } from '../people';
 import { InputError } from '../core';
 
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
-
-/** `line1` is the Street address; `building` the Building or complex, kept in the second address line. */
-export type Address = {
-  line1: string;
-  building: string;
-  suburb: string;
-  city: string;
-  province: string;
-  country: string;
-};
 
 export type BusinessDetails = {
   name: string;
@@ -54,7 +44,7 @@ export function emptyBusiness(): BusinessDetails {
     whatWeDo: '',
     phones: [],
     email: '',
-    address: { line1: '', building: '', suburb: '', city: '', province: '', country: DEFAULT_COUNTRY },
+    address: { ...noAddress, country: DEFAULT_COUNTRY },
     taxNumber: '',
     logoFileId: null,
     brandColour: BRAND_COLOURS[0]!.hex,
@@ -129,7 +119,8 @@ const toRow = (d: BusinessDetails) => ({
   what_we_do: d.whatWeDo.trim(),
   phones: JSON.stringify(cleanPhones(d.phones)),
   email: d.email.trim(),
-  address_line1: d.address.line1.trim(),
+  // The street is kept in `address_line1`, the Building or complex in `address_line2`.
+  address_line1: d.address.lines.trim(),
   address_line2: d.address.building.trim(),
   suburb: d.address.suburb.trim(),
   city: d.address.city.trim(),
@@ -155,7 +146,7 @@ const fromRow = (r: Row): BusinessDetails => ({
   phones: readPhones(String(r.phones)),
   email: String(r.email),
   address: {
-    line1: String(r.address_line1),
+    lines: String(r.address_line1),
     building: String(r.address_line2),
     suburb: String(r.suburb),
     city: String(r.city),

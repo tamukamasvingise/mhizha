@@ -64,7 +64,7 @@ export function notFinishedLine(db: Db): string | null {
   return left.length ? `Not finished: ${left.join(', ')}` : null;
 }
 
-export type SetUpProblems = Partial<Record<'name' | 'phones' | 'line1' | 'suburb' | 'city' | 'email' | 'brandColour' | 'quotationValidDays', string>>;
+export type SetUpProblems = Partial<Record<'name' | 'phones' | 'address.lines' | 'address.suburb' | 'address.city' | 'email' | 'brandColour' | 'quotationValidDays', string>>;
 
 /** What Set up your Business needs: its own name, a phone, and the street, suburb and town. Empty when none. */
 export function businessSetUpProblems(d: BusinessDetails): SetUpProblems {
@@ -72,9 +72,9 @@ export function businessSetUpProblems(d: BusinessDetails): SetUpProblems {
   const notANumber = Object.values(phoneProblems(d.phones))[0];
   if (cleanPhones(d.phones).length === 0) p.phones = 'Enter a phone number for your business.';
   else if (notANumber) p.phones = notANumber;
-  if (!d.address.line1.trim()) p.line1 = 'Enter the street address, or the stand number.';
-  if (!d.address.suburb.trim()) p.suburb = 'Enter the suburb.';
-  if (!d.address.city.trim()) p.city = 'Enter the town or city.';
+  if (!d.address.lines.trim()) p['address.lines'] = 'Enter the street address, or the stand number.';
+  if (!d.address.suburb.trim()) p['address.suburb'] = 'Enter the suburb.';
+  if (!d.address.city.trim()) p['address.city'] = 'Enter the town or city.';
   return p;
 }
 
