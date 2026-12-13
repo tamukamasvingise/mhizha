@@ -9,4 +9,4 @@
 **Status:** done
 
 - [x] One function opens every full-screen page that needs nothing remembered
-- [ ] Back and the phone's Back behave as before (navigation tests and the launch check pass)
+- [x] Back and the phone's Back behave as before (navigation tests and the launch check pass)
