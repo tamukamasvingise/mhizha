@@ -11,7 +11,7 @@ import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';
 import { Records } from './shell/Records';
 import { PdfSelfTest, ReminderSelfTest, SelfTest } from './shell/SelfTest';
 import { Shell } from './shell/Shell';
-import { Start } from './setup/Start';
+import { Start } from './setup/screens/Start';
 
 // Test builds answer these links from the emulator job.
 const selfTestLinks = Constants.expoConfig?.extra?.selfTest === true;

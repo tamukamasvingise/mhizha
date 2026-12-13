@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
 import { DocumentList, useDocuments } from '../../documents/screens/common';
-import { appliedTo } from '../../payments';
+import { useProblems } from '../../ui/problems';
+import { appliedTo } from '../../ledger/allocations';
 import { usePayments } from '../../payments/screens/PaymentScreen';
 import { useDb } from '../../shell/Records';
 import { Toggle } from '../../ui/fields';
@@ -12,7 +13,7 @@ import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import type { Job } from '..';
-import { styles, useProblems, usePeople, type Nav } from './common';
+import { styles, usePeople, type Nav } from './common';
 
 // One Job: its Customer and Site, Open, Done or Dropped, set by hand. Marking
 // it Done asks for the date work finished: today, or an earlier day. Closing

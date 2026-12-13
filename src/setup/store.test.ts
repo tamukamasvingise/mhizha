@@ -1,36 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import {
-  appLock,
   businessDetails,
-  businessSetUp,
-  hideSetupCard,
-  markBusinessSetUp,
-  markOpeningQuestionAsked,
-  openingQuestionAsked,
-  setupCardHidden,
+  flag,
+  setFlag,
+  type FlagName,
   choosePeriod,
-  documentCounters,
   emptyBusiness,
   finishSetup,
-  firstNumber,
-  nextNumber,
   periodSetting,
   problemsWith,
   quotationValidDays,
   saveBusinessDetails,
   saveFile,
-  setAppLock,
   setStartDate,
-  setStartingNumber,
   setupStatus,
   startDate,
   startNew,
-  SetupError,
   type BusinessDetails,
 } from './store';
 import { untagged } from '../people/phones';
+import { addressLine, noAddress } from '../people';
 
 let counter = 0;
 const random = (n: number) => {
@@ -62,7 +54,7 @@ const demo: BusinessDetails = {
   whatWeDo: 'Plumbing, tiling and building',
   phones: [{ number: '+263 77 123 4567', tag: 'Business' }],
   email: 'demo@example.com',
-  address: { line1: '12 Example Road', building: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
+  address: { lines: '12 Example Road', building: '', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' },
 };
 
 describe('first open', () => {
@@ -81,7 +73,7 @@ describe('first open', () => {
 
   it('cannot finish without the Business name', () => {
     startNew(db, TODAY);
-    expect(() => finishSetup(db)).toThrow(SetupError);
+    expect(() => finishSetup(db)).toThrow(InputError);
   });
 });
 
@@ -113,7 +105,7 @@ describe('Business details', () => {
   });
 
   it('are refused when a problem remains', () => {
-    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(SetupError);
+    expect(() => saveBusinessDetails(db, emptyBusiness(), TODAY)).toThrow(InputError);
     expect(businessDetails(db)).toBeNull();
   });
 
@@ -130,10 +122,12 @@ describe('Business details', () => {
     expect(businessDetails(db)?.phones).toEqual(phones);
   });
 
-  it('keep the Building or complex in the second address line, and take Zimbabwe as the Country', () => {
-    expect(emptyBusiness().address.country).toBe('Zimbabwe');
+  it('keep the same Address as a Customer: saved and read back whole, and printed on one line as before', () => {
+    expect(emptyBusiness().address).toEqual({ ...noAddress, country: 'Zimbabwe' });
     saveBusinessDetails(db, { ...demo, address: { ...demo.address, building: 'Unit 4 Eastgate', country: '' } }, TODAY);
-    expect(businessDetails(db)?.address).toMatchObject({ building: 'Unit 4 Eastgate', country: 'Zimbabwe' });
+    const address = businessDetails(db)!.address;
+    expect(address).toEqual({ lines: '12 Example Road', building: 'Unit 4 Eastgate', suburb: 'Avondale', city: 'Harare', province: 'Harare', country: 'Zimbabwe' });
+    expect(addressLine(address, address.country)).toBe('Unit 4 Eastgate, 12 Example Road, Avondale, Harare');
   });
 
   it('say how many days Quotations are valid for: 30 until changed, from 1 to 365', () => {
@@ -144,42 +138,7 @@ describe('Business details', () => {
     expect(quotationValidDays(db)).toBe(14);
     expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
-    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(SetupError);
-  });
-});
-
-describe('Document numbers', () => {
-  it('start at 1 for each type', () => {
-    expect(documentCounters(db).map((c) => [c.type, firstNumber(c), c.locked])).toEqual([
-      ['QUO', 'QUO-0001', false],
-      ['INV', 'INV-0001', false],
-      ['REC', 'REC-0001', false],
-      ['REF', 'REF-0001', false],
-    ]);
-  });
-
-  it('can start from any whole number', () => {
-    setStartingNumber(db, 'INV', 46);
-    expect(firstNumber(documentCounters(db).find((c) => c.type === 'INV')!)).toBe('INV-0046');
-    expect(() => setStartingNumber(db, 'INV', 0)).toThrow(SetupError);
-    expect(() => setStartingNumber(db, 'INV', 1.5)).toThrow(SetupError);
-  });
-
-  it('lock once the first Document of that type is Issued', () => {
-    db.run("UPDATE document_counter SET last_number = 1 WHERE type = 'QUO'");
-    const quo = documentCounters(db).find((c) => c.type === 'QUO')!;
-    expect(quo.locked).toBe(true);
-    expect(() => setStartingNumber(db, 'QUO', 10)).toThrow(SetupError);
-    // The database itself refuses it too.
-    expect(() => db.run("UPDATE document_counter SET starting_number = 10 WHERE type = 'QUO'")).toThrow();
-    setStartingNumber(db, 'INV', 10);
-  });
-
-  it('say which number comes next: the starting number, then the one after the last Issued', () => {
-    setStartingNumber(db, 'INV', 46);
-    db.run("UPDATE document_counter SET last_number = 12 WHERE type = 'QUO'");
-    const byType = Object.fromEntries(documentCounters(db).map((c) => [c.type, nextNumber(c)]));
-    expect(byType).toMatchObject({ QUO: 'QUO-0013', INV: 'INV-0046' });
+    expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(InputError);
   });
 });
 
@@ -193,7 +152,7 @@ describe('Start date', () => {
   });
 
   it('cannot be later than today', () => {
-    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-11-28', TODAY)).toThrow(InputError);
   });
 });
 
@@ -226,41 +185,21 @@ describe('Accounting period', () => {
   });
 });
 
-describe('App lock', () => {
-  beforeEach(() => startNew(db, TODAY));
+describe('setup flags', () => {
+  const flags: FlagName[] = ['appLock', 'appLockAsked', 'businessSetUp', 'setupCardHidden', 'openingQuestionAsked'];
 
-  it('is off unless chosen, and can be changed', () => {
-    expect(appLock(db)).toBe(false);
-    setAppLock(db, true);
-    expect(appLock(db)).toBe(true);
-    setAppLock(db, false);
-    expect(appLock(db)).toBe(false);
-  });
-});
-
-describe('finishing setup later', () => {
-  it('nothing about it is set before setup starts', () => {
-    expect([businessSetUp(db), setupCardHidden(db), openingQuestionAsked(db)]).toEqual([false, false, false]);
-  });
-
-  it('remembers once the Business has been set up', () => {
+  it('each flag is off until set, is kept apart from the others, and reads what an existing install stored', () => {
+    expect(flags.map((f) => flag(db, f))).toEqual([false, false, false, false, false]);
     startNew(db, TODAY);
-    expect(businessSetUp(db)).toBe(false);
-    markBusinessSetUp(db);
-    expect(businessSetUp(db)).toBe(true);
-  });
-
-  it('remembers the Finish setting up card was hidden, for good', () => {
-    startNew(db, TODAY);
-    expect(setupCardHidden(db)).toBe(false);
-    hideSetupCard(db);
-    expect(setupCardHidden(db)).toBe(true);
-  });
-
-  it('remembers the Opening balances question was asked, so it is asked once', () => {
-    startNew(db, TODAY);
-    expect(openingQuestionAsked(db)).toBe(false);
-    markOpeningQuestionAsked(db);
-    expect(openingQuestionAsked(db)).toBe(true);
+    expect(flags.map((f) => flag(db, f))).toEqual([false, false, false, false, false]);
+    for (const f of flags) {
+      setFlag(db, f, true);
+      expect(flags.filter((g) => flag(db, g))).toEqual([f]);
+      setFlag(db, f, false);
+      expect(flag(db, f)).toBe(false);
+    }
+    const id = String(db.get('SELECT id FROM setup')!.id);
+    db.update('setup', id, { app_lock: 1, app_lock_asked: 1, business_set_up: 1, card_hidden: 1, opening_question_asked: 1 });
+    expect(flags.map((f) => flag(db, f))).toEqual([true, true, true, true, true]);
   });
 });

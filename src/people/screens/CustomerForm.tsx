@@ -6,12 +6,14 @@ import { FieldGroup, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { customerProblems, InputError, noAddress, untagged, type CustomerDetails } from '..';
+import { customerProblems, noAddress, untagged, type CustomerDetails } from '..';
+import { InputError } from '../../core';
 import { customerMoreDetails } from '../customerMore';
 import { fromContact } from '../fromContact';
-import { AddressFields } from '../../ui/AddressFields';
-import { PhoneList } from '../../ui/PhoneList';
-import { styles, usePlaces, useProblems, usePeople, type Nav } from './common';
+import { AddressFields } from './AddressFields';
+import { PhoneList } from './PhoneList';
+import { styles, usePlaces, usePeople, type Nav } from './common';
+import { useProblems } from '../../ui/problems';
 
 // Adding a Customer (with their first Site and an optional note), or changing
 // one. Name and phone are open; the rest sits behind More details. A new

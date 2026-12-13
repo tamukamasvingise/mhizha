@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from '../db';
 import { nodePlatform } from '../db/node';
-import { addressLine, InputError, noAddress, people, type NewCustomer, type People } from '.';
+import { addressLine, noAddress, people, type NewCustomer, type People } from '.';
+import { InputError } from '../core';
 import { untagged } from './phones';
 
 let n = 0;

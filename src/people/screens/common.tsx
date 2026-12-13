@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
-import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
 import { today } from '../../dates';
 import { useDb } from '../../shell/Records';
-import type { Sub } from '../../shell/navigation';
+import type { Sub } from '../../navigation';
 import { space } from '../../ui/tokens';
-import { InputError, people, type People, type Place } from '..';
+import { people, type People, type Place } from '..';
 
 // What the Customer, Site and Job screens share.
 
@@ -24,27 +24,6 @@ export function usePeople(): People {
 export function usePlaces(): Place[] {
   const p = usePeople();
   return useMemo(() => p.places(), [p]);
-}
-
-/**
- * A form's problems. `attempt` runs a save; if the User must fix something it
- * keeps the problems for the fields, says so to screen readers and returns false.
- */
-export function useProblems() {
-  const [problems, setProblems] = useState<Record<string, string>>({});
-  const attempt = (save: () => void): boolean => {
-    try {
-      save();
-      setProblems({});
-      return true;
-    } catch (e) {
-      if (!(e instanceof InputError)) throw e;
-      setProblems(e.problems);
-      AccessibilityInfo.announceForAccessibility(`Not saved. ${e.message}`);
-      return false;
-    }
-  };
-  return { problems, attempt, clear: () => setProblems({}) };
 }
 
 /** Opens a `tel:` or WhatsApp link; says so if the phone cannot. */

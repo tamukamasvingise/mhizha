@@ -1,21 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { InputError } from '../core';
 import type { Db } from '../db';
 import { untagged } from '../people/phones';
 import { freshDb } from '../testing';
 import { DEFAULT_PERIOD } from './period';
 import { finishQuickStart, quickStartSteps, startWithUser } from './quickStart';
 import {
-  appLock,
-  appLockAsked,
   businessDetails,
-  businessSetUp,
-  documentCounters,
-  firstNumber,
   periodSetting,
   setupStatus,
-  SetupError,
   startDate,
+  flag,
 } from './store';
+import { formatNumber, numbers } from '../numbers';
 import { theUser } from './user';
 
 const TODAY = '2026-12-09';
@@ -48,12 +45,12 @@ describe('your name and number', () => {
       name: 'Tendai Moyo',
       phones: [untagged('077 123 4567'), { number: '024 270 1234', tag: 'Business' }],
     });
-    expect(businessSetUp(db)).toBe(false);
+    expect(flag(db, 'businessSetUp')).toBe(false);
   });
 
   it('are both needed: nothing is kept without them', () => {
-    expect(() => startWithUser(db, { name: ' ', phones: [untagged('077 123 4567')] }, TODAY)).toThrow(SetupError);
-    expect(() => startWithUser(db, { name: 'Tendai Moyo', phones: [untagged('')] }, TODAY)).toThrow(SetupError);
+    expect(() => startWithUser(db, { name: ' ', phones: [untagged('077 123 4567')] }, TODAY)).toThrow(InputError);
+    expect(() => startWithUser(db, { name: 'Tendai Moyo', phones: [untagged('')] }, TODAY)).toThrow(InputError);
     expect(theUser(db)).toBeNull();
     expect(businessDetails(db)).toBeNull();
     expect(setupStatus(db)).toBe('new');
@@ -70,7 +67,7 @@ describe('your name and number', () => {
     startWithUser(db, you, TODAY);
     expect(startDate(db)).toBe(TODAY);
     expect(periodSetting(db, TODAY)).toEqual(DEFAULT_PERIOD);
-    expect(documentCounters(db).map(firstNumber)).toEqual(['QUO-0001', 'INV-0001', 'REC-0001', 'REF-0001']);
+    expect(numbers(db).counters().map((c) => formatNumber(c.prefix, c.startingNumber))).toEqual(['QUO-0001', 'INV-0001', 'REC-0001', 'REF-0001']);
   });
 });
 
@@ -80,25 +77,25 @@ describe('finishing the quick start', () => {
     expect(setupStatus(db)).toBe('started');
     finishQuickStart(db, true);
     expect(setupStatus(db)).toBe('done');
-    expect([appLock(db), appLockAsked(db)]).toEqual([true, true]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([true, true]);
   });
 
   it('leaves Mhizha unlocked on Not now', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, false);
-    expect([appLock(db), appLockAsked(db)]).toEqual([false, true]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([false, true]);
   });
 
   it('does not count the App lock as asked on a phone with no screen lock', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, null);
     expect(setupStatus(db)).toBe('done');
-    expect([appLock(db), appLockAsked(db)]).toEqual([false, false]);
+    expect([flag(db, 'appLock'), flag(db, 'appLockAsked')]).toEqual([false, false]);
   });
 
   it('keeps the Business standing in: it is set up later', () => {
     startWithUser(db, you, TODAY);
     finishQuickStart(db, null);
-    expect(businessSetUp(db)).toBe(false);
+    expect(flag(db, 'businessSetUp')).toBe(false);
   });
 });

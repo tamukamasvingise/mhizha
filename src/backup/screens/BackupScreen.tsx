@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDate, todayAt } from '../../dates';
-import { FormError, Lead } from '../../setup/forms';
+import { FormError, Lead } from '../../setup/screens/forms';
 import { phoneHasLock, unlockWithPhone } from '../../setup/lock';
 import { useDb } from '../../shell/Records';
 import { TextField } from '../../ui/fields';

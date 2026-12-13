@@ -8,11 +8,31 @@
 // the method ticked under "Paid by", with no table.
 import { PAYMENT_METHOD_NAMES, PAYMENT_METHODS, type Cents, type PaymentMethod } from '../core';
 import { shortDate } from '../dates';
-import type { RefundPrint } from '../payments/refunds';
 import type { BusinessDetails } from '../setup/store';
 import type { Signer } from '../setup/user';
 import { cancelledStamp, css, reenteredLine, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
 import { lineCount } from './measure';
+
+/** What a Refund prints, from its frozen copy. */
+export type RefundPrint = {
+  number: string;
+  issueDate: string;
+  date: string;
+  business: BusinessDetails;
+  customer: { name: string; address: string; phones: readonly string[] };
+  sumInWords: string;
+  refundOf: string;
+  reason: string;
+  method: PaymentMethod;
+  otherDescription: string;
+  amount: Cents;
+  /** On the CANCELLED copy of a Cancelled one. */
+  cancelled?: CancelledMark | null;
+  /** Entered again after a Restore: the day it was. */
+  reentered?: string | null;
+  /** Who signs it, printed under "Paid by". */
+  signedBy?: Signer | null;
+};
 
 /** What a Receipt prints, from its frozen copy. */
 export type ReceiptPrint = {

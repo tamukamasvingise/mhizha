@@ -5,10 +5,12 @@ import { documents, type Documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { customerOwes, readJournal } from '../ledger';
 import { payments, type Payments } from '../payments';
-import { InputError, noAddress, people, untagged, type People } from '../people';
-import { emptyBusiness, saveBusinessDetails, setStartDate, SetupError, startNew } from '../setup/store';
+import { noAddress, people, untagged, type People } from '../people';
+import { InputError } from '../core';
+import { emptyBusiness, saveBusinessDetails, setStartDate, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
-import { monthName, openingBalances, openingLine, readMonthTotals, receiptName, salesBeforeStart, setSalesBeforeStart, type Openings } from '.';
+import { receiptName } from '../documents/receipts';
+import { monthName, openingBalances, openingLine, salesBeforeStart, setSalesBeforeStart, type Openings } from '.';
 
 // The Start date is 1 September 2026; today is 27 November 2026.
 const day = (d: string) => Date.parse(`${d}T12:00:00Z`);
@@ -233,7 +235,7 @@ describe('cancelling an Opening balance item', () => {
 describe('the Start date and Opening balances', () => {
   it('can no longer move once an Opening balance is dated on it', () => {
     const item = owed(100);
-    expect(() => setStartDate(db, '2026-08-01', '2026-11-27')).toThrow(SetupError);
+    expect(() => setStartDate(db, '2026-08-01', '2026-11-27')).toThrow(InputError);
     ob.cancel(item, 'Wrong');
     setStartDate(db, '2026-08-01', '2026-11-27');
   });
@@ -265,22 +267,13 @@ describe('sales before the Start date', () => {
     expect(readJournal(db)).toEqual([]);
   });
 
-  it('refuse a month outside the 12, or a negative amount', () => {
-    expect(() => setSalesBeforeStart(db, { '2026-09': 100 })).toThrow(InputError);
+  it('refuse a negative amount', () => {
     expect(() => setSalesBeforeStart(db, { '2026-08': -1 })).toThrow(InputError);
   });
 });
 
-describe('reading the monthly sales typed in', () => {
-  it('takes dollars, leaves empty months blank, and says which month is wrong', () => {
-    expect(readMonthTotals({ '2026-07': '2,200', '2026-08': ' ', '2026-06': '0' })).toEqual({
-      totals: { '2026-07': 220_000, '2026-08': null, '2026-06': 0 },
-      problems: {},
-    });
-    expect(readMonthTotals({ '2026-07': 'lots' }).problems).toEqual({ '2026-07': 'Enter an amount in US dollars, like 45 or 12.50.' });
-  });
-
-  it('names each month short', () => {
+describe('the months before the Start date', () => {
+  it('are named short', () => {
     expect(monthName('2025-09')).toBe('Sep 2025');
   });
 });

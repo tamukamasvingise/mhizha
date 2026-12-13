@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { customerOwes, readJournal, totalOwed } from '../ledger';
-import { InputError, noAddress, people, untagged, type People } from '../people';
+import { noAddress, people, untagged, type People } from '../people';
+import { InputError } from '../core';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
-import { documentCounters, emptyBusiness, firstIssueNumber, saveBusinessDetails, setStartingNumber, startNew } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
+import { numbers } from '../numbers';
 import { setSignature, saveUser, theUser } from '../setup/user';
 import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
@@ -151,19 +153,19 @@ describe('issuing an Invoice', () => {
   });
 
   it('numbers carry on from the starting number and lock it', () => {
-    setStartingNumber(db, 'INV', 46);
+    numbers(db).setStart('INV', 46);
     expect(d.issue(readyDraft())).toBe('INV-0046');
     expect(d.issue(readyDraft())).toBe('INV-0047');
-    expect(documentCounters(db).find((c) => c.type === 'INV')).toMatchObject({ lastNumber: 47, locked: true });
+    expect(numbers(db).counters().find((c) => c.type === 'INV')).toMatchObject({ lastNumber: 47, locked: true });
   });
 
   it('offers the first number of each type to change on its confirm sheet, and only the first', () => {
-    expect(firstIssueNumber(db, 'INV')).toBe('INV-0001');
-    setStartingNumber(db, 'INV', 46);
-    expect(firstIssueNumber(db, 'INV')).toBe('INV-0046');
+    expect(numbers(db).firstIssued('INV')).toBe('INV-0001');
+    numbers(db).setStart('INV', 46);
+    expect(numbers(db).firstIssued('INV')).toBe('INV-0046');
     d.issue(readyDraft());
-    expect(firstIssueNumber(db, 'INV')).toBeNull();
-    expect(firstIssueNumber(db, 'QUO')).toBe('QUO-0001');
+    expect(numbers(db).firstIssued('INV')).toBeNull();
+    expect(numbers(db).firstIssued('QUO')).toBe('QUO-0001');
   });
 
   it('keeps a frozen copy of the Business, Customer, Site and Job details', () => {
@@ -197,7 +199,7 @@ describe('issuing an Invoice', () => {
     db.run("CREATE TRIGGER break_it BEFORE INSERT ON journal_line BEGIN SELECT RAISE(ABORT, 'broken'); END;");
     expect(() => d.issue(id)).toThrow(/broken/);
     expect(d.draft(id).id).toBe(id);
-    expect(documentCounters(db).find((c) => c.type === 'INV')!.lastNumber).toBeNull();
+    expect(numbers(db).counters().find((c) => c.type === 'INV')!.lastNumber).toBeNull();
     expect(readJournal(db)).toEqual([]);
   });
 
