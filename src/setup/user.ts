@@ -5,7 +5,8 @@ import type { Db, Row } from '../db';
 import type { PlainDate } from '../dates';
 import { phoneProblems } from '../people';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { businessDetails, businessSetUp, emptyBusiness, saveBusinessDetails, SetupError, throwFirstProblem } from './store';
+import { businessDetails, emptyBusiness, flag, saveBusinessDetails } from './store';
+import { InputError } from '../core';
 
 export type UserDetails = {
   name: string;
@@ -40,7 +41,8 @@ export function theUser(db: Db): UserDetails | null {
 
 /** Saves the User: the first time it makes them; after that it changes the same User. */
 export function saveUser(db: Db, u: UserDetails): void {
-  throwFirstProblem(userProblems(u));
+  const [field, first] = Object.entries(userProblems(u))[0] ?? [];
+  if (field) throw new InputError({ [field]: first! });
   const values = {
     name: u.name.trim(),
     phones: JSON.stringify(cleanPhones(u.phones)),
@@ -55,7 +57,7 @@ export function saveUser(db: Db, u: UserDetails): void {
 /** Saves the User. Until Set up your Business is saved, the Business takes the User's name and phones. Call it inside a transaction. */
 export function saveUserStandingIn(db: Db, u: UserDetails, today: PlainDate): void {
   saveUser(db, u);
-  if (businessSetUp(db)) return;
+  if (flag(db, 'businessSetUp')) return;
   const saved = theUser(db)!;
   saveBusinessDetails(db, { ...(businessDetails(db) ?? emptyBusiness()), name: saved.name, phones: saved.phones }, today);
 }
@@ -76,6 +78,6 @@ export function signer(db: Db): Signer | null {
 /** Keeps the User's signature (a kept file), or removes it with null. */
 export function setSignature(db: Db, fileId: string | null): void {
   const r = row(db);
-  if (!r) throw new SetupError('Enter your name and number first.');
+  if (!r) throw new InputError({ user: 'Enter your name and number first.' });
   db.update('app_user', String(r.id), { signature_file_id: fileId });
 }

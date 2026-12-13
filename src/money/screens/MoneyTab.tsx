@@ -6,7 +6,7 @@ import { longDate, shortDate, todayAt } from '../../dates';
 import { lastRecordedAt } from '../../ledger';
 import { useReview } from '../../review/screens/ReviewScreen';
 import { useDb } from '../../shell/Records';
-import { tabs } from '../../shell/navigation';
+import { tabs } from '../../navigation';
 import { Choice } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
 import { Button, EmptyState, styles as parts } from '../../ui/parts';

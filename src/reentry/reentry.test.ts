@@ -7,7 +7,8 @@ import { invoiceHtml } from '../pdf/invoice';
 import { receiptHtml, refundHtml } from '../pdf/receipt';
 import { payments, type PaymentInput, type Payments } from '../payments';
 import { review, type Review, type ReviewItem } from '../review';
-import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, startNew, type DocumentType } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
+import { formatNumber, numbers, type DocumentType } from '../numbers';
 import { freshDb, signedUser } from '../testing';
 import { DETAILS_LOST, reentry, type Reentry } from '.';
 
@@ -39,10 +40,10 @@ function restored(missing: Partial<Record<DocumentType, [number, number]>>) {
     restored_at: at, restore_date: '2026-12-03', backup_made_at: '2026-11-26T12:30:00.000Z', backup_date: '2026-11-26',
     backup_app_version: '1.0.0', backup_db_version: db.version,
   });
-  for (const c of documentCounters(db)) {
+  for (const c of numbers(db).counters()) {
     const run = missing[c.type];
     if (!run) continue;
-    db.run('UPDATE document_counter SET last_number = ? WHERE type = ?', [run[1], c.type]);
+    numbers(db).skipTo(c.type, run[1], at);
     db.insert('restore_missing', { restore_id: id, type: c.type, prefix: c.prefix, first_number: run[0], last_number: run[1] });
   }
 }
@@ -80,7 +81,7 @@ const paid = (amount: number, parts: PaymentInput['parts'], more: Partial<Paymen
 
 const restoreItems = (): ReviewItem[] => (r.current()?.items ?? []).filter((x) => x.key.startsWith('restore:'));
 const numberNotes = (item: ReviewItem) => item.numbers!.map((n) => `${n.label}: ${n.note} [${n.actions.map((a) => a.label).join(', ')}]`);
-const counters = () => documentCounters(db).map(nextNumber);
+const counters = () => numbers(db).counters().map((c) => formatNumber(c.prefix, c.next));
 const problemsOf = (f: () => unknown): Record<string, string> => {
   try {
     f();

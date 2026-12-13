@@ -4,7 +4,7 @@ import { formatUsd } from '../../core';
 import { shortDate } from '../../dates';
 import type { Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { invoiceSteps } from '../../shell/navigation';
+import { invoiceSteps } from '../../navigation';
 import { List, Row } from '../../ui/forms';
 import { styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';

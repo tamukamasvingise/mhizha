@@ -26,18 +26,21 @@ import {
 } from '../core';
 import type { Db, Row } from '../db';
 import { lastRecordedAt, postEntry } from '../ledger';
-import { cancellationOf, writtenOff, type Cancelled } from '../corrections/records';
-import { appliedTo } from '../payments/allocations';
-import { applyCredit, creditHeld } from '../payments/credit';
-import type { Reentry } from '../payments/receipts';
-import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from '../payments/deposits';
-import { addressLine, InputError, noAddress, people, phoneText, type Address, type CustomerKind, type Phone } from '../people';
+import { cancellationOf, writtenOff, type Cancelled } from '../ledger/corrections';
+import { appliedTo } from '../ledger/allocations';
+import { applyCredit, creditHeld } from './credit';
+import type { Reentry } from './receipts';
+import { applyDeposit, depositHeld, depositsAppliedTo, moveDepositToCredit } from './deposits';
+import { signerFor, type FrozenCopy } from '../pdf/frozen';
+import { addressLine, noAddress, people, phoneText } from '../people';
+import { InputError } from '../core';
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, longDate, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
 import type { PriceItem } from '../prices/priceList';
-import { businessDetails, DOCUMENT_TYPES, documentCounters, emptyBusiness, formatNumber, quotationValidDays, type BusinessDetails, type DocumentType } from '../setup/store';
+import { businessDetails, emptyBusiness, quotationValidDays } from '../setup/store';
+import { numbers, DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { DETAILS_LOST, lostRecords, missingNumber, reentryProblems } from '../reentry/records';
-import { signer, SIGNATURE_NEEDED, type Signer } from '../setup/user';
+import { signer, SIGNATURE_NEEDED } from '../setup/user';
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -77,16 +80,6 @@ export type Draft = {
   reentry: { number: number; printed: string; issueDate: string | null; from: string; to: string } | null;
   /** Worked out from the lines; `error` says why the Discount does not fit. */
   totals: Totals & { error?: string };
-};
-
-/** What an Issued Document printed, kept inside its own record. */
-export type FrozenCopy = {
-  business: BusinessDetails;
-  customer: { kind: CustomerKind; name: string; phones: Phone[]; whatsapp: string; email: string; address: Address; taxNumber: string };
-  site: { name: string; address: Address; contactName: string; contactPhone: string };
-  job: { title: string };
-  /** Who signed it, as they were at issue. Missing on Documents issued before signers were kept. */
-  signer?: Signer | null;
 };
 
 export type Issued = {
@@ -237,11 +230,6 @@ function printOf(
   };
 }
 
-/** A frozen copy with who signs it: its own signer; one issued before signers were kept prints the User as they are now. */
-export function signerFor(db: Db, f: FrozenCopy): FrozenCopy {
-  return f.signer === undefined ? { ...f, signer: signer(db) } : f;
-}
-
 export function documents(db: Db, clock: () => number) {
   const p = people(db, () => todayAt(clock()));
 
@@ -278,10 +266,7 @@ export function documents(db: Db, clock: () => number) {
     return null;
   }
 
-  function counter(type: DocumentType) {
-    const c = documentCounters(db).find((x) => x.type === type)!;
-    return { ...c, next: c.lastNumber == null ? c.startingNumber : c.lastNumber + 1 };
-  }
+  const docNumbers = numbers(db);
 
   function frozenCopy(customerId: string, jobId: string, issueDate: string): FrozenCopy | null {
     const business = businessDetails(db, issueDate) ?? businessDetails(db);
@@ -427,7 +412,7 @@ export function documents(db: Db, clock: () => number) {
   function reentryOf(r: Row): Draft['reentry'] {
     if (r.reentry_number == null) return null;
     const m = missingNumber(db, r.type as DocumentType, Number(r.reentry_number));
-    const printed = m?.printed ?? formatNumber(counter(r.type as DocumentType).prefix, Number(r.reentry_number));
+    const printed = m?.printed ?? docNumbers.printed(r.type as DocumentType, Number(r.reentry_number));
     return {
       number: Number(r.reentry_number),
       printed,
@@ -674,13 +659,12 @@ export function documents(db: Db, clock: () => number) {
 
     /** How a number of this type prints: "INV-0045". */
     printedNumber(type: DocumentType, n: number): string {
-      return formatNumber(counter(type).prefix, n);
+      return docNumbers.printed(type, n);
     },
 
     /** The number the next Document of this type gets. */
     nextNumber(type: DocumentType): string {
-      const c = counter(type);
-      return formatNumber(c.prefix, c.next);
+      return docNumbers.printed(type, docNumbers.next(type));
     },
 
     /**
@@ -796,12 +780,8 @@ export function documents(db: Db, clock: () => number) {
           number = reentry.number;
           printed = reentry.printed;
         } else {
-          const c = counter(draft.type);
-          number = c.next;
-          printed = formatNumber(c.prefix, c.next);
-          db.update('document_counter', String(db.get('SELECT id FROM document_counter WHERE type = ?', [draft.type])!.id), {
-            last_number: c.next,
-          });
+          number = docNumbers.take(draft.type);
+          printed = docNumbers.printed(draft.type, number);
         }
         db.update('document', id, {
           number,

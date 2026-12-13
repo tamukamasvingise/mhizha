@@ -8,7 +8,8 @@ import type { SqlPlatform } from '../db/sql';
 import { documents } from '../documents';
 import { payments } from '../payments';
 import { noAddress, people, untagged } from '../people';
-import { documentCounters, emptyBusiness, nextNumber, saveBusinessDetails, saveFile, startNew } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup/store';
+import { formatNumber, numbers } from '../numbers';
 import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
@@ -202,7 +203,7 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
 
     // INV-0003 to INV-0005 were issued after the Backup: the next is INV-0006. No other type moves on.
-    expect(documentCounters(db).map(nextNumber)).toEqual(['QUO-0001', 'INV-0006', 'REC-0002', 'REF-0001']);
+    expect(numbers(db).counters().map((c) => formatNumber(c.prefix, c.next))).toEqual(['QUO-0001', 'INV-0006', 'REC-0002', 'REF-0001']);
     expect(missingNumbers(db)).toEqual([{ type: 'INV', prefix: 'INV', first: 3, last: 5, backupDate: '2026-11-26' }]);
     // The Backup restored is the last backup.
     expect(backupStatus(db)).toEqual({ lastBackup: '2026-11-26', saved: true });

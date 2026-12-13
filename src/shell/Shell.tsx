@@ -7,7 +7,7 @@ import { CustomersTab } from '../people/screens/CustomersTab';
 import { DocumentsTab, HomeTab } from '../documents/screens/Tabs';
 import { SubScreen } from '../people/screens/SubScreen';
 import { priceItems } from '../prices/priceList';
-import { PriceListScreen } from '../prices/PriceListScreen';
+import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
@@ -17,13 +17,13 @@ import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
 import { BackupRows, BackupScreen } from '../backup/screens/BackupScreen';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
-import { SettingsGroups, SettingsPageScreen } from '../setup/SettingsPages';
+import { SettingsGroups, SettingsPageScreen } from '../setup/screens/SettingsPages';
 import { openLink } from '../people/screens/common';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
 import { HelpTopicScreen, OpenHowItWorks } from '../help/HowThisWorks';
 import type { HowTopicId } from '../help/help';
-import { UpdateBanner, UpdateSettings } from '../updates/UpdateParts';
+import { UpdateBanner, UpdateSettings } from '../updates/screens/UpdateParts';
 import { shortVersion } from '../updates/site';
 import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
@@ -34,13 +34,7 @@ import {
   leaveDraft,
   newChoices,
   open,
-  openHelp,
-  openPaymentMethods,
-  openPriceList,
-  openReport,
-  openBackup,
-  openRestore,
-  openSettings,
+  openPage,
   openSettingsPage,
   replace,
   selectTab,
@@ -50,7 +44,7 @@ import {
   type SettingsPage,
   type Sub,
   type TabId,
-} from './navigation';
+} from '../navigation';
 
 // The app shell: top bar with the Mhizha mark and Settings, the current tab,
 // the New button and the four bottom tabs.
@@ -126,7 +120,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : place.screen === 'methods' ? (
           <PaymentMethodsScreen onBack={goBack} />
         ) : place.screen === 'help' ? (
-          <HelpScreen onBack={goBack} onReport={() => setPlace(openReport(place))} />
+          <HelpScreen onBack={goBack} onReport={() => setPlace(openPage(place, 'report'))} />
         ) : place.screen === 'backup' ? (
           <BackupScreen onBack={goBack} />
         ) : place.screen === 'restore' ? (
@@ -138,13 +132,13 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : (
           <Settings
             onBack={goBack}
-            onPriceList={() => setPlace(openPriceList(place))}
-            onMethods={() => setPlace(openPaymentMethods(place))}
+            onPriceList={() => setPlace(openPage(place, 'prices'))}
+            onMethods={() => setPlace(openPage(place, 'methods'))}
             onOpen={(page) => setPlace(openSettingsPage(place, page))}
-            onReport={() => setPlace(openReport(place))}
-            onHelp={() => setPlace(openHelp(place))}
-            onBackup={() => setPlace(openBackup(place))}
-            onRestore={() => setPlace(openRestore(place))}
+            onReport={() => setPlace(openPage(place, 'report'))}
+            onHelp={() => setPlace(openPage(place, 'help'))}
+            onBackup={() => setPlace(openPage(place, 'backup'))}
+            onRestore={() => setPlace(openPage(place, 'restore'))}
           />
         )}
       </View>
@@ -156,7 +150,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   return (
     <View style={[local.root, { backgroundColor: c.page }]}>
       <View style={{ height: insets.top, backgroundColor: c.surface }} />
-      <TopBar actions={<IconButton icon="gear" label="Settings" onPress={() => setPlace(openSettings(place))} />}>
+      <TopBar actions={<IconButton icon="gear" label="Settings" onPress={() => setPlace(openPage(place, 'settings'))} />}>
         {tab.id === 'home' ? (
           <View style={local.mark} accessible accessibilityRole="header" accessibilityLabel="Mhizha">
             <Mark colour={c.brand} />
@@ -168,7 +162,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
       </TopBar>
       <View style={local.content}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
-          <CheckBanner onPress={() => setPlace(openReport(place))} />
+          <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />
           {tab.id === 'home' ? <UpdateBanner /> : null}
           {tab.id === 'customers' ? (
             <CustomersTab nav={nav} />
@@ -176,7 +170,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
             <HomeTab
               nav={nav}
               onMoney={() => setPlace(selectTab(place, 'money'))}
-              onBackup={() => setPlace(openBackup(place))}
+              onBackup={() => setPlace(openPage(place, 'backup'))}
               onSetup={(page) => nav.open({ screen: 'settings-page', page })}
             />
           ) : tab.id === 'documents' ? (

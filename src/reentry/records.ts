@@ -5,7 +5,7 @@
 import { isAccountingDate } from '../core';
 import type { Db } from '../db';
 import { type PlainDate, shortDate } from '../dates';
-import { formatNumber, type DocumentType } from '../setup/store';
+import { formatNumber, type DocumentType } from '../numbers';
 
 /** One number issued after a Backup, from a Restore, and the days it can be dated. */
 export type MissingNumber = {

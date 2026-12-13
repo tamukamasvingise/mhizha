@@ -11,7 +11,7 @@ const business = {
   tradingAs: 'J. Sibanda T/A',
   whatWeDo: 'Electrical installations · Plumbing and borehole fitting',
   phones: [{ number: '024 270 1234', tag: 'Business' }, { number: '078 000 0000', tag: '' }],
-  address: { line1: '12 Example Road', building: 'Unit 4', suburb: 'Waterfalls', city: 'Harare', province: '', country: 'Zimbabwe' },
+  address: { lines: '12 Example Road', building: 'Unit 4', suburb: 'Waterfalls', city: 'Harare', province: '', country: 'Zimbabwe' },
   bankName: 'Example Bank',
   accountName: 'Demo Building Services',
   accountNumber: '1234 5678 90',

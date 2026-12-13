@@ -4,7 +4,7 @@
 // Nothing here is ever deleted: Customers, Sites and Jobs are archived, which
 // hides them from lists and pickers while their history stays. A Job's status
 // is worked out from its events, never stored.
-import { isAccountingDate } from '../core';
+import { InputError, isAccountingDate } from '../core';
 import type { Db, Row, SqlValue } from '../db';
 import { cleanPhones, readPhones, type Phone } from './phones';
 
@@ -33,14 +33,6 @@ export type Customer = CustomerDetails & { id: string; archived: boolean };
 
 export type SiteDetails = { name: string; address: Address; contactName: string; contactPhone: string };
 export type Site = SiteDetails & { id: string; customerId: string; archived: boolean };
-
-/** Input the User must fix. `problems` maps a field to what to do, in plain words. */
-export class InputError extends Error {
-  constructor(readonly problems: Record<string, string>) {
-    super(Object.values(problems).join(' '));
-    this.name = 'InputError';
-  }
-}
 
 const text = (v: SqlValue | undefined): string => (v == null ? '' : String(v));
 const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim());

@@ -63,7 +63,7 @@ function journalLines(db: Db): Line[] {
 
 /**
  * Not reversed, and not itself a reversal. Deliberately a copy of LIVE in
- * src/payments/deposits.ts, not an import: the checks must read the records
+ * src/documents/deposits.ts, not an import: the checks must read the records
  * on their own terms, so a bug in the code they check cannot also hide itself
  * from them. Keep the two meaning the same.
  */

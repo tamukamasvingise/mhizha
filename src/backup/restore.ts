@@ -21,7 +21,8 @@ import type { SqlPlatform } from '../db/sql';
 import type { RandomBytes } from '../db/uuid';
 import { checkOnOpen, type CheckRun } from '../health/checks';
 import { todayAt, type PlainDate } from '../dates';
-import { businessDetails, DOCUMENT_TYPES, documentCounters, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../setup/store';
+import { businessDetails } from '../setup/store';
+import { numbers, DOCUMENT_TYPES, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../numbers';
 import { BackupError, type Aes, type BackupFile } from './format';
 import { fromUtf8 } from './kdf';
 import { recordBackupAnswer, type BackupInfo } from '.';
@@ -179,13 +180,13 @@ function previewOf(db: Db, info: BackupInfo): RestorePreview {
     backupDate: todayAt(Date.parse(madeAt)),
     customers: Number(db.get('SELECT count(*) AS n FROM customer')?.n ?? 0),
     documents: Number(db.get('SELECT count(*) AS n FROM (SELECT DISTINCT type, number FROM document WHERE number IS NOT NULL)')?.n ?? 0),
-    lastNumbers: documentCounters(db).map((c) => ({
+    lastNumbers: numbers(db).counters().map((c) => ({
       type: c.type,
       name: DOCUMENT_TYPES[c.type].plural,
       prefix: c.prefix,
       last: c.lastNumber,
       shown: c.lastNumber == null ? 'None yet' : formatNumber(c.prefix, c.lastNumber),
-      firstAfter: c.lastNumber == null ? c.startingNumber : c.lastNumber + 1,
+      firstAfter: c.next,
     })),
   };
 }
@@ -342,9 +343,7 @@ function recordRestore(db: Db, u: Unpacked, lastIssued: LastIssued, now: number)
       const n = lastIssued[l.type];
       if (n == null) continue;
       if (n < l.firstAfter) throw new Error(`last number of ${l.type} is in the backup already`);
-      db.run('UPDATE document_counter SET last_number = ?, changed_at = ?, change_count = change_count + 1 WHERE type = ?', [
-        n, new Date(now).toISOString(), l.type,
-      ]);
+      numbers(db).skipTo(l.type, n, new Date(now).toISOString());
       db.insert('restore_missing', { restore_id: restoreId, type: l.type, prefix: l.prefix, first_number: l.firstAfter, last_number: n });
     }
     // The Backup restored is saved somewhere safe: it is the last backup.

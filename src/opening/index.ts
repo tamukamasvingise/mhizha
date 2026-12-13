@@ -11,13 +11,13 @@
 //
 // Sales before the Start date are kept here too: one total per month, used
 // only by the VAT threshold warning. They post nothing.
-import { formatUsd, isAccountingDate, parseUsd, postings, type Cents } from '../core';
+import { formatUsd, isAccountingDate, postings, type Cents } from '../core';
 import type { Db, Row } from '../db';
 import { documents } from '../documents';
 import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
-import { undoWriteOffsOn, writtenOff } from '../corrections/records';
-import { appliedTo } from '../payments/allocations';
-import { InputError } from '../people';
+import { undoWriteOffsOn, writtenOff } from '../ledger/corrections';
+import { appliedTo } from '../ledger/allocations';
+import { InputError } from '../core';
 import { addMonths, longDate, longDateTime, todayAt } from '../dates';
 import { startDate } from '../setup/store';
 
@@ -72,11 +72,6 @@ export function openingLine(x: OpeningItem): string {
   return ['Opening balance', invoiceWord(x), x.oldDate ? longDate(x.oldDate) : '', amount, x.kind === 'credit' ? x.note : '']
     .filter(Boolean)
     .join(' · ');
-}
-
-/** As a Receipt line names it: "Opening balance (invoice 1234)", or "Opening balance". */
-export function receiptName(x: Pick<OpeningItem, 'oldNumber'>): string {
-  return x.oldNumber ? `Opening balance (invoice ${x.oldNumber})` : 'Opening balance';
 }
 
 const ITEM_SELECT = `SELECT o.*, c.name AS customer_name, j.title AS job_title FROM opening_balance_item o
@@ -340,20 +335,3 @@ export function monthName(month: string): string {
   return `${SHORT_MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 }
 
-/** The monthly totals as typed: dollars, or empty for a blank month. Problems by month. */
-export function readMonthTotals(texts: Readonly<Record<string, string>>): {
-  totals: Record<string, Cents | null>;
-  problems: Record<string, string>;
-} {
-  const totals: Record<string, Cents | null> = {};
-  const problems: Record<string, string> = {};
-  for (const [month, text] of Object.entries(texts)) {
-    if (text.trim() === '') totals[month] = null;
-    else {
-      const parsed = parseUsd(text);
-      if (parsed.ok) totals[month] = parsed.cents;
-      else problems[month] = parsed.message;
-    }
-  }
-  return { totals, problems };
-}

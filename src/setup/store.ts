@@ -1,4 +1,4 @@
-// The setup records: Business details, Document numbers, the Start date, the
+// The setup records: Business details, files, the Start date, the
 // Accounting period and the App lock. Plain TypeScript over `Db`; the setup
 // wizard and Settings both use these.
 import type { Db, Row } from '../db';
@@ -6,29 +6,12 @@ import { BRAND_COLOURS, parseColour } from './colour';
 import { TIME_ZONE, type PlainDate } from '../dates';
 import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
 import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { DEFAULT_COUNTRY } from '../people';
-
-/** A setup rule was broken. The message is plain words for the User. */
-export class SetupError extends Error {}
-
-/** Throws the first of these problems as a SetupError; does nothing when there are none. */
-export function throwFirstProblem(problems: Partial<Record<string, string>>): void {
-  const first = Object.values(problems).find((x) => x !== undefined);
-  if (first !== undefined) throw new SetupError(first);
-}
+import { DEFAULT_COUNTRY, noAddress, type Address } from '../people';
+import { numbers } from '../numbers';
+import { InputError } from '../core';
 
 export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
 export type FontName = (typeof FONTS)[number];
-
-/** `line1` is the Street address; `building` the Building or complex, kept in the second address line. */
-export type Address = {
-  line1: string;
-  building: string;
-  suburb: string;
-  city: string;
-  province: string;
-  country: string;
-};
 
 export type BusinessDetails = {
   name: string;
@@ -62,7 +45,7 @@ export function emptyBusiness(): BusinessDetails {
     whatWeDo: '',
     phones: [],
     email: '',
-    address: { line1: '', building: '', suburb: '', city: '', province: '', country: DEFAULT_COUNTRY },
+    address: { ...noAddress, country: DEFAULT_COUNTRY },
     taxNumber: '',
     logoFileId: null,
     brandColour: BRAND_COLOURS[0]!.hex,
@@ -99,7 +82,7 @@ function setupRow(db: Db): Row | undefined {
 
 function requireSetup(db: Db): Row {
   const row = setupRow(db);
-  if (!row) throw new SetupError('Setup has not started.');
+  if (!row) throw new InputError({ setup: 'Setup has not started.' });
   return row;
 }
 
@@ -125,7 +108,7 @@ export function startNew(db: Db, today: PlainDate): void {
 
 export function finishSetup(db: Db): void {
   const row = requireSetup(db);
-  if (!businessDetails(db)) throw new SetupError('Enter the name of your business first.');
+  if (!businessDetails(db)) throw new InputError({ name: 'Enter the name of your business first.' });
   if (!row.finished_at) db.update('setup', String(row.id), { finished_at: new Date().toISOString() });
 }
 
@@ -137,7 +120,8 @@ const toRow = (d: BusinessDetails) => ({
   what_we_do: d.whatWeDo.trim(),
   phones: JSON.stringify(cleanPhones(d.phones)),
   email: d.email.trim(),
-  address_line1: d.address.line1.trim(),
+  // The street is kept in `address_line1`, the Building or complex in `address_line2`.
+  address_line1: d.address.lines.trim(),
   address_line2: d.address.building.trim(),
   suburb: d.address.suburb.trim(),
   city: d.address.city.trim(),
@@ -163,7 +147,7 @@ const fromRow = (r: Row): BusinessDetails => ({
   phones: readPhones(String(r.phones)),
   email: String(r.email),
   address: {
-    line1: String(r.address_line1),
+    lines: String(r.address_line1),
     building: String(r.address_line2),
     suburb: String(r.suburb),
     city: String(r.city),
@@ -188,8 +172,8 @@ const fromRow = (r: Row): BusinessDetails => ({
  * are kept for the dates they applied. Nothing is saved if nothing changed.
  */
 export function saveBusinessDetails(db: Db, d: BusinessDetails, today: PlainDate): void {
-  const problems = Object.values(problemsWith(d));
-  if (problems.length) throw new SetupError(problems[0]);
+  const [field, first] = Object.entries(problemsWith(d))[0] ?? [];
+  if (field) throw new InputError({ [field]: first! });
   const current = businessDetails(db);
   const row = toRow(d);
   if (current && JSON.stringify(toRow(current)) === JSON.stringify(row)) return;
@@ -224,73 +208,6 @@ export function fileRecord(db: Db, id: string): StoredFile | null {
   return r ? { kind: r.kind as FileKind, path: String(r.path), checksum: String(r.checksum), size: Number(r.size) } : null;
 }
 
-// --- Document numbers ---
-
-export type DocumentType = 'QUO' | 'INV' | 'REC' | 'REF';
-export type DocumentCounter = {
-  type: DocumentType;
-  prefix: string;
-  startingNumber: number;
-  lastNumber: number | null;
-  /** True once the first Document of this type is Issued. */
-  locked: boolean;
-};
-
-/** The one map from a type's code to its glossary name: "Invoice", "Invoices". */
-export const DOCUMENT_TYPES: Record<DocumentType, { name: string; plural: string }> = {
-  QUO: { name: 'Quotation', plural: 'Quotations' },
-  INV: { name: 'Invoice', plural: 'Invoices' },
-  REC: { name: 'Receipt', plural: 'Receipts' },
-  REF: { name: 'Refund', plural: 'Refunds' },
-};
-
-const ORDER: readonly DocumentType[] = ['QUO', 'INV', 'REC', 'REF'];
-export const MAX_STARTING_NUMBER = 999999;
-
-export function documentCounters(db: Db): DocumentCounter[] {
-  const rows = db.all('SELECT type, prefix, starting_number, last_number FROM document_counter');
-  return rows
-    .map((r) => ({
-      type: r.type as DocumentType,
-      prefix: String(r.prefix),
-      startingNumber: Number(r.starting_number),
-      lastNumber: r.last_number == null ? null : Number(r.last_number),
-      locked: r.last_number != null,
-    }))
-    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
-}
-
-/** A printed number: prefix, then at least four digits ("INV-0046"). */
-export function formatNumber(prefix: string, n: number): string {
-  return `${prefix}-${String(n).padStart(4, '0')}`;
-}
-
-/** The number the first Document of this type gets. */
-export function firstNumber(c: DocumentCounter): string {
-  return formatNumber(c.prefix, c.startingNumber);
-}
-
-/** The number the next Document of this type gets. */
-export function nextNumber(c: DocumentCounter): string {
-  return formatNumber(c.prefix, c.lastNumber == null ? c.startingNumber : c.lastNumber + 1);
-}
-
-/** The number the first Document of this type will get, while none is Issued; null after. The confirm sheet offers to change it. */
-export function firstIssueNumber(db: Db, type: DocumentType): string | null {
-  const c = documentCounters(db).find((x) => x.type === type);
-  return c && !c.locked ? firstNumber(c) : null;
-}
-
-export function setStartingNumber(db: Db, type: DocumentType, n: number): void {
-  if (!Number.isInteger(n) || n < 1 || n > MAX_STARTING_NUMBER)
-    throw new SetupError(`Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.`);
-  const c = documentCounters(db).find((x) => x.type === type);
-  if (!c) throw new SetupError('No such Document type.');
-  if (c.locked) throw new SetupError(`${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.`);
-  const row = db.get('SELECT id FROM document_counter WHERE type = ?', [type])!;
-  db.update('document_counter', String(row.id), { starting_number: n });
-}
-
 // --- Start date ---
 
 export function startDate(db: Db): PlainDate {
@@ -299,17 +216,17 @@ export function startDate(db: Db): PlainDate {
 
 /** The Start date is fixed once the first Document is issued or an Opening balance added. */
 export function startDateLocked(db: Db): boolean {
-  if (documentCounters(db).some((c) => c.locked)) return true;
+  if (numbers(db).anyIssued()) return true;
   return !!db.get('SELECT 1 AS x FROM opening_balance_item WHERE cancelled_on IS NULL LIMIT 1');
 }
 
 /** The Start date can be today or earlier, never later. */
 export function setStartDate(db: Db, date: PlainDate, today: PlainDate): void {
-  if (date > today) throw new SetupError('The Start date cannot be later than today.');
+  if (date > today) throw new InputError({ start: 'The Start date cannot be later than today.' });
   const row = requireSetup(db);
   // Documents and Opening balances are dated from the Start date, and their entries never change.
   if (date !== String(row.start_date) && startDateLocked(db))
-    throw new SetupError('The Start date is fixed once you issue a Document or add an Opening balance.');
+    throw new InputError({ start: 'The Start date is fixed once you issue a Document or add an Opening balance.' });
   db.transaction(() => {
     db.update('setup', String(row.id), { start_date: date });
     // During setup the first Accounting period setting moves with the Start date.
@@ -343,7 +260,7 @@ export function pendingPeriod(db: Db, today: PlainDate): { setting: PeriodSettin
  */
 export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainDate {
   if (![1, 3, 12].includes(s.every) || !Number.isInteger(s.yearStarts) || s.yearStarts < 1 || s.yearStarts > 12)
-    throw new SetupError('Pick how often, and the month your year starts.');
+    throw new InputError({ period: 'Pick how often, and the month your year starts.' });
   const row = requireSetup(db);
   const from = row.finished_at ? nextPeriodStart(today, periodSetting(db, today)) : String(row.start_date);
   const existing = db.get('SELECT id FROM accounting_period_setting WHERE effective_from = ?', [from]);
@@ -352,50 +269,31 @@ export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainD
   return from;
 }
 
-// --- App lock ---
+// --- Setup flags ---
 
-export function appLock(db: Db): boolean {
-  return setupRow(db)?.app_lock === 1;
+/**
+ * The yes-or-no answers setup keeps:
+ * - `appLock`: the App lock is on.
+ * - `appLockAsked`: the setup question about the App lock has been asked. It is asked once.
+ * - `businessSetUp`: "Set up your Business" has been saved; until then the User's name and numbers stand in.
+ * - `setupCardHidden`: the User hid the Finish setting up card, which is for good.
+ * - `openingQuestionAsked`: "Does anyone owe you money from before today?" has been asked. It is asked once.
+ */
+export type FlagName = 'appLock' | 'appLockAsked' | 'businessSetUp' | 'setupCardHidden' | 'openingQuestionAsked';
+
+const flagColumns: Record<FlagName, string> = {
+  appLock: 'app_lock',
+  appLockAsked: 'app_lock_asked',
+  businessSetUp: 'business_set_up',
+  setupCardHidden: 'card_hidden',
+  openingQuestionAsked: 'opening_question_asked',
+};
+
+/** Whether the flag is on. Every flag is off before setup starts. */
+export function flag(db: Db, name: FlagName): boolean {
+  return setupRow(db)?.[flagColumns[name]] === 1;
 }
 
-/** Whether the setup question about the App lock has been asked. It is asked once. */
-export function appLockAsked(db: Db): boolean {
-  return setupRow(db)?.app_lock_asked === 1;
-}
-
-export function setAppLock(db: Db, on: boolean): void {
-  db.update('setup', String(requireSetup(db).id), { app_lock: on ? 1 : 0, app_lock_asked: 1 });
-}
-
-export function markAppLockAsked(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { app_lock_asked: 1 });
-}
-
-// --- Finishing setup later ---
-
-/** Whether "Set up your Business" has been saved; until then the User's name and numbers stand in. */
-export function businessSetUp(db: Db): boolean {
-  return setupRow(db)?.business_set_up === 1;
-}
-
-export function markBusinessSetUp(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { business_set_up: 1 });
-}
-
-/** Whether the User hid the Finish setting up card, which is for good. */
-export function setupCardHidden(db: Db): boolean {
-  return setupRow(db)?.card_hidden === 1;
-}
-
-export function hideSetupCard(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { card_hidden: 1 });
-}
-
-/** Whether "Does anyone owe you money from before today?" has been asked. It is asked once. */
-export function openingQuestionAsked(db: Db): boolean {
-  return setupRow(db)?.opening_question_asked === 1;
-}
-
-export function markOpeningQuestionAsked(db: Db): void {
-  db.update('setup', String(requireSetup(db).id), { opening_question_asked: 1 });
+export function setFlag(db: Db, name: FlagName, on: boolean): void {
+  db.update('setup', String(requireSetup(db).id), { [flagColumns[name]]: on ? 1 : 0 });
 }

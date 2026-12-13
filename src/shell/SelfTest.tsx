@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { runDbSelfTest, type SelfTestResult } from '../db/selfTest';
+import { runDbSelfTest, type SelfTestResult } from './dbSelfTest';
 import { printWithRetries } from '../pdf/files';
 import { scheduleTestReminder } from '../reminders/expo';
 import { invoiceHtml } from '../pdf/invoice';
