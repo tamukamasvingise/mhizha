@@ -4,9 +4,13 @@
 #
 # 1. check: the tag is on main, matches package.json, has notes in
 #    src/release/changes.ts and its saved sample database.
+#    It also looks for a CI run on main (or a manual one) that already passed
+#    on the tag's exact commit, with its smoke run: then that run stands in for
+#    step 2. A pull request's run does not count, as it tested a merge commit.
 # 2. ci: the whole of ci.yml on the tag's commit: every-push tests, the .test
-#    APK and both emulator runs.
-# 3. release: only after 1 and 2 pass, in the `release` environment, which
+#    APK, both emulator runs and the smoke run. Skipped when step 1 found a
+#    passing run; tag after main's CI has passed to save the hour.
+# 3. release: only after 1 and 2 pass (or 2 was reused), in the `release` environment, which
 #    waits for the owner's approval and alone holds the release key:
 #      MHIZHA_RELEASE_KEYSTORE_BASE64   the release keystore, base64-encoded
 #      MHIZHA_RELEASE_KEYSTORE_PASSWORD its store password
@@ -39,8 +43,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      ci-run: ${{ steps.passed.outputs.run }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -67,13 +75,36 @@ jobs:
         run: pnpm vitest run src/release/samples.test.ts
         env:
           MHIZHA_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+      # Every job of a successful run passed except ones it skipped; only smoke
+      # can be skipped, so the run counts only when its smoke jobs passed too.
+      - name: A CI run that already passed on this commit
+        id: passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for run in $(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --limit 20               --json databaseId,event --jq '.[] | select(.event != "pull_request") | .databaseId'); do
+            if gh run view "$run" --json jobs --jq '[.jobs[] | select(.name | startswith("smoke")) | .conclusion]
+                | length > 0 and all(. == "success")' | grep -qx true; then
+              echo "CI run $run already passed on $GITHUB_SHA, smoke run included: release reuses it."
+              echo "Its jobs: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No finished, passing CI run with its smoke run on $GITHUB_SHA: release runs CI itself."
 
   ci:
+    needs: check
+    if: needs.check.outputs.ci-run == ''
     uses: ./.github/workflows/ci.yml
     secrets: inherit
 
   release:
     needs: [check, ci]
+    # ci is skipped when check found a passing run on this commit.
+    if: >-
+      always() && needs.check.result == 'success' &&
+      (needs.ci.result == 'success' || (needs.ci.result == 'skipped' && needs.check.outputs.ci-run != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release

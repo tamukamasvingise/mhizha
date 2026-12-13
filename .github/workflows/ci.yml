@@ -1,7 +1,8 @@
 # Every pull request, push to main and manual run: tests and typecheck, a signed
 # `.test` APK, and a launch check on GitHub's Android 10 (2 GB, 720p) and current
-# emulators. Pull requests to main, release tags and manual runs add the smoke
-# run of the main flow on both.
+# emulators. Pull requests to main, pushes to main, release tags and manual runs
+# add the smoke run of the main flow on both, so a passing run on main covers
+# everything a release needs and release.yml can reuse it.
 #
 # One run per commit, never stopped by a later push: a branch with a pull
 # request runs through the pull request only, and a newer commit waits for the
@@ -129,12 +130,12 @@ jobs:
           retention-days: 7
 
   # The smoke run (spec section 14): the main flow end to end with adb, on pull
-  # requests to main, release tags and manual runs. It uses Google APIs images
+  # requests to main, pushes to main, release tags and manual runs. It uses Google APIs images
   # (not Play Store ones) because it reads the Backup and the PDF out of the
   # app's private storage with `su`, which only those images have.
   smoke:
     needs: apk
-    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
