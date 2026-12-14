@@ -36,8 +36,8 @@ Deepen modules in place, without changing behaviour. Each ticket is one pull req
 - The real seams with two adapters each: the database (`expo`/`node`), backups (`expo`/`node`) and reminders.
 - `shell/dbChecks.ts` (was `db/checks.ts`): it is the set of checks run on Node's SQLite and on the real expo-sqlite, so it imports every feature on purpose. Ticket 08 moved it to `shell` because importing every feature puts it above them in the cycle test's order.
 - `core`: small and pure.
+- `Shell.tsx`'s choice of full-screen page: six `place.screen === …` cases in a 514-line file. A table would move the same six lines without making anything deeper (decided 2026-12-14).
 
 ## Not yet specified
 
-- After 05 and 08, `documents/index.ts` (1,235 lines, 33 methods) may want splitting into Drafts, issuing and the Quotation's life. Decide once it has shrunk.
-- `Shell.tsx`'s chain of `place.screen === …` choices could become a table, once 10 has settled navigation.
+Nothing. The split of `documents/index.ts` is [ticket 11](issues/11-documents-split.md) (decided 2026-12-14).
