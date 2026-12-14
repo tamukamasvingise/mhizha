@@ -11,4 +11,4 @@
 - [x] `documents()` has the same 36 methods, and no caller or test changes
 - [x] Every method body moves unchanged; calls between methods go to the part that owns them instead of `this`
 - [x] All tests pass, with the import-cycle test
-- [ ] The launch check and smoke run pass unchanged
+- [x] The launch check and smoke run pass unchanged
