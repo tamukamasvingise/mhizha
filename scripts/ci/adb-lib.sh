@@ -114,6 +114,41 @@ tap_field() {
   done
 }
 
+# field_node <label>: the dump line of the text field labelled $1 (a grep -E
+# pattern), from a fresh dump. Prints nothing when it is not on screen.
+field_node() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml | tr '>' '\n' |
+    grep -E "class=\"android.widget.EditText\".*content-desc=\"$1\"|content-desc=\"$1\".*class=\"android.widget.EditText\"" | head -1
+}
+
+# type_into <label> <text>: tap the field labelled $1 (as tap_field), type $2 (adb
+# input text: %s for a space), then read the field back. When the text is not
+# there, as a busy emulator can drop typing even into a focused field (seen on
+# API 36), clear what the field holds and type it again, up to 3 times. A
+# password field shows only dots, so it is typed once and not read back.
+type_into() {
+  local want="${2//%s/ }" node have _try
+  for _try in 1 2 3; do
+    tap_field "$1" || continue
+    if [ "$_try" -gt 1 ]; then
+      have=$(field_node "$1" | sed -n 's/.* text="\([^"]*\)".*/\1/p')
+      # On an empty field some Android versions report the label as its text;
+      # deleting that many characters from an empty field does no harm.
+      # shellcheck disable=SC2046
+      [ -n "$have" ] && adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' $(seq "${#have}"))
+    fi
+    adb shell input text "$2"
+    sleep 1
+    node=$(field_node "$1")
+    echo "$node" | grep -q 'password="true"' && return 0
+    have=$(echo "$node" | sed -n 's/.* text="\([^"]*\)".*/\1/p')
+    [ "$have" = "$want" ] && return 0
+    note "- (typing into $1 gave \"$have\", not \"$want\": typing it again)"
+  done
+  return 1
+}
+
 # sign_at_first_issue <name>: the first Issue asks "Draw your signature"; draw
 # two strokes in the Signature box, screenshot the sheet as <name>, then tap
 # Save and issue. Fails (returns 1) when the sheet does not show.

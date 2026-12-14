@@ -61,7 +61,8 @@ describe('the emulator smoke run', () => {
     // Typing goes through `enter`, which counts it; nothing is typed around it.
     expect(toShare).not.toMatch(/input text/);
     expect(toShare.match(/^\s*enter '/gm)?.length).toBeGreaterThan(0);
-    expect(script).toMatch(/^enter\(\) \{[^}]*TYPED=\$\(\(TYPED \+ 1\)\)/m);
+    const enter = script.slice(script.indexOf('\nenter() {'), script.indexOf('\n}\n', script.indexOf('\nenter() {')));
+    expect(enter).toMatch(/^\s*TYPED=\$\(\(TYPED \+ 1\)\)/m);
     expect(run).toMatch(/\[ "\$TYPED" -le 4 \]/);
   });
 
