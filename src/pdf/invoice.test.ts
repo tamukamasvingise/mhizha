@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBusiness } from '../setup/store';
+import { loadFontFiles } from './fonts';
 import { invoiceHtml, screenHtml, type InvoicePrint } from './invoice';
 
 // The Invoice PDF is checked through the page it is made from: the HTML that
@@ -49,7 +50,7 @@ const invoice: InvoicePrint = {
   sumInWords: 'Seven hundred and fifteen US dollars and forty-eight cents only',
 };
 
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 /** The text of each page, tags taken out and spaces squeezed. */
 function pageTexts(html: string): string[] {
@@ -248,8 +249,8 @@ describe('the Business look', () => {
     expect(html).not.toContain('--accent-text:#EAB308');
   });
 
-  it('embeds the chosen font in three weights, and fetches nothing from outside', () => {
-    const { html } = invoiceHtml({ ...invoice, business: { ...business, font: 'Source Serif 4' } }, { ...noAssets, fonts: true });
+  it('embeds the chosen font in three weights, and fetches nothing from outside', async () => {
+    const { html } = invoiceHtml({ ...invoice, business: { ...business, font: 'Source Serif 4' } }, { ...noAssets, fonts: await loadFontFiles('Source Serif 4') });
     expect(html.match(/@font-face\{font-family:"Doc";font-weight:(400|600|700);/g)).toHaveLength(3);
     expect(html).toContain('--font:"Doc", Georgia, serif');
     expect(html).not.toMatch(/(src|href)="?(https?:|file:)/);
@@ -258,11 +259,11 @@ describe('the Business look', () => {
   it('prints the logo, the faint watermark only when chosen, and the signature', () => {
     const logo = 'data:image/png;base64,AAAA';
     const signature = 'data:image/svg+xml;base64,BBBB';
-    const plain = invoiceHtml(invoice, { logo, signature, fonts: false }).html;
+    const plain = invoiceHtml(invoice, { logo, signature, fonts: null }).html;
     expect(plain).toContain(`<img class="logo" src="${logo}"`);
     expect(plain).toContain(`<span class="lab">Authorised signature</span><span class="pic"><img src="${signature}" alt=""></span>`);
     expect(plain).not.toContain('class="wm"');
-    const marked = invoiceHtml({ ...invoice, business: { ...business, watermark: true } }, { logo, signature: null, fonts: false }).html;
+    const marked = invoiceHtml({ ...invoice, business: { ...business, watermark: true } }, { logo, signature: null, fonts: null }).html;
     expect(marked).toContain(`<img class="wm" src="${logo}"`);
   });
 });
@@ -270,10 +271,10 @@ describe('the Business look', () => {
 describe('the signature section', () => {
   const farai = { name: 'Farai Chikore', position: 'Director', signatureFileId: 'f1' };
   const signature = 'data:image/svg+xml;base64,BBBB';
-  const lastPage = (p: InvoicePrint) => pageTexts(invoiceHtml(p, { logo: null, signature, fonts: false }).html).at(-1)!;
+  const lastPage = (p: InvoicePrint) => pageTexts(invoiceHtml(p, { logo: null, signature, fonts: null }).html).at(-1)!;
 
   it('prints the signature, then the name and position under the label', () => {
-    const html = invoiceHtml({ ...invoice, signedBy: farai }, { logo: null, signature, fonts: false }).html;
+    const html = invoiceHtml({ ...invoice, signedBy: farai }, { logo: null, signature, fonts: null }).html;
     expect(html).toContain(`Authorised signature</span><span class="pic"><img src="${signature}" alt=""></span><b>Farai Chikore</b><span>Director</span>`);
     expect(lastPage({ ...invoice, signedBy: farai })).toContain('Authorised signature Farai Chikore Director Electrical installations');
   });

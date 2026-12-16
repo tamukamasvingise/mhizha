@@ -30,7 +30,7 @@ let kitchen: string;
 const on = (date: string) => {
   now = day(date);
 };
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 /** What a Restore records: the Backup of 26 Nov, restored on 3 Dec, and the numbers the User said were issued in between. */
 function restored(missing: Partial<Record<DocumentType, [number, number]>>) {

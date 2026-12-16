@@ -10,7 +10,7 @@ import { addressLine } from '../people/address';
 import { phonesLine } from '../people/phones';
 import type { Signer } from '../setup/user';
 import { textColourFor } from '../setup/colour';
-import { FONT_DATA } from './fontData';
+import type { FontFiles } from './fonts';
 import { lineCount, type TextStyle } from './measure';
 
 /** What only a Quotation prints: its Revision line and its terms. Values already in words. */
@@ -76,8 +76,8 @@ export const reenteredLine = (date: string) => `Re-entered on ${shortDate(date)}
 const WORD = (p: InvoicePrint) => (p.quotation ? 'QUOTATION' : 'INVOICE');
 const footLabel = (p: InvoicePrint) => `${WORD(p)} ${p.number ?? 'DRAFT'}`;
 
-/** Pictures as data: URIs (the page is loaded with no address to fetch from), and whether to embed the fonts. */
-export type PrintAssets = { logo: string | null; signature: string | null; fonts: boolean };
+/** Pictures as data: URIs (the page is loaded with no address to fetch from), and the font files to embed (null: the phone's own fonts). */
+export type PrintAssets = { logo: string | null; signature: string | null; fonts: FontFiles | null };
 
 // --- Page geometry, in points (A4 is 595 x 842; pages are 841 high so rounding never adds a blank one) ---
 
@@ -357,8 +357,7 @@ function fontCss(font: FontName, embed: boolean): string {
   return `--font:"Doc", ${fallback}`;
 }
 
-function fontFaces(font: FontName): string {
-  const files = FONT_DATA[font]!.files;
+function fontFaces(files: FontFiles): string {
   return ([400, 600, 700] as const)
     .map((w) => `@font-face{font-family:"Doc";font-weight:${w};font-style:normal;src:url(data:font/woff2;base64,${files[w]}) format("woff2")}`)
     .join('');
@@ -367,8 +366,8 @@ function fontFaces(font: FontName): string {
 export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
   const accent = p.business.brandColour;
   return (
-    (a.fonts ? fontFaces(p.business.font) : '') +
-    `:root{--ink:#1e2433;--muted:#5b6270;--rule:#c9ccd3;--accent:${accent};--accent-text:${textColourFor(accent)};${fontCss(p.business.font, a.fonts)}}` +
+    (a.fonts ? fontFaces(a.fonts) : '') +
+    `:root{--ink:#1e2433;--muted:#5b6270;--rule:#c9ccd3;--accent:${accent};--accent-text:${textColourFor(accent)};${fontCss(p.business.font, a.fonts !== null)}}` +
     `@page{size:${PAGE.width}pt 842pt;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}` +
     `body{font-family:var(--font);color:var(--ink);font-size:10pt;line-height:13.5pt;-webkit-print-color-adjust:exact}` +
     `.page{width:${PAGE.width}pt;height:${PAGE.height}pt;padding:${PAD.top}pt ${PAD.x}pt ${PAD.bottom}pt;position:relative;overflow:hidden;display:flex;flex-direction:column;background:#fff}` +

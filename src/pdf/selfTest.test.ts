@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadFontFiles } from './fonts';
 import { invoiceHtml } from './invoice';
 import { pdfFacts, sampleInvoice } from './selfTest';
 
@@ -14,7 +15,7 @@ describe('the PDF check for the emulator', () => {
     expect(pdfFacts(pdf)).toEqual({ pages: 2, sizes: ['595x842', '595x842'], fonts: ['Inter-Bold', 'Inter-Regular'] });
   });
 
-  it('uses a made-up Invoice that runs onto several pages', () => {
-    expect(invoiceHtml(sampleInvoice(40, 'Inter'), { logo: null, signature: null, fonts: true }).pages).toBeGreaterThan(1);
+  it('uses a made-up Invoice that runs onto several pages', async () => {
+    expect(invoiceHtml(sampleInvoice(40, 'Inter'), { logo: null, signature: null, fonts: await loadFontFiles('Inter') }).pages).toBeGreaterThan(1);
   });
 });

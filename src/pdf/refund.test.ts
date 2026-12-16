@@ -20,7 +20,7 @@ const refund: RefundPrint = {
   amount: 12_000,
 };
 
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 function pageTexts(html: string): string[] {
   return html
