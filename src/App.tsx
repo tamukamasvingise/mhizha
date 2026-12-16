@@ -1,12 +1,13 @@
 import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, ToastAndroid } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { OpenResult } from './db';
 import type { CheckRun } from './health/checks';
 import { syncReminders } from './reminders/expo';
 import { openAppDatabase } from './db/appDatabase';
+import { appErrorHandler } from './shell/appErrors';
 import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';
 import { Records } from './shell/Records';
 import { PdfSelfTest, ReminderSelfTest, SelfTest } from './shell/SelfTest';
@@ -30,14 +31,18 @@ function open(): OpenResult {
 }
 
 // Errors outside drawing (a button's action, a late promise) reach this
-// handler; it logs them and switches to the problem screen instead of crashing.
+// handler. It logs them; a fatal one switches to the problem screen instead of
+// crashing, and one that isn't fatal shows a short notice and the app carries on.
 let showProblem: (() => void) | null = null;
 let opened: OpenResult | null = null;
 const logError = (place: string, error: unknown) => opened?.db?.logError(place, error);
-ErrorUtils.setGlobalHandler((error) => {
-  logError('app', error);
-  showProblem?.();
-});
+ErrorUtils.setGlobalHandler(
+  appErrorHandler({
+    logError,
+    showProblem: () => showProblem?.(),
+    showNotice: (text) => ToastAndroid.show(text, ToastAndroid.LONG),
+  }),
+);
 
 function Thrower(): ReactNode {
   throw new Error('Problem screen check from the emulator job');
