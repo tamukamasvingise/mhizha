@@ -23,4 +23,3 @@
 - Left unticked: the launch check and smoke run need the emulators (CI). The "changed" rule's tests are in `src/ui/changed.test.ts`; the box stays open until the emulator runs pass.
 - Not covered here: forms inside sheets (a note, a Price list item, an Opening balance, an Invoice line) still close on Back without asking; the sheet's Close is their Back. The invoice steps save the Draft as they go, so they don't ask.
 - Home's Review card is now read again each time Home comes back on top, since Home stays open under the screens opened from it.
-- Outside this ticket: `src/db/database.test.ts` "the error log keeps the last 500 entries" times out at 30 s on this machine, on `build/mvp` as well as here.
