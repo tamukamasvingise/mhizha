@@ -11,7 +11,7 @@
 
 **Branch:** build/mvp-01-saves-and-start-up
 
-**Status:** open
+**Status:** done
 
 - [x] A test makes `COMMIT` fail once, and the next save works
 - [x] A test fails an upgrade step part-way, and the old records and version are still there, with a message for the User
