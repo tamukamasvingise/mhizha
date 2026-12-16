@@ -74,6 +74,19 @@ export const dbChecks: DbCheck[] = [
       if (again.ok) again.db.close();
     },
   },
+  {
+    name: 'the records open in WAL mode, so saves stay quick',
+    run(platform) {
+      const opened = openDatabase(fixed(platform));
+      yes(opened.ok, 'opens');
+      if (!opened.ok) return;
+      same(opened.db.get('PRAGMA journal_mode'), { journal_mode: 'wal' }, 'journal mode');
+      opened.db.close();
+      const again = openDatabase(fixed(platform));
+      yes(again.ok && again.db.get('PRAGMA journal_mode')?.journal_mode === 'wal', 'still WAL on the next open');
+      if (again.ok) again.db.close();
+    },
+  },
 ];
 
 // Test steps on top of the app's first step: 2 adds a note table, 3 adds a
@@ -126,7 +139,7 @@ dbChecks.push(
     },
   },
   {
-    name: 'a failing step returns to the safety copy, undoing earlier steps of the same upgrade, and says so',
+    name: 'a failing step rolls the whole upgrade back, undoing earlier steps of the same upgrade, and says so',
     run(platform) {
       const v1 = open(platform, [base]).db;
       v1.close();
@@ -134,10 +147,10 @@ dbChecks.push(
       const id = v2.insert('note', { text: 'kept' });
       v2.close();
       const opened = openDatabase(fixed(platform, { steps: [base, addNotes, addColour, broken(4)] }));
-      yes(!opened.ok && opened.problem === 'returned-to-copy', 'returns to the copy');
+      yes(!opened.ok && opened.problem === 'rolled-back', 'rolls back');
       if (opened.ok || !opened.db) return;
       const { db } = opened;
-      yes(opened.message.includes('put them back as they were'), 'says so in plain words');
+      yes(opened.message.includes('kept them as they were'), 'says so in plain words');
       same(db.version, 2, 'version is the one before the upgrade');
       same(db.get('PRAGMA user_version'), { user_version: 2 }, 'file version');
       same(tables(db).includes('half_done'), false, 'the broken step left nothing');
@@ -145,13 +158,49 @@ dbChecks.push(
       same(db.get('SELECT text FROM note WHERE id = ?', [id]), { text: 'kept' }, 'record');
       const last = db.upgradeLog().at(-1)!;
       same([last.from, last.to], [2, 4], 'upgrade log names the upgrade');
-      yes(last.result.startsWith('failed at step 4; returned to the safety copy'), `upgrade log result: ${last.result}`);
+      yes(last.result.startsWith('failed at step 4; rolled back to version 2'), `upgrade log result: ${last.result}`);
       const err = db.errorLog().at(-1)!;
       same(err.place, 'upgrade: step 4', 'error log place');
       yes(!err.error.includes('Secret'), 'error log leaves out quoted record contents');
       db.close();
       const again = open(platform, [base, addNotes]);
       same(again.upgraded, null, 'the records open as before with the old steps');
+      again.db.close();
+    },
+  },
+  {
+    name: 'an upgrade that fails on a full phone keeps the old records and version, and says what to do',
+    run(platform) {
+      open(platform, [base]).db.close();
+      const v2 = open(platform, [base, addNotes]).db;
+      const id = v2.insert('note', { text: 'kept' });
+      v2.close();
+      // The safety copy fits; after that the phone is full and no new file can be written.
+      let copies = 0;
+      const full: SqlPlatform = {
+        ...platform,
+        open(name) {
+          const conn = platform.open(name);
+          return {
+            ...conn,
+            exec(sql) {
+              if (sql.startsWith('VACUUM INTO') && ++copies > 1) throw new Error('database or disk is full');
+              conn.exec(sql);
+            },
+          };
+        },
+      };
+      const opened = openDatabase(fixed(full, { steps: [base, addNotes, addColour, broken(4)] }));
+      yes(!opened.ok && opened.problem === 'rolled-back', 'stops on the problem');
+      if (opened.ok || !opened.db) return;
+      yes(opened.message.includes('free space'), `tells the User what to do: ${opened.message}`);
+      same(opened.db.version, 2, 'version is the one before the upgrade');
+      same(opened.db.get('SELECT text FROM note WHERE id = ?', [id]), { text: 'kept' }, 'record');
+      opened.db.close();
+      const again = open(platform, [base, addNotes]);
+      same([again.upgraded, again.db.version], [null, 2], 'the old records open as before');
+      same(again.db.get('SELECT text FROM note WHERE id = ?', [id]), { text: 'kept' }, 'record after a restart');
+      yes(!(again.db.all('PRAGMA table_info(note)').some((c) => c.name === 'colour')), 'step 3 was undone');
       again.db.close();
     },
   },
@@ -274,6 +323,32 @@ dbChecks.push(
         db.insert('child', { parent_id: p });
       });
       same(db.get('SELECT count(*) AS n FROM child'), { n: 1 }, 'all saved');
+      db.close();
+    },
+  },
+  {
+    name: 'a save whose COMMIT fails saves nothing, and the next save works',
+    run(platform) {
+      // A link checked only at COMMIT makes COMMIT itself fail.
+      const checkedAtCommit: Step = {
+        to: 2,
+        name: 'checked at commit',
+        run: (ctx) =>
+          ctx.exec(`
+CREATE TABLE parent (${recordColumns()}, label TEXT NOT NULL) STRICT;
+CREATE TABLE child (${recordColumns()}, parent_id TEXT NOT NULL REFERENCES parent (id) DEFERRABLE INITIALLY DEFERRED) STRICT;`),
+      };
+      const { db } = open(platform, [base, checkedAtCommit]);
+      throws(() => db.transaction(() => db.insert('child', { parent_id: 'nobody' })), 'the COMMIT fails');
+      same(db.get('SELECT count(*) AS n FROM child'), { n: 0 }, 'nothing saved');
+      db.transaction(() => {
+        const p = db.transaction(() => db.insert('parent', { label: 'a' }));
+        db.insert('child', { parent_id: p });
+      });
+      same(db.get('SELECT count(*) AS n FROM child'), { n: 1 }, 'the next save works');
+      throws(() => db.transaction(() => db.transaction(() => db.insert('child', { parent_id: 'nobody' }))), 'fails again');
+      db.transaction(() => db.insert('parent', { label: 'b' }));
+      same(db.get('SELECT count(*) AS n FROM parent'), { n: 2 }, 'and saves after that');
       db.close();
     },
   },
