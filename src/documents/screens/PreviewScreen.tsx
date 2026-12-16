@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { Nav } from '../../people/screens/common';
@@ -21,14 +21,22 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
   const d = useDocuments();
   const { width } = useWindowDimensions();
   const name = DOCUMENT_TYPES[d.draft(id).type].name;
-  const page = useMemo(() => {
-    try {
+  // undefined while it is being made; null when it could not be made.
+  const [page, setPage] = useState<{ html: string; pages: number } | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    setPage(undefined);
+    (async () => {
       const printed = d.printable(id);
-      const { html, pages } = invoiceHtml(printed, printAssets(db, printed));
+      const { html, pages } = invoiceHtml(printed, await printAssets(db, printed));
       return { html: screenHtml(html, width, space.s4, c.page), pages };
-    } catch {
-      return null;
-    }
+    })().then(
+      (made) => live && setPage(made),
+      () => live && setPage(null),
+    );
+    return () => {
+      live = false;
+    };
   }, [d, db, id, width, c.page]);
 
   return (
@@ -38,7 +46,9 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
         <Text style={[parts.small, { color: c.label }]}>
           {page
             ? `${page.pages === 1 ? 'One page' : `${page.pages} pages`}, marked DRAFT. Issue it to share the PDF.`
-            : 'Could not make the preview. Try again, or send a problem report.'}
+            : page === null
+              ? 'Could not make the preview. Try again, or send a problem report.'
+              : 'Making the preview.'}
         </Text>
       </View>
       {page ? (
@@ -56,6 +66,10 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
           )}
           accessibilityLabel={`The Draft ${name}'s pages`}
         />
+      ) : page === undefined ? (
+        <View style={[styles.screen, styles.making, { backgroundColor: c.page }]}>
+          <ActivityIndicator color={c.primary} accessibilityLabel="Making the preview" />
+        </View>
       ) : null}
     </View>
   );
@@ -65,4 +79,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   note: { paddingHorizontal: space.s4, paddingVertical: space.s3, borderBottomWidth: size.hairline },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  making: { alignItems: 'center', justifyContent: 'center' },
 });
