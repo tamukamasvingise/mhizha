@@ -11,10 +11,16 @@
 
 **Branch:** build/mvp-01-saves-and-start-up
 
-**Status:** open
+**Status:** done
 
-- [ ] A test makes `COMMIT` fail once, and the next save works
-- [ ] A test fails an upgrade step part-way, and the old records and version are still there, with a message for the User
-- [ ] An error that isn't fatal shows a message and the app carries on; a fatal error still restarts
-- [ ] The database opens in WAL mode, and a test reads `journal_mode`
-- [ ] Typecheck and all tests pass
+- [x] A test makes `COMMIT` fail once, and the next save works
+- [x] A test fails an upgrade step part-way, and the old records and version are still there, with a message for the User
+- [x] An error that isn't fatal shows a message and the app carries on; a fatal error still restarts
+- [x] The database opens in WAL mode, and a test reads `journal_mode`
+- [x] Typecheck and all tests pass
+
+## Comments
+
+- 3P-3: the steps of one upgrade now run in one transaction, so a failed step rolls the whole upgrade back in place. Nothing is deleted and copied back, which is what lost the records when the phone was full. The safety copy is still made first and kept after a failure. The problem is now `rolled-back`, and its message asks the User to free space and restart.
+- The non-fatal notice is an Android toast. It is not checked on an emulator here.
+- Outside scope: `src/backup/restore.ts` (step 3, about line 309) also removes the records before `VACUUM INTO` writes the new ones, so a full phone could hit it the same way. The v1 spec (`.scratch/mhizha-v1/spec.md`, Database upgrades) still says "each in its own transaction" and "returns to the copy".
