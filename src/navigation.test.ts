@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { back, current, leaveDraft, open, openPage, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
+import { back, current, layers, leaveDraft, open, openPage, openSettingsPage, replace, selectTab, start, tabs } from './navigation';
 
 describe('the shell', () => {
   it('opens on Home', () => {
@@ -154,5 +154,29 @@ describe('making an Invoice step by step', () => {
     let place = open(selectTab(start, 'documents'), step('check', 'd1'));
     place = open(place, { screen: 'preview', id: 'd1' });
     expect(leaveDraft(place, 'd1').subs ?? []).toEqual([]);
+  });
+});
+
+describe('the screens kept underneath', () => {
+  it('keeps the tab under a Customer and the Customer under its form', () => {
+    const customer = open(selectTab(start, 'customers'), { screen: 'customer', id: 'c1' });
+    const form = open(customer, { screen: 'customer-form', id: 'c1' });
+    expect(layers(form)).toEqual([{ tab: 'customers', screen: 'tab' }, customer, form]);
+  });
+
+  it('keeps the tab and Settings under a Settings page', () => {
+    const page = openSettingsPage(openPage(start, 'settings'), 'business');
+    expect(layers(page)).toEqual([start, { tab: 'home', screen: 'settings' }, page]);
+  });
+
+  it('shows a tab alone', () => {
+    expect(layers(selectTab(start, 'money'))).toEqual([{ tab: 'money', screen: 'tab' }]);
+  });
+
+  it('keeps the screens underneath the same when one more opens over them', () => {
+    const customer = open(start, { screen: 'customer', id: 'c1' });
+    const job = open(customer, { screen: 'job', id: 'j1' });
+    expect(layers(job).slice(0, -1)).toEqual(layers(customer));
+    expect(layers(back(job) as typeof job)).toEqual(layers(customer));
   });
 });
