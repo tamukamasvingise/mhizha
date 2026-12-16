@@ -28,6 +28,8 @@ import { shortVersion } from '../updates/site';
 import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
 import { useKeepRemindersSet } from '../reminders/screens/Reminders';
+import { onReminderTapped } from '../reminders/expo';
+import { placeForReminder } from '../reminders';
 import {
   back,
   current,
@@ -54,6 +56,17 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const [place, setPlace] = useState<Place>(start);
   useKeepRemindersSet();
+  const db = useDb();
+
+  // A tapped reminder opens what it is about (a follow-up opens its Customer).
+  useEffect(
+    () =>
+      onReminderTapped((data) => {
+        const to = placeForReminder(db, data);
+        if (to) setPlace(to);
+      }),
+    [db],
+  );
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

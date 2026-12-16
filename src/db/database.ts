@@ -205,6 +205,7 @@ function stepContext(conn: SqlConnection, env: Env, installId: string): StepCont
   return {
     exec: (sql) => conn.exec(sql),
     run: (sql, params) => void conn.run(sql, params),
+    all: (sql, params) => conn.all(sql, params),
     installId,
     appVersion: env.appVersion,
     now: () => iso(env.clock()),
