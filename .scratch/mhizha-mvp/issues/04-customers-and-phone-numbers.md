@@ -15,10 +15,17 @@
 
 **Status:** open
 
-- [ ] Searching "0772 123 456", "+263772123456" or "772123456" finds the same Customer
-- [ ] Too short or too long numbers for the country are refused with a plain message
-- [ ] A Customer saves with no phone
-- [ ] Adding a Customer with a matching name or phone warns and can still be saved
-- [ ] Search runs once after typing pauses, as one query
+- [x] Searching "0772 123 456", "+263772123456" or "772123456" finds the same Customer
+- [x] Too short or too long numbers for the country are refused with a plain message
+- [x] A Customer saves with no phone
+- [x] Adding a Customer with a matching name or phone warns and can still be saved
+- [x] Search runs once after typing pauses, as one query
 - [ ] The app no longer asks for contacts permission; picking a contact still fills the form
 - [ ] Typecheck and all tests pass
+
+## Comments
+
+- Contacts: expo-contacts reads a picked contact through queries that need READ_CONTACTS, so it is removed. A small local native module (`modules/phone-contact`, Kotlin) opens Android's own picker on phone numbers and reads only the row picked. READ_CONTACTS and WRITE_CONTACTS are now in `blockedPermissions`. The picker gives the contact's name and the one number picked; email and address are no longer filled in. Left unticked: picking a contact needs checking on an emulator build.
+- Plausible lengths (digits after the country code): Zimbabwe 7 to 10, South Africa 9, Botswana 7 to 8, Mozambique 8 to 9, Zambia 9, Malawi 7 to 9, Namibia 7 to 10, United Kingdom 9 to 10, United States 10; any other country 7 to 15 (E.164). The same check now covers Site contact phones, WhatsApp, and the Business and User phones in setup (Zimbabwe unless a + code says otherwise).
+- The duplicate warning also shows when changing a Customer to the name or phone of another.
+- Outside scope: `contact.ts` `internationalDigits` (WhatsApp links) still assumes Zimbabwe for numbers without a code; it could use `worldDigits` with the Customer's country. `docs/research/expo-capabilities.md` still describes expo-contacts.

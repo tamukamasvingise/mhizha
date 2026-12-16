@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '../../ui/fields';
 import { List, Row, SmallButton } from '../../ui/forms';
@@ -8,18 +8,33 @@ import { space } from '../../ui/tokens';
 import { usePeople, type Nav } from './common';
 
 // The Customers tab: search, then every Customer by name with their first Site
-// and "Follow up due". Archived Customers are behind "Show archived".
+// and "Follow up due". Archived Customers are behind "Show archived". The
+// search runs once typing pauses, as one query.
+
+/** How long typing must pause before the search runs. */
+const SEARCH_PAUSE_MS = 250;
 
 export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
   const c = useColours();
   const p = usePeople();
   const [search, setSearch] = useState('');
+  const [searched, setSearched] = useState('');
   const [archived, setArchived] = useState(false);
-  const all = p.customers({ archived });
-  const shown = search.trim() === '' ? all : p.customers({ search, archived });
-  const anyArchived = archived || p.customers({ archived: true }).length > 0;
+  useEffect(() => {
+    if (search.trim() === '') {
+      setSearched('');
+      return;
+    }
+    const t = setTimeout(() => setSearched(search), SEARCH_PAUSE_MS);
+    return () => clearTimeout(t);
+  }, [search]);
+  const { found: shown, current, archived: archivedCount } = useMemo(
+    () => p.findCustomers({ search: searched, archived }),
+    [p, searched, archived],
+  );
+  const anyArchived = archived || archivedCount > 0;
 
-  if (!archived && all.length === 0 && !anyArchived)
+  if (!archived && current === 0 && archivedCount === 0)
     return (
       <View style={local.gap}>
         <EmptyState
@@ -61,8 +76,8 @@ export function CustomersTab({ nav }: { nav: Pick<Nav, 'open'> }) {
         </List>
       ) : (
         <Text accessibilityLiveRegion="polite" style={[parts.body, { color: c.label }]}>
-          {search.trim() !== ''
-            ? `No Customer matches "${search.trim()}". Check the spelling, or search by phone number.`
+          {searched.trim() !== ''
+            ? `No Customer matches "${searched.trim()}". Check the spelling, or search by phone number.`
             : archived
               ? 'No archived Customers.'
               : 'Every Customer is archived. Tap Show archived to see them.'}

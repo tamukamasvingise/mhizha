@@ -41,14 +41,14 @@ module.exports = {
         'android.permission.SEND_SMS',
         'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
         'android.permission.BIND_ACCESSIBILITY_SERVICE',
-        // expo-contacts asks for both; Mhizha only reads one picked contact.
+        // Contacts come through the phone's own picker (modules/phone-contact), one at a time.
+        'android.permission.READ_CONTACTS',
         'android.permission.WRITE_CONTACTS',
       ],
     },
     extra: { build, selfTest: !release, release },
     plugins: [
       'expo-sqlite',
-      'expo-contacts',
       'expo-sharing',
       // Reminders (ticket 20): the small icon Android shows for a notification, white on clear.
       ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: light.brand }],
