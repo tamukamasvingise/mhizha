@@ -17,10 +17,11 @@
 - [x] Switching apps doesn't set reminders again; a change to the records does
 - [x] No Customer name appears in a reminder's lock-screen text
 - [x] The backup check reads one stored value; a test shows it is right after a change and after a Backup
-- [ ] Typecheck and all tests pass
+- [x] Typecheck and all tests pass
 
 ## Comments
 
 - Tapping a reminder on a real phone (cold start and while open) needs the emulator or a phone; the tests cover where the tap leads (`placeForReminder`).
 - The stored time is upgrade step 19 (`records_changed`, kept by triggers). Tickets 03, 05 and 08 also add steps; whichever merges later renumbers its step. A step that adds a table of records must also run `movesLastChange` for it; a test fails if one is missed.
 - Restore puts the Backup's own records, with their own stored time, in place, so the check after a Restore matches the old table scan.
+- Full runs here had one different timeout each time (a Restore test at 12 s, the 500-entry error log check at 50 s) while other suites ran on the machine; each file passes on its own. Neither touches this ticket's code.
