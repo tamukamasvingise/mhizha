@@ -162,7 +162,12 @@ for mode in light dark; do
     tap 'Greendale, Harare' && sleep 1 && capture "$mode-suburb-picked" || fail "$mode: pick the suggestion"
     has "$mode-suburb-picked" 'text="Harare"' && pass "$mode: the pick fills Town or city" || fail "$mode: the pick fills Town or city"
   else fail "$mode: a Suburb suggests its Town"; hide_keyboard; fi
-  back_until 'Finish setting up' 3 || fail "$mode: back from Set up your Business to Home"
+  # The form has changed, so Back asks before throwing the changes away.
+  hide_keyboard
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Discard your changes' && capture "$mode-discard-asked" && pass "$mode: Back on a changed form asks Discard your changes?" ||
+    fail "$mode: Back on a changed form asks Discard your changes?"
+  tap 'Discard changes' && wait_for 'Finish setting up' || fail "$mode: back from Set up your Business to Home"
   tap 'Hide Finish setting up' || fail "$mode: tap Hide"
   if wait_for 'Welcome to Mhizha'; then pass "$mode: opens on Home"; else fail "$mode: opens on Home (no 'Welcome to Mhizha' within 90 s)"; fi
   capture "$mode-home"
