@@ -69,8 +69,9 @@ describe('the Receipt page', () => {
     expect(text).toContain('The sum of One hundred and twenty US dollars only');
     expect(text).toContain('Being payment for INV-0001 and INV-0002');
     expect(text).toContain('Payment method Cash ✓ Bank transfer Card (swipe) EcoCash InnBucks Other');
-    expect(text).toContain('USD 120.00');
-    expect(text).toContain('Applied to Job Total (USD) Paid now (USD) Balance left (USD)');
+    expect(text).toContain('US$ 120.00');
+    expect(html).not.toContain('USD');
+    expect(text).toContain('Applied to Job Total (US$) Paid now (US$) Balance left (US$)');
     expect(text).toContain('INV-0001 Staff cottages rewiring 100.00 100.00 0.00');
     expect(text).toContain('INV-0002 Borehole pump 50.00 20.00 30.00');
     expect(text).toContain('Received by');
@@ -132,8 +133,8 @@ describe('a "Deposit applied" Receipt page', () => {
     expect(text).not.toContain('Being payment for');
     expect(text).not.toContain('Payment method');
     expect(text).not.toContain('Bank transfer');
-    expect(text).toContain('USD 500.00');
-    expect(text).toContain('Applied to Job Total (USD) Applied now (USD) Balance left (USD)');
+    expect(text).toContain('US$ 500.00');
+    expect(text).toContain('Applied to Job Total (US$) Applied now (US$) Balance left (US$)');
     expect(text).toContain('INV-0009 Electric fence 715.48 500.00 215.48');
     expect(text).toContain('Issued by');
   });

@@ -14,15 +14,19 @@ export function formatUsd(cents: Cents): string {
 
 export type ParsedAmount = { ok: true; cents: Cents } | { ok: false; message: string };
 
-const typed = /^(?:US\$)?(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d{1,2}))?$/;
+const currency = /^(?:US\$|USD|\$)\s*|\s*(?:US\$|USD|\$)$/i;
+const typed = /^(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d*)(?:\.(\d{1,2}))?$/;
 
-/** Reads a typed amount in US dollars ("45", "12.50", "1,234.56") into whole cents, zero or more. */
+/**
+ * Reads a typed amount in US dollars ("45", "12.50", "1,234.56", "1 234.56") into whole
+ * cents, zero or more. "$", "US$" or "USD" may come before or after the number.
+ */
 export function parseUsd(text: string): ParsedAmount {
-  const m = typed.exec(text.trim());
+  const m = typed.exec(text.trim().replace(currency, ''));
   if (!m || (m[1] === "" && m[2] === undefined)) {
     return { ok: false, message: "Enter an amount in US dollars, like 45 or 12.50." };
   }
-  const dollars = (m[1] ?? "").replace(/,/g, "");
+  const dollars = (m[1] ?? "").replace(/[, ]/g, "");
   if (dollars.length > 9) return { ok: false, message: "Enter an amount below US$1,000,000,000." };
   const cents = Number(dollars || "0") * 100 + Number((m[2] ?? "").padEnd(2, "0"));
   return { ok: true, cents };

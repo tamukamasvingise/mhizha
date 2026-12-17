@@ -38,6 +38,7 @@ import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from '../fin
 import {
   businessDetails,
   periodSetting,
+  paymentDueDays,
   quotationValidDays,
   startDate,
   startDateLocked,
@@ -106,6 +107,7 @@ export function SettingsGroups({
   const numbers = documentNumbers(db).counters().map((c) => formatNumber(c.prefix, c.next)).join(', ');
   const colour = BRAND_COLOURS.find((x) => x.hex === b?.brandColour)?.name ?? 'Your own colour';
   const days = quotationValidDays(db);
+  const dueDays = paymentDueDays(db);
   return (
     <>
       <Section title="You">
@@ -141,6 +143,7 @@ export function SettingsGroups({
         <Row first title="Document numbers" sub={`Next: ${numbers}`} onPress={() => onOpen('numbers')} />
         <View style={{ borderTopWidth: size.hairline, borderTopColor: c.line }}>{documentRows}</View>
         <Row title="Quotations are valid for" sub={days === 1 ? '1 day' : `${days} days`} onPress={() => onOpen('validity')} />
+        <Row title="Payment due after" sub={dueDays === 0 ? 'The issue date' : dueDays === 1 ? '1 day' : `${dueDays} days`} onPress={() => onOpen('validity')} />
       </Section>
       <Section title="Records">
         <Row first title="Start date" sub={longDate(startDate(db))} onPress={() => onOpen('start')} />
@@ -227,7 +230,7 @@ function titleOf(page: SettingsPage, setUp: boolean): string {
     case 'numbers':
       return 'Document numbers';
     case 'validity':
-      return 'Quotations';
+      return 'Quotations and Invoices';
     case 'start':
       return 'Start date';
     case 'period':
