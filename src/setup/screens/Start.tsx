@@ -3,7 +3,7 @@ import { AppState, BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, Styl
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestoreScreen } from '../../backup/screens/RestoreScreen';
 import { untagged, type Phone } from '../../people/phones';
-import { PhoneList } from '../../people/screens/PhoneList';
+import { PhoneList, phoneKeys } from '../../people/screens/PhoneList';
 import { useDb } from '../../shell/Records';
 import { TextField } from '../../ui/fields';
 import { Icon, Mark } from '../../ui/Icon';
@@ -11,6 +11,7 @@ import { Button, Covered, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
 import { FormError, today } from './forms';
+import { useFormFocus } from '../../ui/forms';
 import { hideScreensWhenLocked, phoneHasLock, unlockWithPhone } from '../lock';
 import { finishQuickStart, startWithUser, type QuickStartStep } from '../quickStart';
 import { refusal } from '../../core';
@@ -128,15 +129,21 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
   function next() {
     const found = userProblems({ name, phones, position: '', signatureFileId: null });
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // A problem with the list as a whole shows under the first number.
+      focus.showFirst({ ...(found.phones ? { 'phones.0': found.phones } : {}), ...found });
+      return;
+    }
     const refused = refusal(() => startWithUser(db, { name, phones }, today()));
     if (refused) return setErrors({ form: refused.message });
     onNext();
   }
+  const focus = useFormFocus(['name', ...phoneKeys(phones)], next);
 
   return (
     <Focused title="Your name and number" body="No account or password. Your details stay on this phone.">
       <TextField
+        {...focus.field('name')}
         label="Your name"
         value={name}
         onChange={(t) => {
@@ -151,11 +158,12 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
         phones={phones}
         onChange={(next) => {
           setPhones(next);
-          clear('phones', ...next.map((_, i) => `phones.${i}`));
+          clear('phones', ...phoneKeys(next));
         }}
         errors={errors}
         error={errors.phones}
         autoComplete="tel"
+        focus={focus.field}
       />
       <FormError text={errors.form} />
       <View style={local.actions}>

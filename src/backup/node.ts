@@ -1,8 +1,9 @@
 // AES-256-GCM and files on Node, for tests. Never imported by the app.
 import { createCipheriv, createDecipheriv } from 'node:crypto';
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Aes, Sink, Source } from './format';
+import type { BackupFolder } from './copies';
 import type { StagedFiles } from './restore';
 
 export const nodeAes: Aes = {
@@ -56,5 +57,19 @@ export function nodeStagedFiles(stageDir: string, docDir: string): StagedFiles {
       cpSync(stageDir, docDir, { recursive: true, force: false, errorOnExist: false });
       await this.clear();
     },
+  };
+}
+
+/** The folder for copies of backups, as a folder on disk. */
+export function nodeFolder(dir: string): BackupFolder {
+  return {
+    exists: () => existsSync(dir),
+    list: () => readdirSync(dir),
+    async write(name, fill) {
+      const path = join(dir, name);
+      writeFileSync(path, new Uint8Array());
+      await fill({ write: async (b) => appendFileSync(path, b) });
+    },
+    remove: (name) => rmSync(join(dir, name), { force: true }),
   };
 }

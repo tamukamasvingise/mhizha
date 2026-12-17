@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import { SmallButton, useToast } from '../../ui/forms';
+import { KeyboardAvoidingView, Text } from 'react-native';
+import { FormScroll, SmallButton, useFormFocus, useToast } from '../../ui/forms';
 import { FieldGroup, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
@@ -11,7 +11,7 @@ import { customerMoreDetails } from '../customerMore';
 import { fromContact } from '../fromContact';
 import { pickContact } from '../pickContact';
 import { AddressFields } from './AddressFields';
-import { PhoneList } from './PhoneList';
+import { PhoneList, phoneKeys } from './PhoneList';
 import { styles, usePlaces, usePeople, type Nav } from './common';
 import { useProblems } from '../../ui/problems';
 import { useAskBeforeLeaving } from '../../ui/leave';
@@ -55,26 +55,47 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const [same, setSame] = useState<{ id: string; name: string }[] | null>(null);
 
   const save = (anyway = false) => {
-    attempt(() => {
-      const wrong = customerProblems(d);
-      if (Object.keys(wrong).length > 0) throw new InputError(wrong);
-      if (!anyway) {
-        const found = p.likelySame(d, id);
-        if (found.length > 0) {
-          setSame(found);
-          return;
+    attempt(
+      () => {
+        const wrong = customerProblems(d);
+        if (Object.keys(wrong).length > 0) throw new InputError(wrong);
+        if (!anyway) {
+          const found = p.likelySame(d, id);
+          if (found.length > 0) {
+            setSame(found);
+            return;
+          }
         }
-      }
-      setSame(null);
-      if (id) {
-        p.updateCustomer(id, d);
-        nav.back();
-      } else {
-        const made = p.addCustomer({ ...d, firstSiteName, note });
-        nav.replace({ screen: 'customer', id: made });
-      }
-    });
+        setSame(null);
+        if (id) {
+          p.updateCustomer(id, d);
+          nav.back();
+        } else {
+          const made = p.addCustomer({ ...d, firstSiteName, note });
+          nav.replace({ screen: 'customer', id: made });
+        }
+      },
+      { refused: (wrong) => form.showFirst(wrong) },
+    );
   };
+  const saveTapped = () => {
+    if (more.ready()) save();
+  };
+  // The keyboard's Next goes down the open fields, and the last one's Done saves; the same in More details.
+  const form = useFormFocus(['name', ...phoneKeys(d.phones)], saveTapped);
+  const sheet = useFormFocus(
+    [
+      'whatsapp',
+      'email',
+      'address.lines',
+      'address.building',
+      'address.suburb',
+      'address.city',
+      'taxNumber',
+      ...(id ? [] : ['firstSiteName', 'note']),
+    ],
+    () => more.done(),
+  );
 
   const more = useMoreDetails({
     groups: customerMoreDetails(d, { firstSiteName, note }, !id),
@@ -84,19 +105,20 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
 
   const errorCount = Object.keys(problems).length;
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <SubTopBar title={id ? 'Change Customer' : 'New Customer'} onBack={leave.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+      <FormScroll form={form} contentContainerStyle={styles.main}>
         {id ? null : (
           <SmallButton icon="people" label="Fill in from phone contacts" onPress={() => void fillFromContacts()} />
         )}
         <TextField
+          {...form.field('name')}
           label={d.kind === 'person' ? 'Name' : 'Name of the organisation'}
           value={d.name}
           onChange={set('name')}
           error={problems.name}
         />
-        <PhoneList phones={d.phones} onChange={set('phones')} errors={problems} />
+        <PhoneList phones={d.phones} onChange={set('phones')} errors={problems} focus={form.field} />
         {errorCount > 0 ? (
           <Text accessibilityLiveRegion="polite" style={[parts.small, { color: c.bad }]}>
             {errorCount === 1 ? '! Fix the field marked above, then save.' : '! Fix the fields marked above, then save.'}
@@ -106,11 +128,9 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
         <Button
           primary
           label={id ? 'Save changes' : 'Save Customer'}
-          onPress={() => {
-            if (more.ready()) save();
-          }}
+          onPress={saveTapped}
         />
-      </ScrollView>
+      </FormScroll>
       <MoreDetailsSheet more={more}>
         <Toggle
           label="This is a company or organisation"
@@ -118,6 +138,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           onChange={(on) => set('kind')(on ? 'organisation' : 'person')}
         />
         <TextField
+          {...sheet.field('whatsapp')}
           label="WhatsApp number"
           hint="Leave empty to use the first phone"
           keyboardType="phone-pad"
@@ -127,6 +148,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           autoFocus={more.focus === 'whatsapp'}
         />
         <TextField
+          {...sheet.field('email')}
           label="Email"
           keyboardType="email-address"
           autoCapitalize="none"
@@ -136,18 +158,19 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           autoFocus={more.focus === 'email'}
         />
         <FieldGroup title="Address">
-          <AddressFields value={d.address} onChange={set('address')} learned={places} errors={more.problems} focus={more.focus} />
+          <AddressFields value={d.address} onChange={set('address')} learned={places} errors={more.problems} focus={more.focus} order={sheet.field} />
         </FieldGroup>
-        <TextField label="Tax number" hint="BP or VAT number, if they have one" value={d.taxNumber} onChange={set('taxNumber')} />
+        <TextField {...sheet.field('taxNumber')} label="Tax number" hint="BP or VAT number, if they have one" value={d.taxNumber} onChange={set('taxNumber')} />
         {id ? null : (
           <>
             <TextField
+              {...sheet.field('firstSiteName')}
               label="First Site"
               hint='For example "House". Uses the address above.'
               value={firstSiteName}
               onChange={setFirstSiteName}
             />
-            <TextField label="Note" hint="For example: prefers WhatsApp" value={note} onChange={setNote} />
+            <TextField {...sheet.field('note')} label="Note" hint="For example: prefers WhatsApp" value={note} onChange={setNote} />
           </>
         )}
       </MoreDetailsSheet>
@@ -159,6 +182,6 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
         <Button primary label="Save anyway" onPress={() => save(true)} />
       </Sheet>
       {toast.view}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

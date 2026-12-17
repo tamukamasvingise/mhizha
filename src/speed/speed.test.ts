@@ -17,10 +17,10 @@ const indexes = (db: Db) =>
   db.all("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => String(r.name));
 
 describe('the indexes for the busy screens', () => {
-  it('come in their own upgrade step, the latest', () => {
-    const step = steps.at(-1)!;
+  it('come in their own upgrade step, 22', () => {
+    const step = steps.find((s) => s.to === 22)!;
     expect(step).toMatchObject({ to: 22, name: 'Indexes for Home, the Documents list and the money figures' });
-    const before = openDatabase({ platform: nodePlatform(), appVersion: '1.0.0', random: countingBytes, steps: steps.slice(0, -1) });
+    const before = openDatabase({ platform: nodePlatform(), appVersion: '1.0.0', random: countingBytes, steps: steps.slice(0, 21) });
     if (!before.ok) throw new Error(before.problem);
     expect(indexes(before.db)).not.toContain('follow_up_due');
     expect(INDEXES.every((x) => indexes(freshDb()).includes(x))).toBe(true);

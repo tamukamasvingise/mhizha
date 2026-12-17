@@ -9,7 +9,7 @@ import { useSignatureFirst } from '../../setup/screens/SignatureAsk';
 import { useDb } from '../../shell/Records';
 import { Choice, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
-import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
+import { DateField, FormScroll, List, Row, Section, SmallButton, useFormFocus } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
@@ -195,10 +195,17 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
     setProblems(found);
     if (Object.keys(found).length > 0) {
       AccessibilityInfo.announceForAccessibility(`Not ready. ${Object.values(found).join(' ')}`);
+      form.showFirst(found);
       return;
     }
     setChecking(true);
   };
+  // Next goes from the amount to the description; the last Done checks the Payment.
+  const form = useFormFocus(
+    ['issueDate', 'amount', 'dateReceived', 'method', 'other'],
+    toCheck,
+    ['issueDate', 'dateReceived', 'method'],
+  );
 
   if (checking) return <CheckPayment input={input} payables={payables} onChange={() => setChecking(false)} nav={nav} onProblems={(x) => {
     setProblems(x);
@@ -216,7 +223,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
     <View style={styles.screen}>
       <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+        <FormScroll form={form} contentContainerStyle={styles.main}>
           <View style={styles.head}>
             <Text style={[parts.small, { color: c.label }]}>From</Text>
             <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
@@ -233,6 +240,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           ) : null}
           {again ? (
             <DateField
+              boxRef={form.place('issueDate')}
               label={`Date ${again.printed} was issued`}
               hint={`The date on their copy, ${longDate(again.from)} to ${longDate(again.to)}`}
               value={issueDate}
@@ -270,6 +278,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           ) : null}
           {asCredit ? null : <>
               <TextField
+                {...form.field('amount')}
                 label="Amount received (US$)"
                 value={typedAmount}
                 onChange={(t) => {
@@ -280,6 +289,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 keyboardType="decimal-pad"
               />
               <DateField
+                boxRef={form.place('dateReceived')}
                 label="Date received"
                 hint="Today or an earlier day"
                 value={dateReceived}
@@ -288,6 +298,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 error={problems.dateReceived}
               />
               <Choice<PaymentMethod>
+                boxRef={form.place('method')}
                 label="How they paid"
                 options={shownMethods.map((m) => ({ value: m.code, label: m.name }))}
                 value={method}
@@ -295,7 +306,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 error={problems.method}
               />
               {method === 'other' ? (
-                <TextField label="Describe how they paid" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
+                <TextField {...form.field('other')} label="Describe how they paid" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
               ) : null}
 
               {pays && !listing ? (
@@ -352,7 +363,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               {problems.business ? <ProblemText text={problems.business} /> : null}
               {paying.parts.length > 1 && !again ? <MoreDetailsRow more={more} /> : null}
           </>}
-        </ScrollView>
+        </FormScroll>
         <MoreDetailsSheet more={more}>
           <Toggle label="Separate receipts" hint="One Receipt for each Invoice or Deposit" value={separate} onChange={setSeparate} />
         </MoreDetailsSheet>
@@ -447,9 +458,11 @@ function ChangeAmount({
     if (!read.ok) return setError(read.problems.amount);
     onSave(read.value);
   };
+  const form = useFormFocus(['amount'], save);
   return (
     <Sheet visible title={`Amount on ${item.title}`} onClose={onClose}>
       <TextField
+        {...form.field('amount')}
         label="Amount from this Payment (US$)"
         hint={limitText(item)}
         value={text}

@@ -4,6 +4,7 @@
 import { parseUsd, type Cents } from "../core";
 import type { Db, Row } from "../db";
 import type { DetailGroup } from "../ui/detailsSummary";
+import { addDays, type PlainDate } from "../dates";
 
 export type PriceItem = { id: string; name: string; unit: string; unitPrice: Cents };
 
@@ -26,6 +27,30 @@ export function priceItems(db: Db): PriceItem[] {
   return db
     .all(`SELECT ${COLUMNS} FROM ${TABLE} WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE, id`)
     .map(toItem);
+}
+
+/** How far back the uses that put an item near the top of the list go. */
+export const RECENT_DAYS = 90;
+
+/**
+ * The items to pick from when adding lines: those whose name holds every word
+ * of `search` (any case, any order), the ones on the most Document lines in the
+ * last 90 days first, then the rest by name.
+ */
+export function pickPriceItems(db: Db, { today, search = "" }: { today: PlainDate; search?: string }): PriceItem[] {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const since = addDays(today, -RECENT_DAYS);
+  return db
+    .all(
+      `SELECT ${COLUMNS.split(", ").map((c) => `i.${c}`).join(", ")},
+         (SELECT count(*) FROM document_line l
+           WHERE l.price_list_item_id = i.id AND l.deleted_at IS NULL AND l.created_at >= ?) AS uses
+       FROM ${TABLE} i WHERE i.deleted_at IS NULL
+       ORDER BY uses DESC, i.name COLLATE NOCASE, i.id`,
+      [since],
+    )
+    .map(toItem)
+    .filter((i) => words.every((w) => i.name.toLowerCase().includes(w)));
 }
 
 /** How many items are not deleted, for Settings: counted, not read. */
