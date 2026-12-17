@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { checkLedger, customerBalances } from '../core';
+import { checkLedger, customerBalances, InputError } from '../core';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { customerOwes, readJournal } from '../ledger';
 import { noAddress, people, untagged, type People } from '../people';
-import { InputError } from '../core';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
 import { saveUser, setSignature, theUser } from '../setup/user';

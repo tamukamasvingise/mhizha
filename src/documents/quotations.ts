@@ -1,8 +1,7 @@
 // A Quotation's life after issue: accepted, declined, taken back, cancelled,
 // revised, and invoiced from.
-import { isAccountingDate } from '../core';
+import { InputError, isAccountingDate } from '../core';
 import type { Row } from '../db';
-import { InputError } from '../core';
 import { depositHeld, moveDepositToCredit } from './deposits';
 import { longDate, todayAt } from '../dates';
 import type { Rows } from './rows';

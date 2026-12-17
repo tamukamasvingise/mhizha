@@ -61,7 +61,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
       closeFile();
       if (!finished.current) void discardUnpacked(unpacked.current, io);
     },
-    [],
+    [io],
   );
 
   function fail(e: unknown, place: string) {
@@ -163,7 +163,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
           {phase.kind === 'confirm' ? (
             <>
               <Lead>
-                This replaces everything on this phone. A copy of what's here is kept first.
+                {`This replaces everything on this phone. A copy of what's here is kept first.`}
               </Lead>
               <TextField
                 label={`Type ${CONFIRM_WORD} to go on`}
@@ -193,7 +193,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
           {phase.kind === 'pick' ? (
             <>
               <Lead>
-                Its name starts with "Mhizha backup". Look in Drive, WhatsApp or Downloads.
+                {`Its name starts with "Mhizha backup". Look in Drive, WhatsApp or Downloads.`}
               </Lead>
               <FormError text={error} />
               <Button primary label="Pick the backup file" onPress={pick} />

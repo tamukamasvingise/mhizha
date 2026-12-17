@@ -14,14 +14,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { firstProblem, keepInView, nextField } from './focusOrder';
-
-export type ViewNode = ComponentRef<typeof View>;
-export type InputNode = ComponentRef<typeof TextInput>;
 import { dateOf, longDate, plainDate } from '../dates';
 import { Icon, type IconName } from './Icon';
 import { Tappable, Toast, styles as parts } from './parts';
 import { useColours } from './theme';
 import { lineHeight, radius, size, space, type } from './tokens';
+
+export type ViewNode = ComponentRef<typeof View>;
+export type InputNode = ComponentRef<typeof TextInput>;
 
 // More shared parts: list sections and rows, a small button, a date field, and
 // a toast that goes by itself. Text fields and choices are in fields.tsx. Screens use these, never their own copies.

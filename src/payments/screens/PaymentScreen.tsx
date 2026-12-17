@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { amountText, formatUsd, type Cents, type PaymentMethod } from '../../core';
-import { longDate, shortDate, todayAt } from '../../dates';
+import { longDate, shortDate } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
@@ -10,6 +10,7 @@ import { useDb } from '../../shell/Records';
 import { Choice, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { DateField, FormScroll, List, Row, Section, SmallButton, useFormFocus } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
@@ -106,7 +107,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const c = useColours();
   const p = usePeople();
   const pay = usePayments();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const customer = p.customer(customerId);
   const [payables] = useState<PayableRow[]>(() => [
     ...pay.owing(customerId).map((o): PayableRow => ({
@@ -234,7 +235,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
             <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                Type it as on the Customer's copy. It keeps its number.
+                {`Type it as on the Customer's copy. It keeps its number.`}
               </Text>
             </View>
           ) : null}

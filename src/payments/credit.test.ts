@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { customerBalances } from '../core';
+import { customerBalances, InputError } from '../core';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { postEntry, readJournal } from '../ledger';
 import { openingBalances } from '../opening';
 import { noAddress, people, type People } from '../people';
-import { InputError } from '../core';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { saveUser, theUser } from '../setup/user';
 import { freshDb, signedUser } from '../testing';

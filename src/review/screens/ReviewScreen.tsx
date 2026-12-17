@@ -171,7 +171,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
               {item.numbers ? (
                 <>
                   <Text style={[parts.small, { color: c.label }]}>
-                    From the Customer's copy, Invoices first, then Receipts.
+                    {`From the Customer's copy, Invoices first, then Receipts.`}
                   </Text>
                   <HowThisWorks topic="reentry" />
                   {item.numbers.map((n) => (

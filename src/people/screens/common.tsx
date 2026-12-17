@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { today } from '../../dates';
 import { useDb } from '../../shell/Records';
 import type { Sub } from '../../navigation';

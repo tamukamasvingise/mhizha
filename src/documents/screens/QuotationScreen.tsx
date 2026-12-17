@@ -3,9 +3,10 @@ import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { formatUsd } from '../../core';
 import type { Nav } from '../../people/screens/common';
 import { invoiceSteps } from '../../navigation';
-import { longDate, longDateTime, todayAt } from '../../dates';
+import { longDate, longDateTime } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
@@ -35,7 +36,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
   const { message: problem, attempt: save } = useProblems(null);
   const q = d.quotation(id);
   const f = q.frozen;
-  const today = todayAt(Date.now());
+  const today = useToday();
   const invoiced = q.invoices.some((i) => !i.draft);
 
   const attempt = (fn: () => void, done?: string) => {
@@ -230,7 +231,7 @@ function AnswerSheet({
 }) {
   const c = useColours();
   const d = useDocuments();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const [date, setDate] = useState(today);
   const warning = d.acceptWarning(q.id, date);
   return (
@@ -251,7 +252,7 @@ function AnswerSheet({
 
 function DeclineSheet({ visible, q, onClose, onDone }: { visible: boolean; q: Quotation; onClose: () => void; onDone: (date: string) => void }) {
   const c = useColours();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const [date, setDate] = useState(today);
   return (
     <Sheet visible={visible} title={`Mark ${q.number} Declined`} onClose={onClose}>

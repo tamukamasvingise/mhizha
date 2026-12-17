@@ -87,9 +87,18 @@ export function list(k: Rows) {
         where.push(`d.type IN (${FILTER_TYPES[filter].map(() => '?').join(', ')})`);
         params.push(...FILTER_TYPES[filter]);
       }
-      if (customerId !== undefined) (where.push('d.customer_id = ?'), params.push(customerId));
-      if (jobId !== undefined) (where.push('d.job_id = ?'), params.push(jobId));
-      if (quotationId !== undefined) (where.push('d.quotation_id = ?'), params.push(quotationId));
+      if (customerId !== undefined) {
+        where.push('d.customer_id = ?');
+        params.push(customerId);
+      }
+      if (jobId !== undefined) {
+        where.push('d.job_id = ?');
+        params.push(jobId);
+      }
+      if (quotationId !== undefined) {
+        where.push('d.quotation_id = ?');
+        params.push(quotationId);
+      }
       const today = todayAt(clock());
       // Every status comes from this one query; only the Drafts' lines take a
       // second, so the reads stay the same however many Documents there are.

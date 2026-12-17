@@ -10,7 +10,7 @@ import {
   wholeNumber,
   type Discount,
 } from '../../core';
-import { addDays, longDate, todayAt } from '../../dates';
+import { addDays, longDate } from '../../dates';
 import { corrections } from '../../corrections';
 import { reentry } from '../../reentry';
 import { usePeople, type Nav } from '../../people/screens/common';
@@ -21,6 +21,7 @@ import { useDb } from '../../shell/Records';
 import { invoiceSteps, type InvoiceStep } from '../../navigation';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, List, Row, Section, SmallButton, useFormFocus } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { MoreDetailsRow, MoreDetailsSheet, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { StepFoot, StepHead } from '../../ui/steps';
@@ -72,7 +73,6 @@ export function InvoiceStepScreen({ step, id, type, reentry, nav }: Props) {
   const p = usePeople();
   const draft = id ? d.draft(id) : null;
   const kind: Kind = draft ? (draft.type as Kind) : (type ?? 'INV');
-  const name = DOCUMENT_TYPES[kind].name;
   const fixed = draft !== null && (draft.revisesId !== null || draft.quotationId !== null);
   const n = invoiceSteps.indexOf(step) + 1;
   const goTo = (next: InvoiceStep, draftId: string) => nav.open({ screen: 'invoice-step', step: next, id: draftId });
@@ -364,7 +364,8 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   const [lostDetails, setLostDetails] = useState(false);
   const [search, setSearch] = useState('');
   const anyItems = priceItemCount(db) > 0;
-  const items = pickPriceItems(db, { today: todayAt(Date.now()), search });
+  const today = useToday();
+  const items = pickPriceItems(db, { today, search });
   // The first line of an Invoice for a Job starts as the Job's work, kept or typed over.
   const typeALine = () =>
     newLineStart({ ...draft, lineCount: draft.lines.length }, draft.jobId ? p.job(draft.jobId).title : null);
@@ -489,7 +490,7 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
   return (
     <Sheet visible title="Details lost" onClose={onClose}>
       <Text style={[parts.body, { color: c.fg }]}>
-        No copy survives? Enter the real total. It becomes one line, "Details lost after a restore".
+        {`No copy survives? Enter the real total. It becomes one line, "Details lost after a restore".`}
       </Text>
       <HowThisWorks topic="reentry" />
       <TextField
@@ -625,7 +626,6 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
 
 /** An Invoice from a Quotation takes a share of its Discount, filled in by the app and changeable, in US$. */
 function ShareField({ draft, onChange }: { draft: Draft; onChange: () => void }) {
-  const c = useColours();
   const d = useDocuments();
   const from = d.fromQuotation(draft.id)!;
   const saved = draft.discount?.kind === 'amount' ? draft.discount.cents : 0;
@@ -721,7 +721,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const [orderNo, setOrderNo] = useState(draft.orderNo);
   const [deposit, setDeposit] = useState(draft.depositAsked ? amountText(draft.depositAsked) : '');
   const [leadTime, setLeadTime] = useState(draft.leadTime);
-  const today = todayAt(Date.now());
+  const today = useToday();
   const re = draft.reentry;
   // Entered again: everything is dated from the day it was first issued.
   const issueDay = re?.issueDate ?? today;

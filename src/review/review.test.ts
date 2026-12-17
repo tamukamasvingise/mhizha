@@ -3,13 +3,12 @@ import { ACCOUNT, accountBalance } from '../core';
 import { corrections, type Corrections } from '../corrections';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
-import { customerOwes, readJournal } from '../ledger';
+import { customerOwes, readJournal, postEntry } from '../ledger';
 import { money, type Money } from '../money';
 import { noAddress, people, type People } from '../people';
 import { payments, type PaymentInput, type Payments } from '../payments';
 import { choosePeriod, emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
-import { postEntry } from '../ledger';
 import { freshDb, signedUser } from '../testing';
 import { ADJUSTMENT_SOURCE, review, type Review, type ReviewItem } from '.';
 

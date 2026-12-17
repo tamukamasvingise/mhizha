@@ -201,7 +201,7 @@ function AppLockSwitch() {
     <View style={local.item}>
       {hasLock === false && !on ? (
         <View accessible>
-          <Text style={[local.itemTitle, { color: c.fg }]}>Lock with the phone's screen lock</Text>
+          <Text style={[local.itemTitle, { color: c.fg }]}>{`Lock with the phone's screen lock`}</Text>
           <Text style={[parts.small, { color: c.label }]}>Your phone has no screen lock. Set one up first.</Text>
         </View>
       ) : (

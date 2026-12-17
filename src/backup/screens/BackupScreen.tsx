@@ -131,7 +131,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
           {phase.kind === 'ready' && !hasPassword ? (
             <Section title="Choose a backup password">
               <Text style={[parts.body, { color: c.fg }]}>
-                You need it to restore. It can't be recovered, so write it down.
+                {`You need it to restore. It can't be recovered, so write it down.`}
               </Text>
               <TextField
                 {...focus.field('first')}
@@ -169,7 +169,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
               <Text accessibilityRole="header" style={[local.title, { color: c.fg }]}>
                 Did you save the backup somewhere safe?
               </Text>
-              <Text style={[parts.small, { color: c.label }]}>Mhizha can't see where the file went, so tell it.</Text>
+              <Text style={[parts.small, { color: c.label }]}>{`Mhizha can't see where the file went, so tell it.`}</Text>
               <Button primary label="Yes, it's saved" onPress={() => answer(true, phase.madeAt)} />
               <Button label="No" onPress={() => answer(false, phase.madeAt)} />
             </View>

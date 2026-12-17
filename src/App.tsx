@@ -5,7 +5,6 @@ import { Linking, ToastAndroid } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { OpenResult } from './db';
 import type { CheckRun } from './health/checks';
-import { syncReminders } from './reminders/expo';
 import { openAppDatabase } from './db/appDatabase';
 import { appErrorHandler } from './shell/appErrors';
 import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';

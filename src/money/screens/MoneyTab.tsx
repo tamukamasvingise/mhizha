@@ -2,13 +2,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { HowThisWorks } from '../../help/HowThisWorks';
-import { longDate, shortDate, todayAt } from '../../dates';
+import { longDate, shortDate } from '../../dates';
 import { lastRecordedAt } from '../../ledger';
 import { useReview } from '../../review/screens/ReviewScreen';
 import { useDb } from '../../shell/Records';
 import { tabs } from '../../navigation';
 import { Choice } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, EmptyState, styles as parts } from '../../ui/parts';
 import { TabList } from '../../ui/TabList';
 import { useColours } from '../../ui/theme';
@@ -40,7 +41,7 @@ export function MoneyTab({ onReview, top }: { onReview: () => void; top?: ReactN
   const c = useColours();
   const db = useDb();
   const m = useMoney();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const [pick, setPick] = useState<Pick>('this-month');
   const [chosen, setChosen] = useState(() => rangeFor('this-month', today));
 
@@ -128,7 +129,7 @@ export function MoneyTab({ onReview, top }: { onReview: () => void; top?: ReactN
                   <Row title="Credit you hold" right={<Amount cents={f.on.credit} />} />
                 </List>
                 <Text style={[parts.small, { color: c.label }]}>
-                  Your Customers' money until used, so not counted as earned.
+                  {`Your Customers' money until used, so not counted as earned.`}
                 </Text>
                 <HowThisWorks topic="deposit-credit" />
               </Section>

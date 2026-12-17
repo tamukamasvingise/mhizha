@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACCOUNT, accountBalance, checkLedger, customerBalances } from '../core';
+import { ACCOUNT, accountBalance, checkLedger, customerBalances, InputError } from '../core';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { runChecks } from '../health/checks';
 import { customerOwes, readJournal } from '../ledger';
 import { payments, type Payments } from '../payments';
 import { noAddress, people, untagged, type People } from '../people';
-import { InputError } from '../core';
 import { emptyBusiness, saveBusinessDetails, setStartDate, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { receiptName } from '../documents/receipts';
