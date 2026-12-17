@@ -9,7 +9,7 @@
 
 **Branch:** build/mvp-11-backups-off-the-phone
 
-**Status:** open
+**Status:** done
 
 - [x] Picking a folder once makes a copy there after the next change, and at most once a day after that
 - [x] Settings shows when the last copy was made; a missing folder shows a plain message and a way to pick again
