@@ -6,7 +6,7 @@ import { AddressFields } from './AddressFields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { isPhone, PHONE_PROBLEM, type SiteDetails } from '..';
+import { phoneProblem, type SiteDetails } from '..';
 import { refusal } from '../../core';
 import { siteMoreDetails } from '../siteMore';
 import { styles, usePlaces, usePeople, type Nav } from './common';
@@ -35,7 +35,10 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
 
   const more = useMoreDetails({
     groups: siteMoreDetails(d),
-    check: (): Record<string, string> => (isPhone(d.contactPhone) ? {} : { contactPhone: PHONE_PROBLEM }),
+    check: (): Record<string, string> => {
+      const problem = phoneProblem(d.contactPhone, d.address.country);
+      return problem ? { contactPhone: problem } : {};
+    },
   });
   const sheetError = (k: string) => more.problems[k] ?? problems[k];
 

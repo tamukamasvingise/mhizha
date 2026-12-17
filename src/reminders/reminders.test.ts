@@ -109,7 +109,7 @@ describe('Tapping a reminder', () => {
 
 describe('The weekly Backup reminder', () => {
   const backups = () => plan().filter((r) => r.kind === 'backup');
-  const change = () => p.updateCustomer(tendai, { ...p.customer(tendai), whatsapp: String(now) });
+  const change = () => p.updateCustomer(tendai, { ...p.customer(tendai), taxNumber: String(now) });
 
   it('none while nothing has changed since Mhizha was first opened', () => {
     now = harare('2026-12-30');
