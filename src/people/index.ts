@@ -11,7 +11,7 @@ import { lengthProblem, numberHas, worldDigits } from './phoneNumber';
 
 export { phoneText, readPhones, untagged, type Phone } from './phones';
 export { addressLine, DEFAULT_COUNTRY, noAddress, type Address } from './address';
-import { DEFAULT_COUNTRY, type Address, type Place } from './address';
+import { DEFAULT_COUNTRY, noAddress, type Address, type Place } from './address';
 export type { Place } from './address';
 
 export type CustomerKind = 'person' | 'organisation';
@@ -416,6 +416,17 @@ export function people(db: Db, today: () => string) {
             numbersOf(readPhones(String(r.phones)), text(r.whatsapp), text(r.country)).some((n) => numbers.has(n)),
         )
         .map((r) => ({ id: String(r.id), name: String(r.name) }));
+    },
+
+    /**
+     * Blanks a Customer's phones, email, WhatsApp and address, when the
+     * Customer asks. The name stays, and every Issued Document stays exactly
+     * as issued from its frozen copy, because accounting records must be kept.
+     * It can't be undone.
+     */
+    removePersonalDetails(id: string) {
+      one('SELECT id FROM customer WHERE id = ?', id, (r) => String(r.id));
+      db.update('customer', id, { phones: JSON.stringify([]), whatsapp: null, email: null, ...addressColumns(noAddress) });
     },
 
     archiveCustomer: (id: string) => db.update('customer', id, { archived_at: stamp() }),

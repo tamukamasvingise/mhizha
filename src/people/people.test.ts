@@ -342,3 +342,22 @@ describe('nothing is deleted', () => {
     expect(p.job(job).status).toBe('open');
   });
 });
+
+describe('removing personal details', () => {
+  it("blanks a Customer's phones, email, WhatsApp and address, and keeps the name", () => {
+    const c = p.addCustomer(
+      tendai({ phones: [untagged('077 123 4567'), untagged('071 222 3333')], whatsapp: '077 123 4567', email: 'tendai@example.com', taxNumber: '100200300' }),
+    );
+    p.removePersonalDetails(c);
+    expect(p.customer(c)).toMatchObject({
+      name: 'Tendai Moyo',
+      kind: 'person',
+      phones: [],
+      whatsapp: '',
+      email: '',
+      address: noAddress,
+      archived: false,
+    });
+    expect(p.customers({ search: '0771234567' })).toEqual([]);
+  });
+});
