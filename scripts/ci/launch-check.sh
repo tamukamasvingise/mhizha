@@ -261,8 +261,9 @@ for mode in light dark; do
     pass "$mode: the Phone field has a Tag and Add another number" || fail "$mode: the Phone field has a Tag and Add another number"
   to_end
   tap 'Save Customer' && capture "$mode-customer-form-errors" || fail "$mode: tap Save Customer"
-  has "$mode-customer-form-errors" "Enter the Customer's name" && has "$mode-customer-form-errors" 'Enter a phone number' &&
-    pass "$mode: a Customer with no name or phone is refused, saying why" || fail "$mode: a Customer with no name or phone is refused, saying why"
+  # A phone is optional for a Customer (ticket 04), so only the name is asked for.
+  has "$mode-customer-form-errors" "Enter the Customer's name" && ! has "$mode-customer-form-errors" 'Enter a phone number' &&
+    pass "$mode: a Customer with no name is refused, saying why; no phone is fine" || fail "$mode: a Customer with no name is refused, saying why; no phone is fine"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
   type_into Name 'Test%sCustomer' || fail "$mode: type a name"
   type_into 'Phone' '0771234567' || fail "$mode: type a phone"
