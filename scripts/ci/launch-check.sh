@@ -269,7 +269,12 @@ for mode in light dark; do
   type_into 'Phone' '0771234567' || fail "$mode: type a phone"
   hide_keyboard
   to_end
+  capture "$mode-customer-typed"
   tap 'Save Customer' && sleep 1 || fail "$mode: save the Customer"
+  # Saving a new Customer opens it.
+  capture "$mode-customer-saved"
+  has "$mode-customer-saved" 'content-desc="Call Test Customer on 0771234567"' &&
+    pass "$mode: saving a new Customer opens it" || fail "$mode: saving a new Customer opens it"
   adb shell input keyevent KEYCODE_BACK
   tap Customers
   capture "$mode-customers"
