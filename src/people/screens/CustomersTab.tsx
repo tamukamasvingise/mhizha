@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '../../ui/fields';
 import { Row, SmallButton } from '../../ui/forms';
 import { Button, EmptyState, styles as parts } from '../../ui/parts';
+import { Visit } from '../../ui/leave';
 import { TabList } from '../../ui/TabList';
 import { useColours } from '../../ui/theme';
 import { space } from '../../ui/tokens';
@@ -29,9 +30,12 @@ export function CustomersTab({ nav, top }: { nav: Pick<Nav, 'open'>; top?: React
     const t = setTimeout(() => setSearched(search), SEARCH_PAUSE_MS);
     return () => clearTimeout(t);
   }, [search]);
+  // The tab stays open under the screens opened from it, so it reads again on each return.
+  const visit = useContext(Visit);
   const { found: shown, current, archived: archivedCount } = useMemo(
     () => p.findCustomers({ search: searched, archived }),
-    [p, searched, archived],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `visit` is there to read again on each return.
+    [p, searched, archived, visit],
   );
   const anyArchived = archived || archivedCount > 0;
 
