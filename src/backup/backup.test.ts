@@ -83,7 +83,7 @@ describe('Back up', () => {
     expect(backupFileName(Date.UTC(2026, 0, 1, 22, 5))).toBe('Mhizha backup 2026-01-02 00-05.mhizha');
   });
 
-  it('holds every record, file and setting, and they come back exactly (round trip on Node SQLite)', async () => {
+  it('holds every record, the logo, the signature and every setting, and they come back exactly (round trip on Node SQLite)', async () => {
     startNew(db, '2026-11-01');
     const logo = keepFile('logo', 'files/logo.png', Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
     saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', logoFileId: logo }, '2026-11-01');
@@ -111,18 +111,15 @@ describe('Back up', () => {
     db.insert('vat_notice_seen', { level: 'reached', seen_on: '2026-11-26', total: 2000000 });
 
     const { made, bytes } = await backUp();
-    expect(made).toEqual({ files: 4, missing: [] });
+    // PDFs are left out: each is made again from its Document's frozen copy when it is next shared.
+    expect(made).toEqual({ files: 2, missing: [] });
 
     const entries = await entriesOf(bytes);
-    expect(entries.map((e) => e.name)).toEqual([
-      'backup.json', 'database', 'files/files/logo.png', 'files/files/signature.svg', 'files/pdfs/abc/INV-0001.pdf',
-      `files/pdfs/${cancelled}/cancelled/INV-0001 CANCELLED.pdf`,
-    ]);
+    expect(entries.map((e) => e.name)).toEqual(['backup.json', 'database', 'files/files/logo.png', 'files/files/signature.svg']);
     const info = JSON.parse(fromUtf8(entries[0]!.bytes)) as BackupInfo;
     expect(info).toMatchObject({ app: 'Mhizha', appVersion: '1.0.0', dbVersion: db.latestVersion, madeAt: '2026-11-26T12:30:00.000Z' });
     expect(entries[2]!.bytes).toEqual(Uint8Array.of(137, 80, 78, 71, 1, 2, 3));
     expect(entries[3]!.bytes).toEqual(Uint8Array.of(60, 115, 118, 103, 62));
-    expect(entries[4]!.bytes).toEqual(new Uint8Array(3000).fill(37));
 
     // The database entry opens as the same records on another phone.
     const otherDir = mkdtempSync(join(tmpdir(), 'mhizha-restored-'));
@@ -140,8 +137,27 @@ describe('Back up', () => {
     expect(readdirSync(dbDir)).toEqual(before);
   });
 
+  it('does not grow with the PDFs: their file records stay in the database, their files stay out', async () => {
+    const before = (await backUp()).bytes.length;
+    for (let i = 1; i <= 5; i++) keepFile('pdf', `pdfs/doc${i}/INV-000${i}.pdf`, new Uint8Array(20_000).fill(i));
+    const { made, bytes } = await backUp();
+    expect(made).toEqual({ files: 0, missing: [] });
+    expect(bytes.length).toBeLessThan(before + 20_000);
+    const entries = await entriesOf(bytes);
+    expect(entries.map((e) => e.name)).toEqual(['backup.json', 'database']);
+    const otherDir = mkdtempSync(join(tmpdir(), 'mhizha-restored-'));
+    writeFileSync(join(otherDir, 'mhizha.db'), entries[1]!.bytes);
+    expect(open(nodePlatform(otherDir)).all("SELECT path FROM file WHERE kind = 'pdf'")).toHaveLength(5);
+  });
+
+  it('does not log a missing PDF: it is left out either way', async () => {
+    saveFile(db, { kind: 'pdf', path: 'pdfs/gone/INV-0002.pdf', checksum: 'x', size: 10 });
+    expect((await backUp()).made).toEqual({ files: 0, missing: [] });
+    expect(db.errorLog()).toEqual([]);
+  });
+
   it('still backs up when a kept file is missing, and logs it by ID', async () => {
-    const id = saveFile(db, { kind: 'pdf', path: 'pdfs/gone/INV-0002.pdf', checksum: 'x', size: 10 });
+    const id = saveFile(db, { kind: 'logo', path: 'files/gone.png', checksum: 'x', size: 10 });
     const { made, bytes } = await backUp();
     expect(made).toEqual({ files: 0, missing: [id] });
     expect((await entriesOf(bytes)).map((e) => e.name)).toEqual(['backup.json', 'database']);

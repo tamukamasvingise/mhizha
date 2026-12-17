@@ -1,6 +1,7 @@
-# A `v*` tag on main makes a draft GitHub release with the signed mhizha.apk
-# and its checksum (spec sections 2 and 14, ticket 23). docs/releasing.md has
-# the owner's steps.
+# A `v*` tag on main makes a draft GitHub release with the signed APKs and
+# their checksums (spec sections 2 and 14, ticket 23). One APK per CPU type
+# (MVP ticket 10): mhizha.apk (arm64-v8a, the main download) and
+# mhizha-older-phones.apk (armeabi-v7a). docs/releasing.md has the owner's steps.
 #
 # 1. check: the tag is on main, matches package.json, has notes in
 #    src/release/changes.ts and its saved sample database.
@@ -129,33 +130,43 @@ jobs:
         with:
           cache-read-only: true
       - run: pnpm install --frozen-lockfile
-      - name: Build the release APK (arm64-v8a and armeabi-v7a)
+      - name: Build one release APK for each CPU type (arm64-v8a, armeabi-v7a)
         run: bash scripts/ci/build-apk.sh "$OUT"
         env:
           CI: '1'
           MHIZHA_RELEASE: '1'
           MHIZHA_BUILD: ${{ github.run_number }}
           MHIZHA_ABIS: arm64-v8a,armeabi-v7a
-      - name: Sign it with the release key
-        run: bash scripts/ci/sign-apk.sh "$OUT/unsigned.apk" "$OUT/mhizha.apk"
+          MHIZHA_APK_PER_ABI: '1'
+      - name: Sign them with the release key
+        run: |
+          bash scripts/ci/sign-apk.sh "$OUT/unsigned-arm64-v8a.apk" "$OUT/mhizha.apk"
+          bash scripts/ci/sign-apk.sh "$OUT/unsigned-armeabi-v7a.apk" "$OUT/mhizha-older-phones.apk"
         env:
           MHIZHA_KEY: release
           MHIZHA_RELEASE_KEYSTORE_BASE64: ${{ secrets.MHIZHA_RELEASE_KEYSTORE_BASE64 }}
           MHIZHA_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.MHIZHA_RELEASE_KEYSTORE_PASSWORD }}
           MHIZHA_RELEASE_KEY_ALIAS: ${{ secrets.MHIZHA_RELEASE_KEY_ALIAS }}
           MHIZHA_RELEASE_KEY_PASSWORD: ${{ secrets.MHIZHA_RELEASE_KEY_PASSWORD }}
-      - name: Check the package, version, ABIs, key and version code
-        run: bash scripts/ci/check-release-apk.sh "$OUT/mhizha.apk" "$VERSION"
+      - name: Check the package, version, ABI, key and version code of each
+        run: |
+          bash scripts/ci/check-release-apk.sh "$OUT/mhizha.apk" "$VERSION" arm64-v8a
+          bash scripts/ci/check-release-apk.sh "$OUT/mhizha-older-phones.apk" "$VERSION" armeabi-v7a
         env:
           MHIZHA_RELEASE_CERT_SHA256: ${{ vars.MHIZHA_RELEASE_CERT_SHA256 }}
           MHIZHA_ALLOW_NEW_KEY: ${{ vars.MHIZHA_ALLOW_NEW_KEY }}
-      - name: Checksum and notes
+      - name: Sizes, checksums and notes
         run: |
           cd "$OUT"
+          echo "APK sizes in bytes:"
+          wc -c mhizha.apk mhizha-older-phones.apk
           sha256sum mhizha.apk > mhizha.apk.sha256
-          cat mhizha.apk.sha256
-          $NODE_SCRIPT "$GITHUB_WORKSPACE/scripts/release.mjs" notes "$VERSION" "$(cut -d' ' -f1 mhizha.apk.sha256)" > notes.md
+          sha256sum mhizha-older-phones.apk > mhizha-older-phones.apk.sha256
+          cat mhizha.apk.sha256 mhizha-older-phones.apk.sha256
+          $NODE_SCRIPT "$GITHUB_WORKSPACE/scripts/release.mjs" notes "$VERSION" \
+            "$(cut -d' ' -f1 mhizha.apk.sha256)" "$(cut -d' ' -f1 mhizha-older-phones.apk.sha256)" > notes.md
       - name: Make the draft release
         run: |
           gh release create "$GITHUB_REF_NAME" "$OUT/mhizha.apk" "$OUT/mhizha.apk.sha256" \
+            "$OUT/mhizha-older-phones.apk" "$OUT/mhizha-older-phones.apk.sha256" \
             --draft --verify-tag --title "Mhizha $GITHUB_REF_NAME" --notes-file "$OUT/notes.md"
