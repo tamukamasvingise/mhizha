@@ -7,19 +7,25 @@ import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom }
 // The setup forms' rules for what the User types: the days a Quotation is
 // valid for, the first Document numbers and the Start date.
 
-describe('The days a Quotation is valid for', () => {
+describe('The days a Quotation is valid for, and the days until an Invoice is due', () => {
   it('reads whole days into the Business details', () => {
-    expect(validityFrom(' 30 ', { ...emptyBusiness(), name: 'Demo' })).toEqual({
+    expect(validityFrom({ validDays: ' 30 ', dueDays: ' 14 ' }, { ...emptyBusiness(), name: 'Demo' })).toEqual({
       ok: true,
-      value: { ...emptyBusiness(), name: 'Demo', quotationValidDays: 30 },
+      value: { ...emptyBusiness(), name: 'Demo', quotationValidDays: 30, paymentDueDays: 14 },
     });
+    expect(validityFrom({ validDays: '30', dueDays: '0' }, emptyBusiness())).toMatchObject({ ok: true, value: { paymentDueDays: 0 } });
   });
 
   it('asks for whole days within the limit', () => {
     for (const text of ['', '0', '2.5', 'ten', '-3'])
-      expect(validityFrom(text, emptyBusiness())).toEqual({
+      expect(validityFrom({ validDays: text, dueDays: '7' }, emptyBusiness())).toEqual({
         ok: false,
         problems: { quotationValidDays: expect.stringMatching(/^Enter a number of days from 1 to \d+\.$/) },
+      });
+    for (const text of ['', '2.5', 'ten', '-3', '400'])
+      expect(validityFrom({ validDays: '30', dueDays: text }, emptyBusiness())).toEqual({
+        ok: false,
+        problems: { paymentDueDays: 'Enter a number of days from 0 to 365.' },
       });
   });
 });

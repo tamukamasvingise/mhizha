@@ -95,6 +95,7 @@ export function list(k: Rows) {
           const frozen = JSON.parse(String(r.frozen)) as FrozenCopy;
           const total = Number(r.total);
           const cancelled = type !== 'QUO' && r.cancelled === 1;
+          const applied = type === 'INV' ? appliedTo(db, String(r.id)) : undefined;
           return {
             id: String(r.id),
             type,
@@ -114,7 +115,8 @@ export function list(k: Rows) {
                   ? db.get('SELECT 1 AS x FROM payment WHERE receipt_id = ?', [String(r.id)])
                     ? 'received'
                     : 'applied'
-                  : invoiceStatus({ total, applied: appliedTo(db, String(r.id)), writtenOff: writtenOff(db, String(r.id)), dueDate: String(r.due_date) }, today),
+                  : invoiceStatus({ total, applied: applied ?? 0, writtenOff: writtenOff(db, String(r.id)), dueDate: String(r.due_date) }, today),
+            ...(applied === undefined ? {} : { applied }),
           };
         });
     },

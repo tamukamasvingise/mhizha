@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { needsYou } from '../../home';
@@ -12,6 +12,7 @@ import { SetupCard } from '../../setup/screens/SetupCard';
 import { Choice } from '../../ui/fields';
 import { List, Row, Section } from '../../ui/forms';
 import { EmptyState, styles as parts } from '../../ui/parts';
+import { Visit } from '../../ui/leave';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { ListFilter } from '..';
@@ -46,8 +47,10 @@ export function HomeTab({
   const vat = m.vat();
   const items = needsYou(db, Date.now);
   // Finishes the Review once nothing is left and posts the hidden adjustments due; once per visit to Home.
+  // Home stays open under the screens opened from it, so each return to it is a visit.
   const r = useReview();
-  const [card] = useState(() => r.sweep());
+  const visit = useContext(Visit);
+  const card = useMemo(() => r.sweep(), [r, visit]);
   const gotIt = () => {
     m.gotIt();
     AccessibilityInfo.announceForAccessibility('The VAT notice is now only on the Money tab.');

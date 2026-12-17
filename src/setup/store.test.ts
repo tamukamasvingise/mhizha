@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InputError } from '../core';
-import { openDatabase, type Db } from '../db';
+import { openDatabase, steps, type Db } from '../db';
 import { nodePlatform } from '../db/node';
 import {
   businessDetails,
@@ -12,6 +12,7 @@ import {
   finishSetup,
   periodSetting,
   problemsWith,
+  paymentDueDays,
   quotationValidDays,
   saveBusinessDetails,
   saveFile,
@@ -139,6 +140,36 @@ describe('Business details', () => {
     expect(problemsWith({ ...demo, quotationValidDays: 0 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(problemsWith({ ...demo, quotationValidDays: 1.5 })).toEqual({ quotationValidDays: 'Enter a number of days from 1 to 365.' });
     expect(() => saveBusinessDetails(db, { ...demo, quotationValidDays: 366 }, TODAY)).toThrow(InputError);
+  });
+
+  it('say how many days after issue an Invoice is due: 7 until changed, from 0 to 365', () => {
+    expect(paymentDueDays(db)).toBe(7);
+    saveBusinessDetails(db, demo, TODAY);
+    expect(businessDetails(db)?.paymentDueDays).toBe(7);
+    saveBusinessDetails(db, { ...demo, paymentDueDays: 30 }, TODAY);
+    expect(paymentDueDays(db)).toBe(30);
+    saveBusinessDetails(db, { ...demo, paymentDueDays: 0 }, TODAY);
+    expect(paymentDueDays(db)).toBe(0);
+    for (const bad of [-1, 2.5, 366, NaN])
+      expect(problemsWith({ ...demo, paymentDueDays: bad })).toEqual({ paymentDueDays: 'Enter a number of days from 0 to 365.' });
+  });
+
+  it('give Business details saved before payment terms 7 days when they upgrade', () => {
+    const platform = nodePlatform();
+    const open = (upTo: number) => {
+      const o = openDatabase({ platform, appVersion: '1.0.0', clock: () => Date.UTC(2026, 10, 27, 12), random, steps: steps.slice(0, upTo) });
+      if (!o.ok) throw new Error(o.problem);
+      return o.db;
+    };
+    const old = open(steps.findIndex((s) => s.to === 20));
+    old.insert('business_details', {
+      effective_from: TODAY, name: 'Demo Building Services', brand_colour: '#1F6FEB', font: 'Inter', time_zone: 'Africa/Harare',
+    });
+    old.close();
+    const upgraded = open(steps.length);
+    expect(upgraded.all('SELECT payment_due_days FROM business_details')).toEqual([{ payment_due_days: 7 }]);
+    expect(paymentDueDays(upgraded)).toBe(7);
+    upgraded.close();
   });
 });
 
