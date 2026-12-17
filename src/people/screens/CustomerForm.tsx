@@ -14,6 +14,7 @@ import { AddressFields } from './AddressFields';
 import { PhoneList } from './PhoneList';
 import { styles, usePlaces, usePeople, type Nav } from './common';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeLeaving } from '../../ui/leave';
 
 // Adding a Customer (with their first Site and an optional note), or changing
 // one. Name and phone are open; the rest sits behind More details. A new
@@ -35,6 +36,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const [note, setNote] = useState('');
   const set = <K extends keyof CustomerDetails>(k: K) => (v: CustomerDetails[K]) => setD((old) => ({ ...old, [k]: v }));
   const places = usePlaces();
+  const leave = useAskBeforeLeaving({ d, firstSiteName, note }, nav.back);
 
   const fillFromContacts = async () => {
     try {
@@ -85,7 +87,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
   const errorCount = Object.keys(problems).length;
   return (
     <View style={styles.screen}>
-      <SubTopBar title={id ? 'Change Customer' : 'New Customer'} onBack={nav.back} />
+      <SubTopBar title={id ? 'Change Customer' : 'New Customer'} onBack={leave.back} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
         {id ? null : (
           <SmallButton icon="people" label="Fill in from phone contacts" onPress={() => void fillFromContacts()} />
@@ -151,6 +153,7 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
           </>
         )}
       </MoreDetailsSheet>
+      {leave.view}
       {toast.view}
     </View>
   );

@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mark } from '../ui/Icon';
@@ -21,7 +21,8 @@ import { SettingsGroups, SettingsPageScreen } from '../setup/screens/SettingsPag
 import { openLink } from '../people/screens/common';
 import { ProblemReportBody } from './ProblemReport';
 import { HelpScreen } from '../help/HelpScreen';
-import { HelpTopicScreen, OpenHowItWorks } from '../help/HowThisWorks';
+import { OpenHowItWorks } from '../help/HowThisWorks';
+import { LeaveGuard, Visit, type BackGuard } from '../ui/leave';
 import type { HowTopicId } from '../help/help';
 import { UpdateBanner, UpdateSettings } from '../updates/screens/UpdateParts';
 import { shortVersion } from '../updates/site';
@@ -33,6 +34,7 @@ import { placeForReminder } from '../reminders';
 import {
   back,
   current,
+  layers,
   leaveDraft,
   newChoices,
   open,
@@ -52,9 +54,9 @@ import {
 // the New button and the four bottom tabs.
 
 export function Shell() {
-  const c = useColours();
-  const insets = useSafeAreaInsets();
   const [place, setPlace] = useState<Place>(start);
+  // Behind the App lock: the phone's back button is left to the phone.
+  const covered = useContext(Covered);
   useKeepRemindersSet();
   const db = useDb();
 
@@ -68,36 +70,78 @@ export function Shell() {
     [db],
   );
 
+  // The phone's back button asks the screen on top first (a changed form asks
+  // before it is discarded), then goes back.
+  const topGuard = useRef<BackGuard | null>(null);
+  const now = useRef({ place, covered });
+  now.current = { place, covered };
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      const next = back(place);
+      if (now.current.covered) return false;
+      if (topGuard.current?.current?.()) return true;
+      const next = back(now.current.place);
       if (next === 'exit') return false;
       setPlace(next);
       return true;
     });
     return () => sub.remove();
-  }, [place]);
+  }, []);
 
-  // A How this works topic opens over the screen that linked to it, which stays
-  // as it was (typing included) underneath, its sheets hidden, until back.
-  const top = current(place);
-  const topic = top?.screen === 'help-topic' ? top : null;
-  const under = topic ? (back(place) as Place) : place;
+  // Every screen Back returns to stays open underneath, as it was (typing and
+  // scroll included), hidden and its sheets closed, until it is on top again.
+  const kept = layers(place);
   const openTopic = useCallback((id: HowTopicId) => setPlace((p) => open(p, { screen: 'help-topic', id })), []);
   return (
     <OpenHowItWorks.Provider value={openTopic}>
-      <Covered.Provider value={topic !== null}>
-        <View style={topic ? local.hidden : local.root} importantForAccessibility={topic ? 'no-hide-descendants' : 'auto'}>
-          <PlaceView place={under} setPlace={setPlace} />
-        </View>
-      </Covered.Provider>
-      {topic ? (
-        <View style={[local.root, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
-          <View style={{ height: insets.top, backgroundColor: c.surface }} />
-          <HelpTopicScreen id={topic.id} onBack={() => setPlace((p) => back(p) as Place)} />
-        </View>
-      ) : null}
+      {kept.map((layer, i) => (
+        <Layer key={JSON.stringify(layer)} place={layer} top={i === kept.length - 1} covered={covered} topGuard={topGuard} setPlace={setPlace} />
+      ))}
     </OpenHowItWorks.Provider>
+  );
+}
+
+/** One kept screen: shown and asked about Back while on top, otherwise hidden but still open. */
+function Layer({
+  place,
+  top,
+  covered,
+  topGuard,
+  setPlace,
+}: {
+  place: Place;
+  top: boolean;
+  covered: boolean;
+  topGuard: MutableRefObject<BackGuard | null>;
+  setPlace: Dispatch<SetStateAction<Place>>;
+}) {
+  const [guard] = useState<BackGuard>(() => ({ current: null }));
+  const [visit, setVisit] = useState(0);
+  const wasTop = useRef(top);
+  useEffect(() => {
+    if (!top) {
+      wasTop.current = false;
+      return;
+    }
+    topGuard.current = guard;
+    if (!wasTop.current) {
+      wasTop.current = true;
+      setVisit((n) => n + 1);
+    }
+  }, [top, guard, topGuard]);
+  return (
+    <View
+      style={top ? local.layer : [local.layer, local.under]}
+      pointerEvents={top ? 'auto' : 'none'}
+      importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
+    >
+      <Covered.Provider value={covered || !top}>
+        <LeaveGuard.Provider value={guard}>
+          <Visit.Provider value={visit}>
+            <PlaceView place={place} setPlace={setPlace} />
+          </Visit.Provider>
+        </LeaveGuard.Provider>
+      </Covered.Provider>
+    </View>
   );
 }
 
@@ -118,7 +162,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
     return (
       <View style={[local.root, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
         <View style={{ height: insets.top, backgroundColor: c.surface }} />
-        <SubScreen key={JSON.stringify(place.subs)} sub={sub} nav={nav} />
+        <SubScreen sub={sub} nav={nav} />
       </View>
     );
   }
@@ -331,14 +375,13 @@ function Settings({
 }) {
   const c = useColours();
   const db = useDb();
-  const [itemCount] = useState(() => priceItems(db).length);
-  const [methodsText] = useState(() =>
-    payments(db, Date.now)
-      .methods()
-      .filter((m) => !m.hidden)
-      .map((m) => m.name)
-      .join(', '),
-  );
+  // Read on each showing: Settings stays open under the Price list and Payment methods.
+  const itemCount = priceItems(db).length;
+  const methodsText = payments(db, Date.now)
+    .methods()
+    .filter((m) => !m.hidden)
+    .map((m) => m.name)
+    .join(', ');
   const version = Constants.expoConfig?.version ?? '';
   const build = String(Constants.expoConfig?.extra?.build ?? '');
   const countText = itemCount === 0 ? 'No items yet' : itemCount === 1 ? '1 item' : `${itemCount} items`;
@@ -480,7 +523,8 @@ function CheckBanner({ onPress }: { onPress: () => void }) {
 
 const local = StyleSheet.create({
   root: { flex: 1 },
-  hidden: { display: 'none' },
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  under: { opacity: 0 },
   content: { flex: 1 },
   main: { padding: space.s4, paddingBottom: size.fab + space.s8 + space.s4, gap: space.s4 },
   sub: { padding: space.s4, gap: space.s4 },
