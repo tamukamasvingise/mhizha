@@ -122,4 +122,27 @@ describe('recording a Payment', () => {
     expect(top()).toEqual({ screen: 'payment', customerId: tendai });
     expect(customerOwes(db, tendai)).toBe(10_000);
   });
+
+  it('with an Invoice ticked but no amount, says only that the amount is missing', async () => {
+    invoice(10_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai }, draw);
+    await press('Check Payment');
+    expect(screen.getByText('! Enter the amount received, more than US$0.00.')).toBeTruthy();
+    expect(screen.queryByText(/Tick the Invoices this Payment is for/)).toBeNull();
+  });
+
+  it('asks before closing a changed amount on one Invoice', async () => {
+    invoice(10_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai }, draw);
+    await fireEvent.changeText(screen.getByLabelText('Amount received (US$)'), '60');
+    await press('Change what this Payment pays');
+    await press('Change the amount on INV-0001');
+    await press('Close');
+    expect(screen.queryByText('Discard your changes?')).toBeNull();
+    await press('Change the amount on INV-0001');
+    await fireEvent.changeText(screen.getByLabelText('Amount from this Payment (US$)'), '50');
+    await press('Close');
+    expect(screen.getByText('Discard your changes?')).toBeTruthy();
+  });
 });
+

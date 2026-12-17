@@ -19,7 +19,7 @@ import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
-import { useAskBeforeLeaving } from '../../ui/leave';
+import { useAskBeforeClosing, useAskBeforeLeaving } from '../../ui/leave';
 import { creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
@@ -460,8 +460,10 @@ function ChangeAmount({
     onSave(read.value);
   };
   const form = useFormFocus(['amount'], save);
+  const leave = useAskBeforeClosing(true, text, onClose);
   return (
-    <Sheet visible title={`Amount on ${item.title}`} onClose={onClose}>
+    <>
+    <Sheet visible title={`Amount on ${item.title}`} onClose={leave.close}>
       <TextField
         {...form.field('amount')}
         label="Amount from this Payment (US$)"
@@ -477,6 +479,8 @@ function ChangeAmount({
       <Button primary label="Use this amount" onPress={save} />
       <Button label="Fill oldest first again" onPress={onReset} />
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 

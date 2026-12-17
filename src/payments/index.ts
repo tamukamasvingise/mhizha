@@ -295,7 +295,8 @@ export function payments(db: Db, clock: () => number) {
       problems.other = 'Say how they paid, for example "Cheque".';
     const toCredit = input.toCredit ?? 0;
     if (!Number.isSafeInteger(toCredit) || toCredit < 0) problems.amount = 'Keep zero or more of it as Credit.';
-    if (input.parts.length === 0 && toCredit === 0) problems.parts ??= 'Tick the Invoices this Payment is for.';
+    // With no amount nothing can be spread over the ticked Invoices: the amount is the one problem.
+    if (input.parts.length === 0 && toCredit === 0 && !problems.amount) problems.parts ??= 'Tick the Invoices this Payment is for.';
     const seen = new Set<string>();
     let spread = 0;
     for (const part of input.parts) {

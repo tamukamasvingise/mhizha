@@ -15,6 +15,7 @@ import { corrections } from '../../corrections';
 import { reentry } from '../../reentry';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeClosing } from '../../ui/leave';
 import { jobStatusWord } from '../../people/screens/JobScreen';
 import { pickPriceItems, priceItemCount, unitDetails } from '../../prices/priceList';
 import { useDb } from '../../shell/Records';
@@ -342,14 +343,18 @@ function NewJobSheet({
   const [siteId, setSiteId] = useState(sites[0]?.id ?? '');
   const add = () => attempt(() => onAdded(p.addJob(customerId, { title, siteId })));
   const form = useFormFocus(['title'], add);
+  const leave = useAskBeforeClosing(visible, { title, siteId }, onClose);
   return (
-    <Sheet visible={visible} title="New Job" onClose={onClose}>
+    <>
+    <Sheet visible={visible} title="New Job" onClose={leave.close}>
       <TextField {...form.field('title')} label="What is the work?" hint='For example "Kitchen rewiring"' value={title} onChange={setTitle} error={problems.title} autoFocus />
       {sites.length > 1 ? (
         <Choice label="At which Site?" options={sites.map((s) => ({ value: s.id, label: s.name }))} value={siteId} onChange={setSiteId} error={problems.siteId} />
       ) : null}
       <Button primary label="Add Job" onPress={add} />
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 
@@ -487,8 +492,10 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
     onSave(total.value);
   };
   const form = useFormFocus(['total'], save);
+  const leave = useAskBeforeClosing(true, text, onClose);
   return (
-    <Sheet visible title="Details lost" onClose={onClose}>
+    <>
+    <Sheet visible title="Details lost" onClose={leave.close}>
       <Text style={[parts.body, { color: c.fg }]}>
         {`No copy survives? Enter the real total. It becomes one line, "Details lost after a Restore".`}
       </Text>
@@ -506,6 +513,8 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
       />
       <Button primary label="Use one line" onPress={save} />
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 
@@ -546,11 +555,13 @@ function LineSheet({
   const isNew = editing?.index == null;
   // The Unit sits behind More details, a second page of this sheet.
   const more = useMoreDetails({ groups: unitDetails(f.unit), check: () => ({}) });
-  const firstPage = { title: isNew ? 'Add a line' : 'Change the line', onClose };
+  const leave = useAskBeforeClosing(editing !== null, f, onClose);
+  const firstPage = { title: isNew ? 'Add a line' : 'Change the line', onClose: leave.close };
   // Next goes Description, Quantity, Unit price; the last Done adds the line. The Unit's Done closes its page.
   const form = useFormFocus(['description', 'quantity', 'unitPrice'], save);
   const unitPage = useFormFocus(['unit'], () => more.done());
   return (
+    <>
     <Sheet visible={editing !== null} {...(more.open ? moreDetailsPage(more) : firstPage)}>
       {more.open ? (
         <TextField {...unitPage.field('unit')} label="Unit" hint='For example "day", "m" or "each"' value={f.unit} onChange={set('unit')} autoFocus />
@@ -565,6 +576,8 @@ function LineSheet({
         </>
       )}
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 

@@ -107,4 +107,20 @@ describe('issuing an Invoice through the steps', () => {
     expect(documents(db, Date.now).draft(draftId).type).toBe('INV');
     expect(customerOwes(db, tendai)).toBe(0);
   });
+
+  it('asks "Discard your changes?" before closing a changed line, and not an untouched one', async () => {
+    await renderScreens(db, { screen: 'invoice-step', step: 'who' }, draw);
+    await fireEvent.press(screen.getByText('Tendai Moyo'));
+    await press('Type a line');
+    await press('Close');
+    expect(screen.queryByText('Discard your changes?')).toBeNull();
+    expect(screen.queryByText('Add a line')).toBeNull();
+
+    await press('Type a line');
+    await fireEvent.changeText(screen.getByLabelText('Unit price (US$)'), '150');
+    await press('Close');
+    expect(screen.getByText('Discard your changes?')).toBeTruthy();
+    await press('Discard changes');
+    expect(screen.queryByText('Add a line')).toBeNull();
+  });
 });

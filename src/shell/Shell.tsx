@@ -61,19 +61,23 @@ export function Shell() {
   useKeepBackupsCopied();
   const db = useDb();
 
-  // A tapped reminder opens what it is about (a follow-up opens its Customer).
+  // The phone's back button asks the screen on top first (a changed form asks
+  // before it is discarded), then goes back.
+  const topGuard = useRef<BackGuard | null>(null);
+
+  // A tapped reminder opens what it is about (a follow-up opens its Customer),
+  // after a changed form on top has asked "Discard your changes?".
   useEffect(
     () =>
       onReminderTapped((data) => {
         const to = placeForReminder(db, data);
-        if (to) setPlace(to);
+        if (!to) return;
+        const go = () => setPlace(to);
+        if (!topGuard.current?.current?.(go)) go();
       }),
     [db],
   );
 
-  // The phone's back button asks the screen on top first (a changed form asks
-  // before it is discarded), then goes back.
-  const topGuard = useRef<BackGuard | null>(null);
   const now = useRef({ place, covered });
   now.current = { place, covered };
   useEffect(() => {

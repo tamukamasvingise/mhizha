@@ -360,4 +360,17 @@ describe('removing personal details', () => {
     });
     expect(p.customers({ search: '0771234567' })).toEqual([]);
   });
+
+  it("blanks each of the Customer's Sites' address and contact phone, and keeps the tax number", () => {
+    const c = p.addCustomer(tendai({ taxNumber: '100200300' }));
+    const home = p.sites(c)[0]!.id;
+    p.updateSite(home, { name: 'Home', address: harare, contactName: '', contactPhone: '' });
+    p.addSite(c, { name: 'Shop', address: { ...harare, lines: '4 Speke Avenue' }, contactName: 'Rudo', contactPhone: '077 555 1234' });
+    p.removePersonalDetails(c);
+    expect(p.sites(c).map((s) => [s.name, s.address, s.contactPhone])).toEqual([
+      ['Home', noAddress, ''],
+      ['Shop', noAddress, ''],
+    ]);
+    expect(p.customer(c).taxNumber).toBe('100200300');
+  });
 });

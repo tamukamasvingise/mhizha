@@ -5,6 +5,7 @@ import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
 import { DocumentList, useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeClosing } from '../../ui/leave';
 import { customerOwes } from '../../ledger';
 import type { OpeningItem } from '../../opening';
 import { AddOpeningSheet, OpeningItemSheet, OpeningList, useOpenings } from '../../opening/screens/OpeningParts';
@@ -327,7 +328,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
       />
       <Sheet visible={removing} title="Remove personal details?" onClose={() => setRemoving(false)}>
         <Text style={[parts.body, { color: c.fg }]}>
-          Their phone numbers, WhatsApp, email and address are removed.
+          Their phone numbers, WhatsApp, email and addresses are removed, on their Sites too.
         </Text>
         <Text style={[parts.body, { color: c.fg }]}>Their name and Issued Documents stay, as records must be kept.</Text>
         <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This can't be undone.`}</Text>
@@ -396,11 +397,15 @@ function NoteSheet({
       onSaved(note === 'new' ? 'Note added.' : 'Note changed.');
     });
   const form = useFormFocus(['note'], save);
+  const leave = useAskBeforeClosing(note !== null, text, onClose);
   return (
-    <Sheet visible={note !== null} title={note === 'new' ? 'Add a note' : 'Change the note'} onClose={onClose}>
-      <TextField {...form.field('note')} label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
-      <Button primary label="Save note" onPress={save} />
-    </Sheet>
+    <>
+      <Sheet visible={note !== null} title={note === 'new' ? 'Add a note' : 'Change the note'} onClose={leave.close}>
+        <TextField {...form.field('note')} label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
+        <Button primary label="Save note" onPress={save} />
+      </Sheet>
+      {leave.view}
+    </>
   );
 }
 

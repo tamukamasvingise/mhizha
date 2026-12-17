@@ -419,14 +419,20 @@ export function people(db: Db, today: () => string) {
     },
 
     /**
-     * Blanks a Customer's phones, email, WhatsApp and address, when the
+     * Blanks a Customer's phones, email, WhatsApp and address, and each of their
+     * Sites' address and contact phone, when the
      * Customer asks. The name stays, and every Issued Document stays exactly
      * as issued from its frozen copy, because accounting records must be kept.
      * It can't be undone.
      */
     removePersonalDetails(id: string) {
       one('SELECT id FROM customer WHERE id = ?', id, (r) => String(r.id));
-      db.update('customer', id, { phones: JSON.stringify([]), whatsapp: null, email: null, ...addressColumns(noAddress) });
+      db.transaction(() => {
+        db.update('customer', id, { phones: JSON.stringify([]), whatsapp: null, email: null, ...addressColumns(noAddress) });
+        // Each Site's address and contact phone are theirs too, archived Sites included. The tax number stays, for the Documents.
+        for (const r of db.all('SELECT id FROM site WHERE customer_id = ?', [id]))
+          db.update('site', String(r.id), { ...addressColumns(noAddress), contact_phone: null });
+      });
     },
 
     archiveCustomer: (id: string) => db.update('customer', id, { archived_at: stamp() }),
