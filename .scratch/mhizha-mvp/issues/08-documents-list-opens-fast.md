@@ -10,7 +10,7 @@
 
 **Branch:** build/mvp-08-documents-list-opens-fast
 
-**Status:** open
+**Status:** done
 
 - [x] The list gives the same items and statuses as before; existing list tests pass unchanged
 - [x] The number of queries for the list doesn't grow with the number of Documents (tested)
