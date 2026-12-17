@@ -16,7 +16,7 @@
 //      staged records put in their place, the kept files moved in, then the
 //      records opened again and the ledger checks run.
 // discardUnpacked throws the staging away if the User stops before step 4.
-import { DATABASE_NAME, openDatabase, steps as appSteps, type Db, type OpenResult } from '../db';
+import { DATABASE_NAME, openDatabase, steps as appSteps, uuidv7, type Db, type OpenResult, type Row } from '../db';
 import type { SqlPlatform } from '../db/sql';
 import type { RandomBytes } from '../db/uuid';
 import { checkOnOpen, type CheckRun } from '../health/checks';
@@ -31,6 +31,8 @@ import { recordBackupAnswer, type BackupInfo } from '.';
 export const STAGED_DATABASE = 'mhizha-restore.db';
 /** The safety copy of the records a Restore replaced. One is kept, until the next Restore. */
 export const BEFORE_RESTORE = 'mhizha.db.before-restore';
+/** The restored records, written beside the records here before they take their place. */
+const RESTORING = 'mhizha.db.restoring';
 
 /** Where a Backup's kept files wait until the Restore is finished. */
 export interface StagedFiles {
@@ -279,7 +281,7 @@ export function replaceRecords(o: { unpacked: Unpacked; lastIssued: LastIssued; 
 
   // 1. The numbers and the Restore, in the staged records. Nothing here has changed yet.
   try {
-    recordRestore(staged, unpacked, o.lastIssued, io.clock());
+    recordRestore(staged, unpacked, o.lastIssued, io.clock(), phoneRow(current, io));
   } catch (e) {
     dropStaged();
     return failed('record the numbers', e, current);
@@ -303,25 +305,33 @@ export function replaceRecords(o: { unpacked: Unpacked; lastIssued: LastIssued; 
     return failed('safety copy', e, current);
   }
 
-  // 3. The staged records in their place. On a failure the safety copy goes back.
-  current?.close();
+  // 3. The staged records written beside the records here and checked, then
+  // renamed into their place. Writing is the step a full phone can fail, and
+  // the records here are untouched until it has worked; the rename needs no
+  // free space. Then the records here are never deleted before their
+  // replacement is whole.
   try {
-    platform.remove(DATABASE_NAME);
-    staged.run('VACUUM INTO ?', [platform.pathOf(DATABASE_NAME)]);
-  } catch (e) {
-    platform.remove(DATABASE_NAME);
-    if (current) {
-      const copy = platform.open(BEFORE_RESTORE);
-      try {
-        copy.run('VACUUM INTO ?', [platform.pathOf(DATABASE_NAME)]);
-      } finally {
-        copy.close();
-      }
+    platform.remove(RESTORING);
+    staged.run('VACUUM INTO ?', [platform.pathOf(RESTORING)]);
+    const copy = platform.open(RESTORING);
+    try {
+      if (String(copy.get('PRAGMA quick_check')?.quick_check) !== 'ok') throw new Error('restored records check failed');
+    } finally {
+      copy.close();
     }
+  } catch (e) {
+    platform.remove(RESTORING);
     dropStaged();
-    return failed('replace the records', e, open().db);
+    return failed('write the restored records', e, current);
   }
   dropStaged();
+  current?.close();
+  try {
+    platform.replace(RESTORING, DATABASE_NAME);
+  } catch (e) {
+    platform.remove(RESTORING);
+    return failed('replace the records', e, open().db);
+  }
 
   // 4. The records opened, and the ledger checks run on them.
   const opened: OpenResult = open();
@@ -329,9 +339,20 @@ export function replaceRecords(o: { unpacked: Unpacked; lastIssued: LastIssued; 
   return { ok: true, db: opened.db, checks: checkOnOpen(opened.db) };
 }
 
-function recordRestore(db: Db, u: Unpacked, lastIssued: LastIssued, now: number) {
+/** This phone's row, to keep in place of the Backup's: a new one when there are no records here. */
+function phoneRow(current: Db | null, io: RecordsIo): Row {
+  const row = current?.get('SELECT * FROM this_phone');
+  return row ?? { one_row: 1, id: uuidv7(io.clock(), io.random), backup_folder: null, backup_folder_name: null, copy_made_at: null, copy_problem: null };
+}
+
+function recordRestore(db: Db, u: Unpacked, lastIssued: LastIssued, now: number, phone: Row) {
   db.transaction(() => {
+    const fromPhone = thisPhone(db);
+    const columns = Object.keys(phone);
+    db.run('DELETE FROM this_phone');
+    db.run(`INSERT INTO this_phone (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, Object.values(phone));
     const restoreId = db.insert('restore', {
+      from_phone: fromPhone,
       restored_at: new Date(now).toISOString(),
       restore_date: todayAt(now),
       backup_made_at: u.preview.madeAt,
@@ -367,4 +388,39 @@ export function missingNumbers(db: Db): MissingNumbers[] {
       last: Number(r.last_number),
       backupDate: String(r.backup_date),
     }));
+}
+
+// --- Two phones with the same records ---
+
+/** This phone's ID: it stays with the phone, not with the records, when a Backup is restored. */
+export function thisPhone(db: Db): string {
+  return String(db.get('SELECT id FROM this_phone')?.id);
+}
+
+/** When the records here and in the Backup were last the same, if both have changed since. */
+export type BothChanged = { since: PlainDate };
+
+/**
+ * Whether the Backup is from another phone that uses the same records, and
+ * both phones have changed them since they were last the same: restoring
+ * would lose the changes made here. They were last the same at the latest
+ * Restore on either phone of a Backup from the other. Null otherwise.
+ */
+export function changedOnBothPhones(current: Db | null, u: Unpacked): BothChanged | null {
+  if (!current || current.installId !== u.db.installId) return null;
+  const here = thisPhone(current);
+  const there = thisPhone(u.db);
+  if (here === there) return null;
+  const last = 'SELECT restored_at, backup_made_at FROM restore WHERE from_phone = ? ORDER BY rowid DESC LIMIT 1';
+  const fromThere = current.get(last, [there]);
+  const fromHere = u.db.get(last, [here]);
+  // Each phone's own time of that moment: when it restored, or when it made the Backup the other restored.
+  const points = [
+    ...(fromThere ? [{ here: String(fromThere.restored_at), there: String(fromThere.backup_made_at) }] : []),
+    ...(fromHere ? [{ here: String(fromHere.backup_made_at), there: String(fromHere.restored_at) }] : []),
+  ].sort((a, b) => (a.here < b.here ? 1 : -1));
+  const same = points[0];
+  if (!same) return null;
+  const changed = (db: Db, since: string) => String(db.get('SELECT at FROM records_changed')?.at ?? '') > since;
+  return changed(current, same.here) && changed(u.db, same.there) ? { since: todayAt(Date.parse(same.here)) } : null;
 }

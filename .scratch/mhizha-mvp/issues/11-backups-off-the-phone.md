@@ -11,7 +11,15 @@
 
 **Status:** open
 
-- [ ] Picking a folder once makes a copy there after the next change, and at most once a day after that
-- [ ] Settings shows when the last copy was made; a missing folder shows a plain message and a way to pick again
-- [ ] A test restores a Backup from one phone onto another, changes both, and gets the warning
+- [x] Picking a folder once makes a copy there after the next change, and at most once a day after that
+- [x] Settings shows when the last copy was made; a missing folder shows a plain message and a way to pick again
+- [x] A test restores a Backup from one phone onto another, changes both, and gets the warning
 - [ ] Typecheck and all tests pass; the launch check and smoke run pass
+
+## Comments
+
+- Last box: typecheck and all tests pass; the launch check and smoke run need the emulators, so it stays open. Worth checking there: Android's folder picker keeps its permission after a restart, a copy lands in a memory-card and a cloud folder, and the new `replace` (rename) in `src/db/expo.ts` works in the launch check's Restore.
+- The speed test now finds the index step by its number (22), not as the latest step.
+- Also fixed (found by ticket 01): `src/backup/restore.ts` no longer deletes the records before the restored ones are written. It writes them beside the records and checks them, then renames them into place, which needs no free space. A test on a full phone keeps the records.
+- Upgrade step 23 adds `this_phone` (this phone's ID, the folder for copies, the last copy) and `restore.from_phone`. A Restore keeps this phone's row.
+- A copy in the folder counts as a saved Backup, so the weekly Backup reminder counts from it.

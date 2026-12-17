@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDate, todayAt } from '../../dates';
 import { FormError, Lead } from '../../setup/screens/forms';
 import { phoneHasLock, unlockWithPhone } from '../../setup/lock';
@@ -12,7 +12,8 @@ import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { backupLine, backupStatus, type BackupStatus, BackupFailure, BACKUP_FAILED, PASSWORD_MIN, passwordProblem, recordBackupAnswer } from '..';
 import { useReminderPermission } from '../../reminders/screens/Reminders';
 import { RestoreRow } from './RestoreScreen';
-import { backupPassword, deleteBackupFile, hasBackupPassword, setBackupPassword, shareBackup } from '../expo';
+import { backupPassword, copyBackupIfDue, deleteBackupFile, hasBackupPassword, pickCopyFolder, setBackupPassword, shareBackup } from '../expo';
+import { chooseFolder, copyLine, copyState, KEEP_COPIES, stopCopies } from '../copies';
 
 // Settings > Back up (spec section 11): the first time, the backup password
 // typed twice; then Back up makes the file and opens the Share menu, and asks
@@ -35,7 +36,7 @@ export function BackupRows({ onOpen, onRestore }: { onOpen: () => void; onRestor
   const db = useDb();
   return (
     <>
-      <Row title="Back up" subtitle={backupLine(backupStatus(db))} onPress={onOpen} />
+      <Row title="Back up" subtitle={backupLine(backupStatus(db), copyState(db))} onPress={onOpen} />
       <RestoreRow onOpen={onRestore} />
     </>
   );
@@ -190,11 +191,99 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
 
           {showButton && !busy ? <Button primary label={buttonLabel} onPress={backUp} /> : null}
 
+          {hasPassword && phase.kind !== 'working' ? <CopiesSection onCopied={() => setStatus(backupStatus(db))} /> : null}
+
           {hasPassword && phase.kind !== 'working' ? <PasswordSection /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
       {reminders.sheet}
     </>
+  );
+}
+
+/**
+ * Copies to a folder: once Mhizha opens, and each time it is left, a copy of
+ * the latest Backup goes to the folder the User picked if one is due (after
+ * changes, at most once a day). Used once, in the shell.
+ */
+export function useKeepBackupsCopied(): void {
+  const db = useDb();
+  useEffect(() => {
+    // A little after opening, so the first screen is not slowed.
+    const soon = setTimeout(() => void copyBackupIfDue(db), 5000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') void copyBackupIfDue(db);
+    });
+    return () => {
+      clearTimeout(soon);
+      sub.remove();
+    };
+  }, [db]);
+}
+
+/** The folder for copies: pick it once, see when the last copy was made, pick again or stop. */
+function CopiesSection({ onCopied }: { onCopied: () => void }) {
+  const c = useColours();
+  const db = useDb();
+  const [state, setState] = useState(() => copyState(db));
+  const [working, setWorking] = useState(false);
+  const [note, setNote] = useState('');
+
+  async function pick() {
+    setNote('');
+    let picked: { address: string; name: string } | null;
+    try {
+      picked = await pickCopyFolder();
+    } catch (e) {
+      db.logError('backup: pick a folder', e);
+      setNote('Mhizha could not open that folder. Pick another, or try again.');
+      return;
+    }
+    if (!picked) return;
+    chooseFolder(db, picked.address, picked.name);
+    setState(copyState(db));
+    setWorking(true);
+    announce('Making a copy');
+    const result = await copyBackupIfDue(db);
+    setWorking(false);
+    setState(copyState(db));
+    onCopied();
+    const said = result === 'made' ? 'Copy made' : copyLine(copyState(db));
+    setNote(result === 'made' ? '✓ Copy made.' : '');
+    announce(said);
+  }
+
+  function stop() {
+    stopCopies(db);
+    setState(copyState(db));
+    setNote('Copies stopped. The copies already in the folder are still there.');
+    announce('Copies stopped');
+  }
+
+  return (
+    <Section title="Copies to a folder">
+      <Text style={[parts.small, { color: c.label }]}>Pick a folder on a memory card, or a cloud folder.</Text>
+      <Text style={[parts.small, { color: c.label }]}>After changes, Mhizha copies the backup there once a day.</Text>
+      <Text style={[parts.small, { color: c.label }]}>{`It keeps the last ${KEEP_COPIES} copies.`}</Text>
+      {state.folder ? (
+        <List>
+          <Row first title={state.folderName ?? 'The folder you picked'} subtitle={copyLine(state)} />
+          <Row title="Pick another folder" onPress={pick} />
+          <Row title="Stop copies" subtitle="The copies already there stay" onPress={stop} />
+        </List>
+      ) : null}
+      {working ? (
+        <View accessible accessibilityLiveRegion="polite" style={local.working}>
+          <ActivityIndicator color={c.label} />
+          <Text style={[parts.body, { color: c.fg }]}>Making a copy…</Text>
+        </View>
+      ) : state.folder ? null : (
+        <Button label="Pick a folder" onPress={pick} />
+      )}
+      <Text accessibilityLiveRegion="polite" style={[parts.small, { color: state.problem === 'gone' ? c.bad : c.label }]}>
+        {note}
+      </Text>
+    </Section>
   );
 }
 

@@ -1,5 +1,5 @@
 // SqlPlatform on Node's built-in SQLite, for tests. Never imported by the app.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,6 +14,10 @@ export function nodePlatform(dir = mkdtempSync(join(tmpdir(), 'mhizha-db-'))): S
     pathOf: (name) => join(dir, name),
     remove(name) {
       for (const suffix of ['', '-journal', '-wal', '-shm']) rmSync(join(dir, name + suffix), { force: true });
+    },
+    replace(from, to) {
+      for (const suffix of ['-journal', '-wal', '-shm']) rmSync(join(dir, to + suffix), { force: true });
+      renameSync(join(dir, from), join(dir, to));
     },
   };
 }
