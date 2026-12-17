@@ -1042,4 +1042,49 @@ ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAUL
 `);
     },
   },
+  {
+    to: 21,
+    name: 'running figures for the ledger',
+    run(ctx) {
+      // Running figures (debits less credits) per account and Customer, so a
+      // money save checks its balances without re-reading the whole journal.
+      // A trigger keeps them in step with every journal line, inside the same
+      // save: a save that fails leaves them unchanged. '' stands for no Customer.
+      ctx.exec(`
+CREATE TABLE ledger_balance (
+  account_code TEXT NOT NULL REFERENCES account (code),
+  customer_key TEXT NOT NULL,
+  balance INTEGER NOT NULL,
+  PRIMARY KEY (account_code, customer_key)
+) STRICT;
+INSERT INTO ledger_balance (account_code, customer_key, balance)
+  SELECT account_code, coalesce(customer_id, ''), sum(debit) - sum(credit) FROM journal_line
+  GROUP BY account_code, coalesce(customer_id, '');
+CREATE TRIGGER journal_line_running_figures AFTER INSERT ON journal_line
+BEGIN
+  INSERT INTO ledger_balance (account_code, customer_key, balance)
+    VALUES (NEW.account_code, coalesce(NEW.customer_id, ''), NEW.debit - NEW.credit)
+    ON CONFLICT (account_code, customer_key) DO UPDATE SET balance = balance + excluded.balance;
+END;
+`);
+    },
+  },
+  {
+    to: 22,
+    name: 'Indexes for Home, the Documents list and the money figures',
+    run(ctx) {
+      // Only indexes: no record changes. A Draft's lines in order; follow-ups
+      // still to do by due date (Home's Needs you); the money figures summed by
+      // account; and, for the summaries and suggestions to come, Payments and
+      // Issued Documents by date and the lines that came from a Price list item.
+      ctx.exec(`
+CREATE INDEX document_line_position ON document_line (document_id, position);
+CREATE INDEX follow_up_due ON follow_up (due_date) WHERE done_at IS NULL;
+CREATE INDEX journal_line_account ON journal_line (account_code);
+CREATE INDEX payment_date ON payment (date_received);
+CREATE INDEX document_issue_date ON document (type, issue_date) WHERE number IS NOT NULL;
+CREATE INDEX document_line_price_item ON document_line (price_list_item_id) WHERE price_list_item_id IS NOT NULL;
+`);
+    },
+  },
 ];

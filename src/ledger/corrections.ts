@@ -60,9 +60,12 @@ export function writeOffsOf(db: Db, toId: string): WriteOff[] {
   }));
 }
 
+/** SQL for what stands written off on the record whose id is `id` (a column or `?`), for one row or a whole list. */
+export const writtenOffSql = (id: string) => `(SELECT coalesce(sum(w.amount), 0) FROM write_off w WHERE w.to_id = ${id} AND w.undone_on IS NULL)`;
+
 /** What stands written off on an Invoice or Opening balance item. */
 export function writtenOff(db: Db, toId: string): Cents {
-  return Number(db.get('SELECT coalesce(sum(amount), 0) AS n FROM write_off WHERE to_id = ? AND undone_on IS NULL', [toId])?.n ?? 0);
+  return Number(db.get(`SELECT ${writtenOffSql('?')} AS n`, [toId])?.n ?? 0);
 }
 
 /**

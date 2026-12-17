@@ -6,7 +6,7 @@ import { Icon, Mark } from '../ui/Icon';
 import { CustomersTab } from '../people/screens/CustomersTab';
 import { DocumentsTab, HomeTab } from '../documents/screens/Tabs';
 import { SubScreen } from '../people/screens/SubScreen';
-import { priceItems } from '../prices/priceList';
+import { priceItemCount } from '../prices/priceList';
 import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
@@ -24,7 +24,7 @@ import { HelpScreen } from '../help/HelpScreen';
 import { OpenHowItWorks } from '../help/HowThisWorks';
 import { LeaveGuard, Visit, type BackGuard } from '../ui/leave';
 import type { HowTopicId } from '../help/help';
-import { UpdateBanner, UpdateSettings } from '../updates/screens/UpdateParts';
+import { UpdateSettings } from '../updates/screens/UpdateParts';
 import { shortVersion } from '../updates/site';
 import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
@@ -203,6 +203,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   }
 
   const tab = tabs.find((t) => t.id === place.tab) ?? tabs[0]!;
+  const banner = <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />;
 
   return (
     <View style={[local.root, { backgroundColor: c.page }]}>
@@ -218,24 +219,22 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         )}
       </TopBar>
       <View style={local.content}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
-          <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />
-          {tab.id === 'home' ? <UpdateBanner /> : null}
-          {tab.id === 'customers' ? (
-            <CustomersTab nav={nav} />
-          ) : tab.id === 'home' ? (
-            <HomeTab
-              nav={nav}
-              onMoney={() => setPlace(selectTab(place, 'money'))}
-              onBackup={() => setPlace(openPage(place, 'backup'))}
-              onSetup={(page) => nav.open({ screen: 'settings-page', page })}
-            />
-          ) : tab.id === 'documents' ? (
-            <DocumentsTab nav={nav} />
-          ) : (
-            <MoneyTab onReview={() => nav.open({ screen: 'review' })} />
-          )}
-        </ScrollView>
+        {/* Each tab is its own list, so only the rows near the screen are drawn. */}
+        {tab.id === 'customers' ? (
+          <CustomersTab nav={nav} top={banner} />
+        ) : tab.id === 'home' ? (
+          <HomeTab
+            nav={nav}
+            top={banner}
+            onMoney={() => setPlace(selectTab(place, 'money'))}
+            onBackup={() => setPlace(openPage(place, 'backup'))}
+            onSetup={(page) => nav.open({ screen: 'settings-page', page })}
+          />
+        ) : tab.id === 'documents' ? (
+          <DocumentsTab nav={nav} top={banner} />
+        ) : (
+          <MoneyTab top={banner} onReview={() => nav.open({ screen: 'review' })} />
+        )}
         <NewButton onPress={() => setNewOpen(true)} />
       </View>
       <TabBar current={place.tab} onSelect={(id) => setPlace(selectTab(place, id))} bottom={insets.bottom} />
@@ -376,7 +375,7 @@ function Settings({
   const c = useColours();
   const db = useDb();
   // Read on each showing: Settings stays open under the Price list and Payment methods.
-  const itemCount = priceItems(db).length;
+  const itemCount = priceItemCount(db);
   const methodsText = payments(db, Date.now)
     .methods()
     .filter((m) => !m.hidden)

@@ -9,8 +9,13 @@
 
 **Branch:** build/mvp-12-privacy
 
-**Status:** open
+**Status:** done
 
 - [ ] With the App lock on, the recent-apps view shows no record; with it off, nothing changes
-- [ ] Removing a Customer's details blanks the contact fields; their Issued Documents and PDFs are unchanged (tested)
-- [ ] Typecheck and all tests pass
+- [x] Removing a Customer's details blanks the contact fields; their Issued Documents and PDFs are unchanged (tested)
+- [x] Typecheck and all tests pass
+
+## Comments
+
+- Recent-apps check left unticked: it needs a phone or emulator. The App lock now sets Android's FLAG_SECURE through a new local module, modules/secure-screen (set on start in Start.tsx and when the Settings switch changes).
+- Outside scope, for the Owner: a Customer's Sites keep their own address and contact phone; the first Site is made at the Customer's address. Remove personal details leaves Sites as they are, per this ticket. The tax number also stays.

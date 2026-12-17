@@ -1,16 +1,20 @@
 // Back up (spec section 11): one password-locked file holding every record,
-// PDF, logo and setting. Plain TypeScript over `Db`; the phone's files, AES
+// logo, signature and setting. Plain TypeScript over `Db`; the phone's files, AES
 // and Share menu come in from expo.ts. The file's layout is in format.ts.
 //
 // What a Backup holds, as entries in this order:
 //   backup.json   BackupInfo: which app and database version made it, and when
 //   database      the whole database, copied with VACUUM INTO (every table,
 //                 so tables added by later upgrade steps are carried as they are)
-//   files/<path>  each file in the `file` table, by its path under the app's
-//                 document folder (logos, signatures, PDFs, CANCELLED copies)
+//   files/<path>  each logo and signature in the `file` table, by its path
+//                 under the app's document folder
+// PDFs (and CANCELLED copies) are left out, so a Backup does not grow with
+// every PDF: their file records are in the database, and each is made again
+// from its Document's frozen copy when it is next shared. The Backup is
+// streamed to the sink; only one kept file at a time is read whole.
 // A Restore (ticket 18) opens the database entry with openDatabase, which
 // upgrades an older one and refuses a newer one, and puts each file back at
-// its path.
+// its path. An older Backup that still holds PDFs restores them too.
 import type { Db } from '../db';
 import type { SqlPlatform } from '../db/sql';
 import { longDate, todayAt, type PlainDate } from '../dates';
@@ -110,7 +114,7 @@ export async function makeBackup(o: MakeBackup): Promise<BackupMade> {
     await w.add('backup.json', utf8(JSON.stringify(info)));
     await w.add('database', database);
     const made: BackupMade = { files: 0, missing: [] };
-    for (const f of db.all('SELECT id, path FROM file ORDER BY rowid')) {
+    for (const f of db.all("SELECT id, path FROM file WHERE kind <> 'pdf' ORDER BY rowid")) {
       let bytes: Uint8Array;
       try {
         bytes = await o.readFile(String(f.path));

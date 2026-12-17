@@ -32,7 +32,7 @@ import {
 import { openingBalances } from '../../opening';
 import { OpeningBalancesForm } from '../../opening/screens/OpeningParts';
 import { salesBlank } from '../../opening/openingForm';
-import { phoneHasLock, unlockWithPhone } from '../lock';
+import { hideScreensWhenLocked, phoneHasLock, unlockWithPhone } from '../lock';
 import { periodLabel } from '../period';
 import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from '../finishing';
 import {
@@ -192,6 +192,7 @@ function AppLockSwitch() {
     }
     setFlag(db, 'appLock', next);
     setFlag(db, 'appLockAsked', true);
+    hideScreensWhenLocked(next);
     setOn(next);
     say(next ? 'Mhizha now asks for your phone’s lock when it opens.' : 'Mhizha no longer asks for your phone’s lock.');
   }

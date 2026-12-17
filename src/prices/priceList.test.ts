@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDatabase, type Db } from "../db";
 import { nodePlatform } from "../db/node";
-import { addPriceItem, deletePriceItem, editPriceItem, pickPriceItems, priceItems, readPriceItem, undeletePriceItem, type PriceItem } from "./priceList";
+import { addPriceItem, deletePriceItem, editPriceItem, pickPriceItems, priceItemCount, priceItems, readPriceItem, undeletePriceItem, type PriceItem } from "./priceList";
 import { freshDb } from "../testing";
 import { startNew } from "../setup/store";
 import { noAddress, people } from "../people";
@@ -174,5 +174,16 @@ describe("the Price list when adding lines", () => {
     used(1, labour);
     deletePriceItem(db, labour.id);
     expect(pickPriceItems(db, { today: "2026-11-27" })).toEqual([]);
+  });
+});
+
+describe("Price list count, for Settings", () => {
+  it("counts the items not deleted", () => {
+    expect(priceItemCount(db)).toBe(0);
+    const a = addPriceItem(db, labour);
+    addPriceItem(db, { name: "Geyser 150L", unit: "", unitPrice: "285" });
+    expect(priceItemCount(db)).toBe(2);
+    if (a.ok) deletePriceItem(db, a.id);
+    expect(priceItemCount(db)).toBe(1);
   });
 });

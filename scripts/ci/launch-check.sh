@@ -15,7 +15,8 @@
 # makes a Backup (password, Share menu, Did you save it?), opens Restore from the
 # quick start and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
-# the database checks on the real expo-sqlite, and screenshots every screen for
+# the database checks on the real expo-sqlite, times Home, Documents and
+# recording a Payment over the large sample, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
 # Exits non-zero if any check fails; summary.md says which.
 set -uo pipefail
@@ -846,6 +847,32 @@ fi
 PID=$(adb shell pidof "$PKG" | tr -d "\r")
 [ -n "$PID" ] && adb logcat -d --pid="$PID" -s ReactNativeJS:V | grep 'MHIZHA_PDF_CHECKS' > "$OUT/pdf-checks.txt" 2>/dev/null
 [ -s "$OUT/pdf-checks.txt" ] && note "  $(sed 's/.*MHIZHA_PDF_CHECKS //' "$OUT/pdf-checks.txt" | head -c 2000)"
+
+# Speed (ticket 08): the app makes the large sample in its own file and times
+# opening Home, opening Documents and recording a Payment over it. Each time
+# is printed; one over its limit (src/speed/timings.ts) fails the job.
+note ""
+note "## Speed on the large sample"
+open_link 'mhizha-test://self-test/speed'
+SPEED=no
+# Making the sample can take minutes on the emulator: wait up to 15 minutes.
+for _ in $(seq 1 10); do wait_for 'Speed checks:' && { SPEED=yes; break; }; done
+capture speed
+if [ "$SPEED" = yes ]; then
+  PID=$(adb shell pidof "$PKG" | tr -d '\r')
+  [ -n "$PID" ] && adb logcat -d --pid="$PID" -s ReactNativeJS:V | grep 'MHIZHA_SPEED' > "$OUT/speed.txt" 2>/dev/null
+  TIMES=$(grep -oE '(Opening Home|Opening Documents|Recording a Payment): [0-9]+ ms \(limit [0-9]+ ms\)' "$OUT/speed.xml")
+  [ "$(printf '%s\n' "$TIMES" | grep -c 'ms (limit')" -eq 3 ] && pass "the three times are measured" || fail "the three times are measured"
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    MS=$(echo "$line" | sed -E 's/.*: ([0-9]+) ms .*/\1/')
+    LIMIT=$(echo "$line" | sed -E 's/.*limit ([0-9]+) ms.*/\1/')
+    if [ "$MS" -le "$LIMIT" ]; then pass "$line"; else fail "$line"; fi
+  done <<< "$TIMES"
+  grep -q 'Speed checks: [0-9]* passed, 0 failed' "$OUT/speed.xml" && pass "speed checks report no failure" || fail "speed checks report no failure"
+else
+  fail "speed checks ran (no result within 15 minutes)"
+fi
 
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 [ -n "$PID" ] && adb logcat -d --pid="$PID" > "$OUT/app-logcat.txt" 2>/dev/null

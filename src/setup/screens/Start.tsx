@@ -12,7 +12,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
 import { FormError, today } from './forms';
 import { useFormFocus } from '../../ui/forms';
-import { phoneHasLock, unlockWithPhone } from '../lock';
+import { hideScreensWhenLocked, phoneHasLock, unlockWithPhone } from '../lock';
 import { finishQuickStart, startWithUser, type QuickStartStep } from '../quickStart';
 import { refusal } from '../../core';
 import { flag, setupStatus } from '../store';
@@ -244,6 +244,8 @@ function LockGate({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // With the App lock on, the recent-apps view and screenshots show no record.
+    hideScreensWhenLocked(flag(db, 'appLock'));
     if (locked) unlock();
     // Ask once on open; the button asks again.
   }, []);

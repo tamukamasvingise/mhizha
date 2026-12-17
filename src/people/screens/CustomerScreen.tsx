@@ -42,6 +42,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const [noteOpen, setNoteOpen] = useState<Note | 'new' | null>(null);
   const [addingOpening, setAddingOpening] = useState(false);
   const [openingOpen, setOpeningOpen] = useState<OpeningItem | null>(null);
+  const [removing, setRemoving] = useState(false);
   const openings = useOpenings().items(id);
 
   const x = p.customer(id);
@@ -89,6 +90,14 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
         refresh();
       },
     });
+  };
+
+  const hasPersonalDetails = x.phones.length > 0 || x.whatsapp !== '' || x.email !== '' || addressLine(x.address) !== '';
+  const removePersonalDetails = () => {
+    p.removePersonalDetails(id);
+    setRemoving(false);
+    refresh();
+    toast.show(`${x.name}'s personal details are removed. Their Documents are kept.`);
   };
 
   return (
@@ -275,6 +284,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
         <View style={styles.group}>
           <Button label="Change details" onPress={() => nav.open({ screen: 'customer-form', id })} />
           {openings.length === 0 && !x.archived ? <Button label="Add opening balance" onPress={() => setAddingOpening(true)} /> : null}
+          {hasPersonalDetails ? <Button label="Remove personal details" onPress={() => setRemoving(true)} /> : null}
           {x.archived ? (
             <Button
               label="Bring back from the archive"
@@ -327,6 +337,15 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           nav.open({ screen: 'payment', customerId: id });
         }}
       />
+      <Sheet visible={removing} title="Remove personal details?" onClose={() => setRemoving(false)}>
+        <Text style={[parts.body, { color: c.fg }]}>
+          Their phone numbers, WhatsApp, email and address are removed.
+        </Text>
+        <Text style={[parts.body, { color: c.fg }]}>Their name and Issued Documents stay, as records must be kept.</Text>
+        <Text style={[parts.body, parts.strong, { color: c.fg }]}>This can't be undone.</Text>
+        <Button danger label="Remove personal details" onPress={removePersonalDetails} />
+        <Button label="Keep details" onPress={() => setRemoving(false)} />
+      </Sheet>
       {reminders.sheet}
       {toast.view}
     </View>

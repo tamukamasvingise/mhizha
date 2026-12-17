@@ -16,7 +16,7 @@ import { reentry } from '../../reentry';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { useProblems } from '../../ui/problems';
 import { jobStatusWord } from '../../people/screens/JobScreen';
-import { pickPriceItems, priceItems, unitDetails } from '../../prices/priceList';
+import { pickPriceItems, priceItemCount, unitDetails } from '../../prices/priceList';
 import { useDb } from '../../shell/Records';
 import { invoiceSteps, type InvoiceStep } from '../../navigation';
 import { Choice, TextField } from '../../ui/fields';
@@ -363,7 +363,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   const [picking, setPicking] = useState(false);
   const [lostDetails, setLostDetails] = useState(false);
   const [search, setSearch] = useState('');
-  const anyItems = priceItems(db).length > 0;
+  const anyItems = priceItemCount(db) > 0;
   const items = pickPriceItems(db, { today: todayAt(Date.now()), search });
   // The first line of an Invoice for a Job starts as the Job's work, kept or typed over.
   const typeALine = () =>

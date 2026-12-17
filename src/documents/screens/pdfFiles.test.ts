@@ -15,6 +15,7 @@ const now = Date.UTC(2026, 10, 27, 12, 0, 0);
 let db: Db;
 let d: Documents;
 let invoice: string;
+let tendai: string;
 
 beforeEach(() => {
   wipePhone();
@@ -26,7 +27,7 @@ beforeEach(() => {
   saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }], logoFileId }, '2026-11-27');
   signedUser(db, { name: 'Farai Chikore', position: 'Director' });
   const p = people(db, () => '2026-11-27');
-  const tendai = p.addCustomer({
+  tendai = p.addCustomer({
     kind: 'person', name: 'Tendai Moyo', phones: [{ number: '077 123 4567', tag: '' }], whatsapp: '', email: '',
     address: { ...noAddress, city: 'Harare' }, taxNumber: '', firstSiteName: 'Home', note: '',
   });
@@ -95,5 +96,22 @@ describe('a shared PDF name', () => {
     const name = sharedPdfName({ business: 'B'.repeat(200), type: 'Invoice', number: 'INV-0001', customer: 'C'.repeat(200) });
     expect(name.length).toBeLessThanOrEqual(120);
     expect(name).toMatch(/ - Invoice INV-0001 - C+\.pdf$/);
+  });
+});
+
+describe("removing a Customer's personal details", () => {
+  it('leaves their Issued Documents and PDFs exactly as issued', async () => {
+    const fileId = await documentPdf(db, d, invoice);
+    const before = { issued: d.issued(invoice), pdf: keptFile(fileId).textSync() };
+    expect(before.pdf).toContain('077 123 4567');
+
+    people(db, () => '2026-11-28').removePersonalDetails(tendai);
+
+    expect(d.issued(invoice)).toEqual(before.issued);
+    expect(keptFile(fileId).textSync()).toBe(before.pdf);
+    // A PDF made again from the frozen copy is still the one issued.
+    keptFile(fileId).delete();
+    await shareDocumentPdf(db, d, invoice);
+    expect(shared[0]!.text).toBe(before.pdf);
   });
 });
