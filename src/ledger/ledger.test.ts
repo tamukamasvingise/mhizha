@@ -156,7 +156,7 @@ describe('the running figures of records made before them', () => {
       if (!opened.ok) throw new Error(opened.problem);
       return opened.db;
     };
-    const older = open(18);
+    const older = open(20);
     const c = older.insert('customer', { kind: 'person', name: 'Tendai Moyo' });
     const line = (entry: string, account: string, customer: string | null, debit: number, credit: number) =>
       older.insert('journal_line', { journal_entry_id: entry, account_code: account, customer_id: customer, debit, credit });

@@ -1,7 +1,7 @@
 // The numbered upgrade steps. Forward only: a released step is never edited or
 // removed; a change is a new step with the next number. Steps never delete the
 // User's records.
-import type { SqlValue } from './sql';
+import type { Row, SqlValue } from './sql';
 
 // Every column of an Issued Document that may never change. Only its PDF file
 // may be set, once, after issuing.
@@ -43,6 +43,8 @@ export const ACCOUNTS_AT_STEP_7: Record<string, { name: string; normal: 'debit' 
 export type StepContext = {
   exec(sql: string): void;
   run(sql: string, params?: readonly SqlValue[]): void;
+  /** Reads rows, as when a step works over the tables already there. */
+  all(sql: string, params?: readonly SqlValue[]): Row[];
   installId: string;
   appVersion: string;
   /** The time now, UTC, ISO 8601. */
@@ -68,6 +70,26 @@ export function recordColumns({ deletable = false } = {}): string {
     ...(deletable ? ['deleted_at TEXT'] : []),
   ].join(',\n  ');
 }
+
+/**
+ * The triggers that keep `records_changed` (step 19) at the latest
+ * `changed_at` of a table of the User's records. A step that adds such a
+ * table runs these for it too.
+ */
+export function movesLastChange(table: string): string {
+  return ['INSERT', 'UPDATE']
+    .map(
+      (on) => `CREATE TRIGGER ${table}_moves_last_change_${on.toLowerCase()} AFTER ${on} ON ${table}
+BEGIN UPDATE records_changed SET at = NEW.changed_at WHERE at IS NULL OR at < NEW.changed_at; END;`,
+    )
+    .join('\n');
+}
+
+// The tables at step 19 that are not the User's records (logs, the install
+// row, the update check, the Backup answers, the Review's period rows and the
+// Restore records): a change to them is no reason to back up. A copy, as
+// released steps never change; src/reminders keeps the live list.
+const NOT_RECORDS_AT_STEP_19 = ['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period', 'restore', 'restore_missing'];
 
 export const steps: readonly Step[] = [
   {
@@ -985,6 +1007,43 @@ UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
   },
   {
     to: 19,
+    name: 'The time of the last change to the records',
+    run(ctx) {
+      // One stored time, so the Backup check reads one value instead of every
+      // table: the latest changed_at of the User's records. Triggers move it
+      // on each change; it starts at the latest change already made.
+      const tables = ctx
+        .all(
+          `SELECT m.name FROM sqlite_master m WHERE m.type = 'table'
+           AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) c WHERE c.name = 'changed_at') ORDER BY m.name`,
+        )
+        .map((r) => String(r.name))
+        .filter((t) => !NOT_RECORDS_AT_STEP_19.includes(t));
+      ctx.exec(`
+CREATE TABLE records_changed (
+  one_row INTEGER PRIMARY KEY CHECK (one_row = 1),
+  at TEXT
+) STRICT;
+INSERT INTO records_changed (one_row, at)
+  SELECT 1, max(at) FROM (${tables.map((t) => `SELECT max(changed_at) AS at FROM ${t}`).join(' UNION ALL ')});
+${tables.map(movesLastChange).join('\n')}
+`);
+    },
+  },
+  {
+    to: 20,
+    name: 'Payment terms',
+    run(ctx) {
+      // The Business sets how many days after issue an Invoice is due when the
+      // Draft gives no due date. Issued Invoices keep the due dates they have.
+      ctx.exec(`
+ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAULT 7
+  CHECK (payment_due_days BETWEEN 0 AND 365);
+`);
+    },
+  },
+  {
+    to: 21,
     name: 'running figures for the ledger',
     run(ctx) {
       // Running figures (debits less credits) per account and Customer, so a

@@ -225,7 +225,7 @@ export function drafts(k: Rows) {
       });
     },
 
-    /** The due date (null: the issue date) and the Customer's Order No. */
+    /** The due date (null: the issue date plus the Business's payment due days) and the Customer's Order No. */
     setDetails(id: string, details: { dueDate: string | null; orderNo: string }) {
       draftRow(id);
       if (details.dueDate !== null && !isAccountingDate(details.dueDate))

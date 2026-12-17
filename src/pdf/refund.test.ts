@@ -20,7 +20,7 @@ const refund: RefundPrint = {
   amount: 12_000,
 };
 
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 function pageTexts(html: string): string[] {
   return html
@@ -43,7 +43,7 @@ describe('the Refund page', () => {
     expect(text).toContain('Refund of Unused Deposit on QUO-0010, paid on REC-0015 (2 Oct 2026)');
     expect(text).toContain('Reason Job dropped by the customer before work started');
     expect(text).toContain('Paid by Cash Bank transfer Card (swipe) ✓ EcoCash InnBucks Other');
-    expect(text).toContain('USD 120.00');
+    expect(text).toContain('US$ 120.00');
     expect(text).not.toContain('Applied to');
     expect(text).toContain('REFUND REF-0001 Page 1 of 1');
   });

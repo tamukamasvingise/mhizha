@@ -19,7 +19,7 @@ import { addressLine, phoneText, type Customer, type Note } from '..';
 import { callLink, whatsappFor, whatsappLink } from '../contact';
 import { openLink, styles, usePeople, type Nav } from './common';
 import { jobStatusWord } from './JobScreen';
-import { syncReminders } from '../../reminders/expo';
+import { syncRemindersIfChanged } from '../../reminders/expo';
 import { useReminderPermission } from '../../reminders/screens/Reminders';
 
 // One Customer: Call and WhatsApp first, the money held for them (Deposits
@@ -36,7 +36,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const reminders = useReminderPermission();
   // A follow-up set, done or undone, or the Customer archived: the phone's reminders follow.
   useEffect(() => {
-    if (changes > 0) syncReminders(db);
+    if (changes > 0) syncRemindersIfChanged(db);
   }, [changes, db]);
   const [showArchivedJobs, setShowArchivedJobs] = useState(false);
   const [noteOpen, setNoteOpen] = useState<Note | 'new' | null>(null);

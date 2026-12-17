@@ -38,6 +38,7 @@ import { hasPaymentDetails, needsOpeningQuestion, notFinishedLine } from '../fin
 import {
   businessDetails,
   periodSetting,
+  paymentDueDays,
   quotationValidDays,
   startDate,
   startDateLocked,
@@ -45,6 +46,7 @@ import {
   setFlag,
 } from '../store';
 import { formatNumber, numbers as documentNumbers } from '../../numbers';
+import { useAskBeforeLeaving } from '../../ui/leave';
 import { theUser } from '../user';
 
 // Settings in five groups (You, Your business, Documents, Records, This phone)
@@ -106,6 +108,7 @@ export function SettingsGroups({
   const numbers = documentNumbers(db).counters().map((c) => formatNumber(c.prefix, c.next)).join(', ');
   const colour = BRAND_COLOURS.find((x) => x.hex === b?.brandColour)?.name ?? 'Your own colour';
   const days = quotationValidDays(db);
+  const dueDays = paymentDueDays(db);
   return (
     <>
       <Section title="You">
@@ -141,6 +144,7 @@ export function SettingsGroups({
         <Row first title="Document numbers" sub={`Next: ${numbers}`} onPress={() => onOpen('numbers')} />
         <View style={{ borderTopWidth: size.hairline, borderTopColor: c.line }}>{documentRows}</View>
         <Row title="Quotations are valid for" sub={days === 1 ? '1 day' : `${days} days`} onPress={() => onOpen('validity')} />
+        <Row title="Payment due after" sub={dueDays === 0 ? 'The issue date' : dueDays === 1 ? '1 day' : `${dueDays} days`} onPress={() => onOpen('validity')} />
       </Section>
       <Section title="Records">
         <Row first title="Start date" sub={longDate(startDate(db))} onPress={() => onOpen('start')} />
@@ -227,7 +231,7 @@ function titleOf(page: SettingsPage, setUp: boolean): string {
     case 'numbers':
       return 'Document numbers';
     case 'validity':
-      return 'Quotations';
+      return 'Quotations and Invoices';
     case 'start':
       return 'Start date';
     case 'period':
@@ -292,11 +296,14 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
   const [setUp] = useState(() => flag(db, 'businessSetUp'));
   const [asking, setAsking] = useState(false);
   const [fixed] = useState(() => page === 'opening' || (page === 'start' && startDateLocked(db)));
+  const { business, numbers, start, period, sales, user, validDays } = form;
+  const leave = useAskBeforeLeaving({ business, numbers, start, period, sales, user, validDays }, onBack);
   function save() {
     setSaved(false);
     if (form.moreRef.current && !form.moreRef.current.ready()) return;
     if (!form.commit(page)) return;
     setSaved(true);
+    leave.saved();
     if ((page === 'business' || page === 'contact') && needsOpeningQuestion(db)) setAsking(true);
   }
   const answer = (yes: boolean) => {
@@ -308,7 +315,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
   const lead = PAGE_LEADS[page];
   return (
     <>
-      <SubTopBar title={titleOf(page, setUp)} onBack={onBack} />
+      <SubTopBar title={titleOf(page, setUp)} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={local.root}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.main}>
           {lead ? <Lead>{lead}</Lead> : null}
@@ -329,6 +336,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
       >
         <Button label="No" onPress={() => answer(false)} />
       </Sheet>
+      {leave.view}
     </>
   );
 }

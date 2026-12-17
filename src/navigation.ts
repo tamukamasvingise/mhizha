@@ -159,3 +159,20 @@ export function back(from: Place): Place | 'exit' {
   if (from.tab !== 'home') return start;
   return 'exit';
 }
+
+/**
+ * The screens kept open, bottom first, ending with `place` itself: each is
+ * where Back from the one above it goes. They stay as they were (typing and
+ * scroll) while covered, so Back returns to them unchanged.
+ */
+export function layers(place: Place): Place[] {
+  const kept: Place[] = [place];
+  let at = place;
+  while (at.screen !== 'tab' || (at.subs?.length ?? 0) > 0) {
+    const under = back(at);
+    if (under === 'exit') break;
+    kept.unshift(under);
+    at = under;
+  }
+  return kept;
+}
