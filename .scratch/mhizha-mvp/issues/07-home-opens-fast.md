@@ -21,7 +21,7 @@
 
 ## Notes
 
-Times on Node (this machine), with ticket 08's large sample (200 Customers, 1,957 Documents) before it is merged; the reading only, not the drawing:
+Times on Node (this machine), with ticket 08's large sample (200 Customers, 1,957 Documents), measured before 08 was merged; the reading only, not the drawing:
 
 - Opening Home, before: 15.6 s on every visit.
 - Opening Home, after: 10.0 s on the first visit or after a change; 0.0 ms going back with no change.
@@ -34,5 +34,5 @@ Most of the first-visit time is the Documents list working out each row's status
 - How it works: `Db.changeMark()` moves on with every save (not the error log). `homeView` in `src/home` keeps Home's reads, the Review sweep included, until the mark or the day moves on. The update banner and the Finish setting up card now take what Home read.
 - The open checks now run just after the first frame (`Records.tsx`); the failed-check banner appears when they finish. There are no screen tests yet (ticket 16), so this, and the tab lists, need the launch check.
 - Left unticked: the launch check and smoke run need the emulator in CI.
-- The Documents tab also lists its Documents in a `FlatList` now; ticket 08 changes the same component (`DocumentsTab` in `Tabs.tsx`), so whichever merges second keeps both.
+- The Documents tab also lists its Documents in a `FlatList` now, using ticket 08's `filterItems` (merged).
 - Outside this ticket: on ticket 08's large sample, `needsYou` alone takes about 1.5 s on a first visit, since it reads each overdue Invoice's and Quotation's dates and amounts one by one (`docs.issued`, `appliedTo`, `writtenOff` per row). Going back to Home no longer runs it; making the first visit quicker needs those reads joined into the list query, a later ticket.

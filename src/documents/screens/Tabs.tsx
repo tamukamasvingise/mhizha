@@ -17,6 +17,7 @@ import { appVersion, UpdateBanner } from '../../updates/screens/UpdateParts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { ListFilter } from '..';
+import { filterItems } from '../list';
 import { DocumentRow, useDocuments } from './common';
 
 // Home's big figure and the Documents tab.
@@ -128,7 +129,7 @@ export function DocumentsTab({ nav, top }: { nav: Nav; top?: ReactNode }) {
     const t = tabs.find((x) => x.id === 'documents')!;
     return <TabList top={top} header={<EmptyState title={t.empty.title} body={t.empty.body} />} />;
   }
-  const items = filter === 'all' ? all : d.list({ filter, withLost: true });
+  const items = filterItems(all, filter);
   return (
     <TabList
       top={top}

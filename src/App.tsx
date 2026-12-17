@@ -10,7 +10,7 @@ import { openAppDatabase } from './db/appDatabase';
 import { appErrorHandler } from './shell/appErrors';
 import { ProblemBoundary, UnexpectedProblem } from './shell/Problem';
 import { Records } from './shell/Records';
-import { PdfSelfTest, ReminderSelfTest, SelfTest } from './shell/SelfTest';
+import { PdfSelfTest, ReminderSelfTest, SelfTest, SpeedSelfTest } from './shell/SelfTest';
 import { Shell } from './shell/Shell';
 import { Start } from './setup/screens/Start';
 
@@ -21,6 +21,7 @@ const PDF_CHECKS = 'mhizha-test://self-test/pdf';
 const SHOW_ERROR = 'mhizha-test://self-test/error';
 const CHECK_FAILED = 'mhizha-test://self-test/check-failed';
 const REMINDER = 'mhizha-test://self-test/reminder';
+const SPEED = 'mhizha-test://self-test/speed';
 
 function open(): OpenResult {
   try {
@@ -74,6 +75,7 @@ export default function App() {
   else if (link === DB_CHECKS) screen = <SelfTest />;
   else if (link === PDF_CHECKS) screen = <PdfSelfTest />;
   else if (link === REMINDER) screen = <ReminderSelfTest />;
+  else if (link === SPEED) screen = <SpeedSelfTest />;
   else
     screen = (
       <Records opened={records} checked={checked} generation={generation} onReplaced={onReplaced} failCheckForTest={link === CHECK_FAILED}>
