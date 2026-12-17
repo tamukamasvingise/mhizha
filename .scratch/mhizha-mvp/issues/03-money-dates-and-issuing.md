@@ -13,7 +13,7 @@
 
 **Branch:** build/mvp-03-money-dates-and-issuing
 
-**Status:** open
+**Status:** done
 
 - [x] A Draft with no due date is due 7 days after issue, or after the days set in Settings
 - [x] An Overdue Invoice with a Payment shows Overdue and the amount Applied
