@@ -6,10 +6,11 @@ import { radius, size, space, themes, type } from '../ui/tokens';
 import { parseVersionFile, SITE_URL } from '../updates/site';
 import { changes, changesIn } from './changes';
 import { releaseChecklist } from './checklist';
-import { DOWNLOAD_URL, SITE, releaseNotes, sitePage, uncheckedItems, versionFile, type SiteData } from './render';
+import { DOWNLOAD_URL, OLDER_PHONES_URL, SITE, releaseNotes, sitePage, uncheckedItems, versionFile, type SiteData } from './render';
 
 const pkg = createRequire(import.meta.url)('../../package.json') as { version: string };
 const CHECKSUM = 'a'.repeat(64);
+const OLDER = 'c'.repeat(64);
 
 describe('what changed', () => {
   it('has notes for the version in package.json, so a release cannot go out without them', () => {
@@ -24,11 +25,17 @@ describe('what changed', () => {
 });
 
 describe('the release notes', () => {
-  const notes = releaseNotes({ version: '1.2.0', notes: ['Faster PDFs.'], checklist: releaseChecklist, checksum: CHECKSUM });
+  const notes = releaseNotes({ version: '1.2.0', notes: ['Faster PDFs.'], checklist: releaseChecklist, checksum: CHECKSUM, olderChecksum: OLDER });
 
-  it('say what changed and give the checksum of mhizha.apk', () => {
+  it('say what changed and give the checksum of each APK', () => {
     expect(notes).toContain('- Faster PDFs.');
     expect(notes).toContain(`SHA-256 of mhizha.apk: \`${CHECKSUM}\``);
+    expect(notes).toContain(`SHA-256 of mhizha-older-phones.apk: \`${OLDER}\``);
+  });
+
+  it('say which phones each APK is for', () => {
+    expect(notes).toContain('mhizha.apk is for most phones (64-bit, arm64-v8a)');
+    expect(notes).toContain('mhizha-older-phones.apk is for older phones (32-bit, armeabi-v7a)');
   });
 
   it('carry the S22 checklist, unticked until the owner checks each line on the phone', () => {
@@ -66,7 +73,7 @@ describe('the version file', () => {
 });
 
 const data: SiteData = {
-  release: { version: '1.2.0', checksum: CHECKSUM },
+  release: { version: '1.2.0', checksum: CHECKSUM, olderChecksum: OLDER },
   notes: ['Faster PDFs.'],
   tutorials,
   help,
@@ -86,6 +93,19 @@ describe('the site', () => {
     expect(DOWNLOAD_URL).toBe('https://github.com/tamukamasvingise/mhizha/releases/latest/download/mhizha.apk');
     expect(page).toMatch(new RegExp(`<a class="button" href="${DOWNLOAD_URL}"[^>]*>Download Mhizha 1.2</a>`));
     expect(page).toContain(CHECKSUM);
+  });
+
+  it('offers the APK for older phones beside it, with its own checksum', () => {
+    expect(OLDER_PHONES_URL).toBe('https://github.com/tamukamasvingise/mhizha/releases/latest/download/mhizha-older-phones.apk');
+    expect(page).toContain(`<a href="${OLDER_PHONES_URL}">the version for older phones</a>`);
+    expect(page).toContain(OLDER);
+    expect(page).not.toContain('40 MB');
+  });
+
+  it('offers no older-phones link for a release made before there was one', () => {
+    const one = sitePage({ ...data, release: { version: '1.0.0', checksum: CHECKSUM } });
+    expect(one).toContain(DOWNLOAD_URL);
+    expect(one).not.toContain(OLDER_PHONES_URL);
   });
 
   it('shows the install guide before the download: Auto Blocker off, install, open once, back on', () => {

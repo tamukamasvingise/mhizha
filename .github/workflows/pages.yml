@@ -65,8 +65,12 @@ jobs:
           gh release download "$tag" --pattern mhizha.apk.sha256 --dir "$RUNNER_TEMP/latest"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "checksum=$(cut -d' ' -f1 "$RUNNER_TEMP/latest/mhizha.apk.sha256")" >> "$GITHUB_OUTPUT"
+          # Releases from MVP ticket 10 on also carry mhizha-older-phones.apk; earlier ones do not.
+          if gh release download "$tag" --pattern mhizha-older-phones.apk.sha256 --dir "$RUNNER_TEMP/latest" 2>/dev/null; then
+            echo "older=$(cut -d' ' -f1 "$RUNNER_TEMP/latest/mhizha-older-phones.apk.sha256")" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build the site
-        run: $NODE_SCRIPT scripts/site.mjs _site ${{ steps.latest.outputs.version }} ${{ steps.latest.outputs.checksum }}
+        run: $NODE_SCRIPT scripts/site.mjs _site ${{ steps.latest.outputs.version }} ${{ steps.latest.outputs.checksum }} ${{ steps.latest.outputs.older }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

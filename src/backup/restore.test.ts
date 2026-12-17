@@ -12,6 +12,7 @@ import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup
 import { formatNumber, numbers } from '../numbers';
 import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
+import { sampleFor } from '../release/samples';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
 import { BackupError, backupKey, openBackupFile, writeBackupFile } from './format';
 import { utf8 } from './kdf';
@@ -188,7 +189,7 @@ describe('Restore: the last number of each type issued after the Backup', () => 
 });
 
 describe('Restore on a new phone (round trip on Node SQLite)', () => {
-  it('brings back every record and file, and numbering continues after the numbers issued since', async () => {
+  it('brings back every record and kept picture, and numbering continues after the numbers issued since', async () => {
     const bytes = await backUp(old, oldDb);
     clock = RESTORED;
     const fresh = phone();
@@ -200,7 +201,8 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
 
     for (const t of ['customer', 'document', 'document_line', 'journal_entry', 'journal_line', 'payment', 'allocation', 'business_details', 'file', 'review_period', 'review_answer', 'period_adjustment'])
       expect(everyRow(db, t), t).toEqual(everyRow(oldDb, t));
-    expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
+    // The PDF is not in the Backup: its file record is, and sharing makes the file again from the frozen copy.
+    expect(existsSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf'))).toBe(false);
 
     // INV-0003 to INV-0005 were issued after the Backup: the next is INV-0006. No other type moves on.
     expect(numbers(db).counters().map((c) => formatNumber(c.prefix, c.next))).toEqual(['QUO-0001', 'INV-0006', 'REC-0002', 'REF-0001']);
@@ -243,6 +245,32 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     expect(done.db.upgradeLog().filter((e) => e.from >= 13).map((e) => [e.from, e.result])).toEqual(
       Array.from({ length: done.db.latestVersion - 13 }, (_, i) => [13 + i, 'done']),
     );
+  });
+
+  it('restores a Backup made by v1.0.0, which still holds its PDFs, and puts every file back', async () => {
+    // Made as v1.0.0 made it: its saved sample database, its signature and a PDF, each file in whole.
+    const sample = new Uint8Array(readFileSync(sampleFor('1.0.0')));
+    const sink = memorySink();
+    const w = await writeBackupFile({ key: backupKey(PASSWORD, countingBytes, 1000), aes: nodeAes, random: countingBytes, sink });
+    const info: BackupInfo = { app: 'Mhizha', format: 1, appVersion: '1.0.0', dbVersion: 18, madeAt: new Date(MADE).toISOString(), installId: 'from-1.0.0' };
+    await w.add('backup.json', utf8(JSON.stringify(info)));
+    await w.add('database', sample);
+    await w.add('files/files/signature-0251.svg', utf8('<svg/>'));
+    await w.add('files/pdfs/abc/INV-0001.pdf', new Uint8Array(500).fill(7));
+    await w.finish();
+
+    clock = RESTORED;
+    const fresh = phone();
+    const unpacked = await unpack(sink.bytes(), fresh);
+    expect(unpacked.info.dbVersion).toBe(18);
+    expect(unpacked.preview.business).toBe('Sample Plumbing and Building');
+    const done = await finishRestore({ unpacked, lastIssued: {}, current: open(fresh), io: io(fresh) });
+    if (!done.ok) throw new Error(done.message);
+    expect(done.db.version).toBe(done.db.latestVersion);
+    expect(done.checks.failed).toBe(false);
+    expect(Number(done.db.get('SELECT count(*) AS n FROM document WHERE number IS NOT NULL')!.n)).toBe(6);
+    expect(readFileSync(join(fresh.docDir, 'files/signature-0251.svg'), 'utf8')).toBe('<svg/>');
+    expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
   });
 
   it('refuses a Backup from a newer Mhizha: "Update Mhizha first, then restore"', async () => {
