@@ -8,10 +8,10 @@ import { InputError, isAccountingDate } from '../core';
 import type { Db, Row, SqlValue } from '../db';
 import { cleanPhones, readPhones, type Phone } from './phones';
 import { lengthProblem, numberHas, worldDigits } from './phoneNumber';
+import { DEFAULT_COUNTRY, noAddress, type Address, type Place } from './address';
 
 export { phoneText, readPhones, untagged, type Phone } from './phones';
 export { addressLine, DEFAULT_COUNTRY, noAddress, type Address } from './address';
-import { DEFAULT_COUNTRY, noAddress, type Address, type Place } from './address';
 export type { Place } from './address';
 
 export type CustomerKind = 'person' | 'organisation';

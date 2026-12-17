@@ -9,6 +9,7 @@
 // Each suburb point is put in the town that pulls it hardest: distance divided
 // by the square root of the town's population, within 25 km. The province is
 // that of the nearest GeoNames populated place.
+import { Buffer } from 'node:buffer';
 import { writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 

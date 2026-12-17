@@ -5,9 +5,10 @@ import { CancelledNotice, CancelSheet } from '../../corrections/screens/Correcti
 import { PdfPart } from '../../documents/screens/DocumentScreen';
 import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
-import { longDate, longDateTime, todayAt } from '../../dates';
+import { longDate, longDateTime } from '../../dates';
 import { Choice, TextField } from '../../ui/fields';
 import { DateField, FormScroll, List, Row, useFormFocus } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
@@ -77,7 +78,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const [issueDate, setIssueDate] = useState('');
   const p = usePeople();
   const pay = usePayments();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const customer = p.customer(customerId);
   const [sources] = useState(() => pay.refundSources(customerId));
   const shownMethods = pay.methods().filter((m) => !m.hidden);

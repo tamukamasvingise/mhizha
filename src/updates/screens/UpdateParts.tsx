@@ -82,10 +82,6 @@ export function UpdateSettings() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [last, setLast] = useState(() => lastChecked(db));
 
-  useEffect(() => {
-    if (status.kind !== 'idle') AccessibilityInfo.announceForAccessibility(sub);
-  }, [status]);
-
   const check = () => {
     if (status.kind === 'checking') return;
     setStatus({ kind: 'checking' });
@@ -112,6 +108,10 @@ export function UpdateSettings() {
             : last
               ? `Last checked ${longDate(last)}`
               : 'Not checked yet';
+
+  useEffect(() => {
+    if (status.kind !== 'idle') AccessibilityInfo.announceForAccessibility(sub);
+  }, [status, sub]);
 
   return (
     <Section title="Updates">

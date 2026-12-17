@@ -11,11 +11,10 @@ import { documents } from '../documents';
 import { customerOwes } from '../ledger';
 import { openingBalances } from '../opening';
 import { payments } from '../payments';
-import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup/store';
+import { emptyBusiness, saveBusinessDetails, saveFile, startNew, businessDetails, flag, quotationValidDays } from '../setup/store';
 import { formatNumber, numbers } from '../numbers';
 import { BEFORE_RESTORE, STAGED_DATABASE, missingNumbers, openStaged, replaceRecords } from '../backup/restore';
 import { reentry } from '../reentry';
-import { businessDetails, flag, quotationValidDays } from '../setup/store';
 import { saveUser, theUser } from '../setup/user';
 
 export type DbCheck = { name: string; run: (platform: SqlPlatform) => void };

@@ -32,16 +32,18 @@ export function Start({ children }: { children: ReactNode }) {
   return <QuickStart started={status === 'started'} onDone={() => setStatus('done')} />;
 }
 
+/** The step Back goes to from each quick start step. */
+const STEP_BEFORE: Partial<Record<QuickStartStep, QuickStartStep>> = { you: 'welcome', restore: 'you', lock: 'restore' };
+
 /** The quick start. Once the name and number are saved, a reopened app carries on at Restore from backup. */
 function QuickStart({ started, onDone }: { started: boolean; onDone: () => void }) {
   const db = useDb();
   const [step, setStep] = useState<QuickStartStep>(started ? 'restore' : 'welcome');
   const [restoring, setRestoring] = useState(false);
-  const before: Partial<Record<QuickStartStep, QuickStartStep>> = { you: 'welcome', restore: 'you', lock: 'restore' };
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      const prev = before[step];
+      const prev = STEP_BEFORE[step];
       if (restoring || !prev) return false;
       setStep(prev);
       return true;
@@ -248,6 +250,7 @@ function LockGate({ children }: { children: ReactNode }) {
     hideScreensWhenLocked(flag(db, 'appLock'));
     if (locked) unlock();
     // Ask once on open; the button asks again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

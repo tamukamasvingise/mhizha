@@ -2,10 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db';
 import { noAddress, people, untagged, type People } from '../people';
 import { recordBackupAnswer } from '../backup';
-import { freshDb } from '../testing';
+import { freshDb, countingBytes } from '../testing';
 import { openDatabase, steps } from '../db';
 import { nodePlatform } from '../db/node';
-import { countingBytes } from '../testing';
 import { backupReminder, lastRecordChange, NOT_RECORDS, placeForReminder, reminderPlan } from '.';
 
 // Reminders (spec sections 5 and 11): the notifications the phone is told to

@@ -330,7 +330,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           Their phone numbers, WhatsApp, email and address are removed.
         </Text>
         <Text style={[parts.body, { color: c.fg }]}>Their name and Issued Documents stay, as records must be kept.</Text>
-        <Text style={[parts.body, parts.strong, { color: c.fg }]}>This can't be undone.</Text>
+        <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This can't be undone.`}</Text>
         <Button danger label="Remove personal details" onPress={removePersonalDetails} />
         <Button label="Keep details" onPress={() => setRemoving(false)} />
       </Sheet>

@@ -118,7 +118,7 @@ export function creditTaken(db: Db, customerId: string, amount: Cents): { lot: C
 }
 
 /** Takes `amount` of a Customer's Credit oldest first: one allocation per lot used. */
-export function useCredit(
+export function takeCredit(
   db: Db,
   customerId: string,
   amount: Cents,
@@ -161,7 +161,7 @@ export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: n
     source: { kind: 'receipt', id: receipt.id },
     lines: postings.applied({ customerId, from: 'credit', amount: a.amount }),
   });
-  useCredit(db, customerId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
+  takeCredit(db, customerId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
   db.insert('receipt_line', {
     receipt_id: receipt.id,
     position: 1,
