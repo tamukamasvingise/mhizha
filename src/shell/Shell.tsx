@@ -11,7 +11,7 @@ import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
-import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, styles as parts } from '../ui/parts';
+import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, shrinkThenWrap, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -284,7 +284,7 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
             <View style={[local.pill, on && { backgroundColor: c.sel }]}>
               <Icon name={t.icon} colour={fg} />
             </View>
-            <Text numberOfLines={1} style={[parts.small, { color: fg, fontWeight: on ? '700' : '400' }]}>
+            <Text {...shrinkThenWrap} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
               {t.label}
             </Text>
           </Tappable>
@@ -335,17 +335,8 @@ function NewSheet({
             <Row key={choice} first={i === 0} title="Payment" subtitle="Money a Customer paid you, with its Receipt" onPress={onPayment} />
           ) : choice === 'Quotation' ? (
             <Row key={choice} first={i === 0} title="Quotation" subtitle="Offer a price for a Job" onPress={onQuotation} />
-          ) : choice === 'Invoice' ? (
-            <Row key={choice} first={i === 0} title="Invoice" subtitle="Invoice a Customer for a Job" onPress={onInvoice} />
           ) : (
-            <View
-              key={choice}
-              accessible
-              style={[local.item, i > 0 && { borderTopWidth: size.hairline, borderTopColor: c.line }]}
-            >
-              <Text style={[local.itemTitle, { color: c.fg }]}>{choice}</Text>
-              <Text style={[parts.small, { color: c.label }]}>Comes in a later test build</Text>
-            </View>
+            <Row key={choice} first={i === 0} title="Invoice" subtitle="Invoice a Customer for a Job" onPress={onInvoice} />
           ),
         )}
       </View>
@@ -531,6 +522,7 @@ const local = StyleSheet.create({
   mark: { flexDirection: 'row', alignItems: 'center', gap: space.s2 },
   markText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },
   tabs: { flexDirection: 'row', borderTopWidth: size.hairline },
+  tabText: { textAlign: 'center' },
   tab: {
     flex: 1,
     minHeight: size.tab,

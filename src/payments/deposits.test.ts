@@ -121,7 +121,7 @@ describe('a Deposit on an accepted Quotation', () => {
     });
     d.undoAccept(q);
     expect(problems(() => pay.record(cash(1_000, [{ quotationId: q, amount: 1_000 }])))).toMatchObject({
-      parts: 'QUO-0001 is not Accepted, so it can take no Deposit.',
+      parts: 'QUO-0001 is not accepted, so it can take no Deposit.',
     });
     expect(balances().depositsHeld).toBe(0);
   });

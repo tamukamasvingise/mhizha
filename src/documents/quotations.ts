@@ -105,7 +105,7 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
         const status = statusOf(r, todayAt(clock()));
         if (status === 'superseded' || status === 'cancelled')
           throw new InputError({ quotation: 'Only the latest version of a Quotation that is not Cancelled can be accepted.' });
-        if (status === 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is already Accepted.` });
+        if (status === 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is already accepted.` });
         event(r, 'accepted', answerDate(r, date));
       });
     },
@@ -128,7 +128,7 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
     undoAccept(id: string) {
       db.transaction(() => {
         const r = quotationRow(id);
-        if (statusOf(r, todayAt(clock())) !== 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is not Accepted.` });
+        if (statusOf(r, todayAt(clock())) !== 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is not accepted.` });
         refuseIfInvoiced(r, 'taken back');
         moveDepositToCredit(db, id, clock(), todayAt(clock()));
         event(r, 'undone', todayAt(clock()));

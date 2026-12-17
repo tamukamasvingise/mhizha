@@ -419,7 +419,7 @@ dbChecks.push({
     d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: 'day', quantity: 2000, unitPrice: 4500 }]);
     d.setDiscount(id, { kind: 'percent', tenths: 100 });
     same(d.issue(id), 'INV-0001', 'the number');
-    same([d.issued(id).total, customerOwes(db, c)], [8100, 8100], 'the Total and what the Customer owes');
+    same([d.issued(id).total, customerOwes(db, c)], [8100, 8100], 'the total and what the Customer owes');
     throws(() => db.run('UPDATE document SET total = 1 WHERE id = ?', [id]), 'a change to an Issued Invoice');
     throws(() => db.run('DELETE FROM journal_line'), 'a deleted entry');
     db.close();

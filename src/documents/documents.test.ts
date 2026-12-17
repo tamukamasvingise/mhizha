@@ -107,7 +107,7 @@ describe('a Draft Invoice', () => {
     d.setDiscount(id, { kind: 'amount', cents: 488 });
     expect(d.draft(id).totals).toMatchObject({ discount: 488, total: 11_000 });
     expect(problems(() => d.setDiscount(id, { kind: 'amount', cents: 20_000 }))).toEqual({
-      discount: "The Discount can't be more than the Subtotal.",
+      discount: "The Discount can't be more than the subtotal.",
     });
     d.setDiscount(id, null);
     expect(d.draft(id).totals.discount).toBe(0);
@@ -210,7 +210,7 @@ describe('issuing an Invoice', () => {
     expect(problems(() => d.issue(id))).toMatchObject({ job: expect.any(String), lines: expect.any(String) });
     d.setJob(id, kitchen);
     d.setLines(id, [{ ...labour, unitPrice: 0 }]);
-    expect(problems(() => d.issue(id))).toEqual({ total: 'The Total must be above zero. Add a price to a line.' });
+    expect(problems(() => d.issue(id))).toEqual({ total: 'The total must be above zero. Add a price to a line.' });
   });
 
   it('is blocked while the phone clock is earlier than the last recorded entry', () => {
@@ -310,7 +310,7 @@ describe('issuing an unusually large total', () => {
     const big = draftOf(50_001);
     expect(d.largeTotal(big)).toEqual({ total: 50_001, largest: 5_000 });
     expect(problems(() => d.issue(big))).toEqual({
-      total: 'The Total, US$500.01, is more than ten times your largest Invoice, US$50.00. Check it, then confirm to issue.',
+      total: 'The total, US$500.01, is more than ten times your largest Invoice, US$50.00. Check it, then confirm to issue.',
     });
     expect(d.issue(big, { largeTotalConfirmed: true })).toBe('INV-0006');
   });

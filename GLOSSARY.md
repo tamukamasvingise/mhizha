@@ -2,6 +2,8 @@
 
 The language of the app a Business uses to keep customers and issue quotations, invoices and receipts.
 
+**Capitals:** a term below keeps its capital only where it names the defined thing ("record a Payment", "after a Restore", "an Issued Invoice"). The same word used in its everyday sense takes none ("until you issue it", "restore your Backup", "an accepted Quotation"), and everyday words that are not terms, such as total and subtotal, take none mid-sentence. Button and screen names keep theirs ("tap Issue", "Mark Accepted"). `src/copy/words.test.ts` checks the common slips.
+
 ## People and work
 
 **Business**: The trade that keeps its records in the app, whose name and logo appear on its Documents.

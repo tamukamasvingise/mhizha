@@ -52,7 +52,7 @@ export function discountAmount(discount: Discount, subtotal: Cents): Cents {
     wholeNonNegative(discount.cents, "Discount in cents");
     cents = discount.cents;
   }
-  if (cents > subtotal) throw new MoneyError("The Discount can't be more than the Subtotal.");
+  if (cents > subtotal) throw new MoneyError("The Discount can't be more than the subtotal.");
   return cents;
 }
 
@@ -92,8 +92,8 @@ export function discountShare(input: {
   const { discount, quotationSubtotal, invoiceSubtotal, subtotalBefore, alreadyTaken, last } = input;
   for (const [v, what] of [
     [discount, "Discount"],
-    [quotationSubtotal, "Quotation Subtotal"],
-    [invoiceSubtotal, "Invoice Subtotal"],
+    [quotationSubtotal, "Quotation subtotal"],
+    [invoiceSubtotal, "Invoice subtotal"],
     [subtotalBefore, "Subtotal of earlier Invoices"],
     [alreadyTaken, "Discount already taken"],
   ] as const) {

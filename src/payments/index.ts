@@ -314,7 +314,7 @@ export function payments(db: Db, clock: () => number) {
           ]);
           problems.parts ??=
             q && String(q.customer_id) === input.customerId
-              ? `${String(q.printed_number)} is not Accepted, so it can take no Deposit.`
+              ? `${String(q.printed_number)} is not accepted, so it can take no Deposit.`
               : "Tick only this Customer's Quotations, each once.";
           continue;
         }

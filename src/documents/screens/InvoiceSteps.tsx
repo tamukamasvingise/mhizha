@@ -261,7 +261,7 @@ function JobStep({ draft, onChosen }: { draft: Draft; onChosen: () => void }) {
         )}
       </Section>
       {fromQuotations.length > 0 ? (
-        <Section title="Or from an Accepted Quotation">
+        <Section title="Or from an accepted Quotation">
           <Text style={[parts.small, { color: c.label }]}>
             {`If ${draft.reentry!.printed} came from a Quotation, pick it.`}
           </Text>
@@ -573,7 +573,7 @@ function DiscountField({ draft, onChange }: { draft: Draft; onChange: () => void
       />
       <TextField
         label={kind === 'percent' ? 'Discount in %' : 'Discount in US$'}
-        hint={kind === 'percent' ? 'From 0 to 99.9' : 'Never more than the Subtotal'}
+        hint={kind === 'percent' ? 'From 0 to 99.9' : 'Never more than the subtotal'}
         value={text}
         onChange={(t) => {
           setText(t);
@@ -972,7 +972,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                 : `${customer.name} will owe you ${formatUsd(draft.totals.total)} from ${owedFrom}. It can't be changed or deleted after this.`}
             </Text>
             {large ? (
-              <ProblemText text={`This Total is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check the amounts before you issue.`} />
+              <ProblemText text={`This total is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check the amounts before you issue.`} />
             ) : null}
             {!quotation && toApply ? (
               <Text style={[parts.body, { color: c.fg }]}>
@@ -1039,7 +1039,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
             ) : null}
             <TextField
               label="Deposit asked (US$)"
-              hint='For example "half the Total"'
+              hint='For example "half the total"'
               value={deposit}
               onChange={(t) => {
                 setDeposit(t);
