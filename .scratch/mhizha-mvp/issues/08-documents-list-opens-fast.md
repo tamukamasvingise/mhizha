@@ -12,7 +12,16 @@
 
 **Status:** open
 
-- [ ] The list gives the same items and statuses as before; existing list tests pass unchanged
-- [ ] The number of queries for the list doesn't grow with the number of Documents (tested)
-- [ ] The new indexes come in a new upgrade step; old steps are unchanged
+- [x] The list gives the same items and statuses as before; existing list tests pass unchanged
+- [x] The number of queries for the list doesn't grow with the number of Documents (tested)
+- [x] The new indexes come in a new upgrade step; old steps are unchanged
 - [ ] CI prints the three times and fails over the limit
+
+## Comments
+
+- CI box unticked: the speed step in `scripts/ci/launch-check.sh` (link `mhizha-test://self-test/speed`) is written and its parts tested on Node, but only an emulator run proves it. The app makes the large sample (`src/speed/largeRecords.ts`, 200 Customers, about 1,960 Documents) in its own file, then times the reading and saving each screen does, not the drawing. On Node that fill takes about 25 s; on the emulator it may take a few minutes (the step waits up to 15).
+- Owner: the limits in `src/speed/timings.ts` (Home 20 s, Documents 8 s, Payment 2 s) are estimates. Today's emulator times are unknown, so after the first CI run, set each to twice its CI time.
+- Node, large sample, before → after (with 09 merged): the Documents list 1.2 s → 0.15 s; Home 3.4 s → 1.8 s; a Payment 0.08 s → 0.04 s.
+- `pnpm sample-db --large <file>` makes the large sample and prints the three times on this computer.
+- Outside scope: Home's `needsYou` takes about 1.5 s on the large sample. It reads each overdue Invoice and waiting Quotation one by one (`docs.issued`, `appliedTo`). HomeTab also lists every Document twice to check for none. Both are for ticket 07.
+- Merge: build/mvp took upgrade steps 19 to 21, so the indexes are step 22.
