@@ -12,17 +12,22 @@ import { emptyBusiness, saveBusinessDetails, saveFile, startNew } from '../setup
 import { formatNumber, numbers } from '../numbers';
 import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
+import { sampleFor } from '../release/samples';
+import { todayAt } from '../dates';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
 import { BackupError, backupKey, openBackupFile, writeBackupFile } from './format';
 import { utf8 } from './kdf';
 import { memorySink, memorySource, nodeAes, nodeStagedFiles } from './node';
 import {
   BEFORE_RESTORE,
+  RESTORE_FAILED,
   STAGED_DATABASE,
+  changedOnBothPhones,
   discardUnpacked,
   finishRestore,
   lastIssuedAfter,
   missingNumbers,
+  thisPhone,
   unpackBackup,
   type RestoreIo,
   type Unpacked,
@@ -188,7 +193,7 @@ describe('Restore: the last number of each type issued after the Backup', () => 
 });
 
 describe('Restore on a new phone (round trip on Node SQLite)', () => {
-  it('brings back every record and file, and numbering continues after the numbers issued since', async () => {
+  it('brings back every record and kept picture, and numbering continues after the numbers issued since', async () => {
     const bytes = await backUp(old, oldDb);
     clock = RESTORED;
     const fresh = phone();
@@ -200,7 +205,8 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
 
     for (const t of ['customer', 'document', 'document_line', 'journal_entry', 'journal_line', 'payment', 'allocation', 'business_details', 'file', 'review_period', 'review_answer', 'period_adjustment'])
       expect(everyRow(db, t), t).toEqual(everyRow(oldDb, t));
-    expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
+    // The PDF is not in the Backup: its file record is, and sharing makes the file again from the frozen copy.
+    expect(existsSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf'))).toBe(false);
 
     // INV-0003 to INV-0005 were issued after the Backup: the next is INV-0006. No other type moves on.
     expect(numbers(db).counters().map((c) => formatNumber(c.prefix, c.next))).toEqual(['QUO-0001', 'INV-0006', 'REC-0002', 'REF-0001']);
@@ -245,6 +251,32 @@ describe('Restore on a new phone (round trip on Node SQLite)', () => {
     );
   });
 
+  it('restores a Backup made by v1.0.0, which still holds its PDFs, and puts every file back', async () => {
+    // Made as v1.0.0 made it: its saved sample database, its signature and a PDF, each file in whole.
+    const sample = new Uint8Array(readFileSync(sampleFor('1.0.0')));
+    const sink = memorySink();
+    const w = await writeBackupFile({ key: backupKey(PASSWORD, countingBytes, 1000), aes: nodeAes, random: countingBytes, sink });
+    const info: BackupInfo = { app: 'Mhizha', format: 1, appVersion: '1.0.0', dbVersion: 18, madeAt: new Date(MADE).toISOString(), installId: 'from-1.0.0' };
+    await w.add('backup.json', utf8(JSON.stringify(info)));
+    await w.add('database', sample);
+    await w.add('files/files/signature-0251.svg', utf8('<svg/>'));
+    await w.add('files/pdfs/abc/INV-0001.pdf', new Uint8Array(500).fill(7));
+    await w.finish();
+
+    clock = RESTORED;
+    const fresh = phone();
+    const unpacked = await unpack(sink.bytes(), fresh);
+    expect(unpacked.info.dbVersion).toBe(18);
+    expect(unpacked.preview.business).toBe('Sample Plumbing and Building');
+    const done = await finishRestore({ unpacked, lastIssued: {}, current: open(fresh), io: io(fresh) });
+    if (!done.ok) throw new Error(done.message);
+    expect(done.db.version).toBe(done.db.latestVersion);
+    expect(done.checks.failed).toBe(false);
+    expect(Number(done.db.get('SELECT count(*) AS n FROM document WHERE number IS NOT NULL')!.n)).toBe(6);
+    expect(readFileSync(join(fresh.docDir, 'files/signature-0251.svg'), 'utf8')).toBe('<svg/>');
+    expect(new Uint8Array(readFileSync(join(fresh.docDir, 'pdfs/abc/INV-0001.pdf')))).toEqual(new Uint8Array(500).fill(7));
+  });
+
   it('refuses a Backup from a newer Mhizha: "Update Mhizha first, then restore"', async () => {
     const newer = phone();
     const later: Step = { to: appSteps.length + 1, name: 'later', run: (ctx) => ctx.exec('CREATE TABLE later (x INTEGER) STRICT') };
@@ -286,5 +318,113 @@ describe('Restore from Settings: replaces everything', () => {
     expect(copy.get('SELECT name FROM business_details')!.name).toBe('Records Here Now');
     copy.close();
     expect(existsSync(join(used.dbDir, DATABASE_NAME))).toBe(true);
+  });
+});
+
+describe('Restore on a full phone', () => {
+  it('a copy that fails for want of space leaves the records here as they were', async () => {
+    const bytes = await backUp(old, oldDb);
+    const used = phone();
+    const current = open(used);
+    startNew(current, '2026-12-01');
+    saveBusinessDetails(current, { ...emptyBusiness(), name: 'Records Here Now' }, '2026-12-01');
+    const unpacked = await unpack(bytes, used);
+    // The safety copy fits; after that the phone is full and no new file can be written.
+    let copies = 0;
+    const fullAfterOneCopy = (sql: string) => {
+      if (sql.startsWith('VACUUM INTO') && ++copies > 1) throw new Error('database or disk is full');
+    };
+    const full: SqlPlatform = {
+      ...used.platform,
+      open(name) {
+        const conn = used.platform.open(name);
+        return {
+          ...conn,
+          exec: (sql) => (fullAfterOneCopy(sql), conn.exec(sql)),
+          run: (sql, params) => (fullAfterOneCopy(sql), conn.run(sql, params)),
+        };
+      },
+    };
+    // The staged records were opened on the real platform: their copy fails the same way.
+    const stagedRun = unpacked.db.run;
+    unpacked.db.run = (sql, params) => (fullAfterOneCopy(sql), stagedRun(sql, params));
+    const currentRun = current.run;
+    current.run = (sql, params) => (fullAfterOneCopy(sql), currentRun(sql, params));
+
+    const done = await finishRestore({ unpacked, lastIssued: {}, current, io: { ...io(used), platform: full } });
+    expect(done.ok).toBe(false);
+    if (done.ok) return;
+    expect(done.message).toBe(RESTORE_FAILED);
+    // The records here are still here, whichever way the app opens them next.
+    expect(done.db?.get('SELECT name FROM business_details')?.name).toBe('Records Here Now');
+    done.db?.close();
+    expect(open(used).get('SELECT name FROM business_details')?.name).toBe('Records Here Now');
+  });
+});
+
+describe('Restore: the phone the records came from', () => {
+  it('records the phone the Backup was made on, and this phone stays itself', async () => {
+    const bytes = await backUp(old, oldDb);
+    const other = phone();
+    const current = open(other);
+    const here = thisPhone(current);
+    clock = RESTORED;
+    const done = await finishRestore({ unpacked: await unpack(bytes, other), lastIssued: {}, current, io: io(other) });
+    if (!done.ok) throw new Error(done.message);
+    expect(thisPhone(done.db)).toBe(here);
+    expect(here).not.toBe(thisPhone(oldDb));
+    expect(done.db.get('SELECT from_phone FROM restore')!.from_phone).toBe(thisPhone(oldDb));
+  });
+
+  describe('two phones with the same records', () => {
+    let other: Phone;
+    let otherDb: Db;
+    beforeEach(async () => {
+      // The other phone restores the old phone's Backup; both carry on working.
+      const bytes = await backUp(old, oldDb);
+      other = phone();
+      clock = RESTORED;
+      const done = await finishRestore({ unpacked: await unpack(bytes, other), lastIssued: {}, current: open(other), io: io(other) });
+      if (!done.ok) throw new Error(done.message);
+      otherDb = done.db;
+    });
+    const change = (db: Db, name: string) => {
+      clock += DAY;
+      saveBusinessDetails(db, { ...emptyBusiness(), name }, todayAt(clock));
+    };
+
+    it('warns when both have changed since, either way round', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      // The other phone opens a newer Backup from the old phone.
+      expect(changedOnBothPhones(otherDb, await unpack(await backUp(old, oldDb), phone()))).toEqual({ since: '2026-12-03' });
+      // The old phone opens a Backup from the other phone.
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(other, otherDb), phone()))).toEqual({ since: '2026-11-26' });
+    });
+
+    it('does not warn when only one has changed', async () => {
+      change(oldDb, 'Changed on the old phone');
+      expect(changedOnBothPhones(otherDb, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(other, otherDb), phone()))).toBeNull();
+    });
+
+    it('does not warn for a Backup from this phone, or for other records', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+      const elsewhere = phone();
+      const elsewhereDb = open(elsewhere);
+      startNew(elsewhereDb, '2026-12-01');
+      change(elsewhereDb, 'Other records');
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(elsewhere, elsewhereDb), phone()))).toBeNull();
+    });
+
+    it('a Restore after the warning starts the count again', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      const done = await finishRestore({ unpacked: await unpack(await backUp(old, oldDb), other), lastIssued: {}, current: otherDb, io: io(other) });
+      if (!done.ok) throw new Error(done.message);
+      expect(changedOnBothPhones(done.db, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+    });
   });
 });

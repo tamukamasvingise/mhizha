@@ -1,4 +1,5 @@
 // SqlPlatform on expo-sqlite: the app's real database files.
+import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { Row, SqlConnection, SqlPlatform, SqlValue } from './sql';
 
@@ -16,6 +17,15 @@ export function expoPlatform(prefix = ''): SqlPlatform {
       } catch {
         // Not there: nothing to delete.
       }
+    },
+    replace(from, to) {
+      const file = (name: string) => new File(`file://${dir}/${prefix}${name}`);
+      for (const suffix of ['-journal', '-wal', '-shm']) {
+        const f = file(to + suffix);
+        if (f.exists) f.delete();
+      }
+      // A move in the same folder is a rename: no copy is made.
+      file(from).moveSync(file(to), { overwrite: true });
     },
   };
 }

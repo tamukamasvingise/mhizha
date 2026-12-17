@@ -2,10 +2,11 @@
 // record follows. Everything else reaches the database through `Db`.
 //
 // Upgrades (spec section 12): numbered forward-only steps tracked by
-// `PRAGMA user_version`, each in its own transaction and logged in
+// `PRAGMA user_version`, each logged in
 // `upgrade_log`. Before upgrading existing records a safety copy is made with
-// `VACUUM INTO` and opened to check it; if a step fails, the records are put
-// back from the copy.
+// `VACUUM INTO` and opened to check it. All the steps of one upgrade run in one
+// transaction: if a step fails, the whole upgrade is rolled back and the
+// records stay at their old version. The safety copy is kept for a problem report.
 import type { Row, SqlConnection, SqlPlatform, SqlValue } from './sql';
 import { steps as appSteps, type Step, type StepContext } from './steps';
 import { uuidv7, type RandomBytes } from './uuid';
@@ -22,7 +23,7 @@ export type OpenOptions = {
   random: RandomBytes;
 };
 
-export type OpenProblem = 'too-new' | 'copy-failed' | 'returned-to-copy' | 'failed';
+export type OpenProblem = 'too-new' | 'copy-failed' | 'rolled-back' | 'failed';
 
 export type OpenResult =
   | { ok: true; db: Db; upgraded: { from: number; to: number } | null }
@@ -43,6 +44,11 @@ export interface Db {
   get(sql: string, params?: readonly SqlValue[]): Row | undefined;
   all(sql: string, params?: readonly SqlValue[]): Row[];
   run(sql: string, params?: readonly SqlValue[]): { changes: number };
+  /**
+   * Moves on with every save to the records (`run`, `insert`, `update`), but
+   * not with reads or the error log. A screen keeps what it read until it moves.
+   */
+  changeMark(): number;
   /** Runs `fn` as one unit: all of it is saved, or none. May be nested. */
   transaction<T>(fn: () => T): T;
   /** Adds a record with a new ID, this install's ID, both times and a change counter of 0. Returns the ID. */
@@ -64,12 +70,10 @@ export const DATABASE_NAME = 'mhizha.db';
 export const ERROR_LOG_KEEP = 500;
 
 export const messages: Record<OpenProblem, string> = {
-  'too-new': 'These records were made by a newer Mhizha. Install the latest Mhizha, then open it again.',
-  'copy-failed':
-    'Mhizha could not make a safety copy of your records, so it did not update them. Make sure the phone has free space, then restart.',
-  'returned-to-copy':
-    'Mhizha could not update your records, so it put them back as they were. Nothing was lost. Please send a problem report.',
-  failed: 'Mhizha could not set up its records. Restart to try again.',
+  'too-new': 'Install the latest Mhizha, then open it again.',
+  'copy-failed': 'Free some space on the phone, then restart Mhizha.',
+  'rolled-back': 'Free some space on the phone, then restart Mhizha.',
+  failed: 'Restart to try again, or send a problem report.',
 };
 
 export function openDatabase(o: OpenOptions): OpenResult {
@@ -102,40 +106,47 @@ export function openDatabase(o: OpenOptions): OpenResult {
     }
   }
 
+  // The whole upgrade is one transaction, so a step that fails (a full phone,
+  // say) rolls every step back and leaves the records exactly as they were.
+  // Nothing is deleted or copied back, so a full phone cannot lose them.
   let at = before;
-  for (const step of pending) {
-    const startedAt = iso(clock());
-    try {
-      conn.exec('BEGIN IMMEDIATE');
+  let failedAt = 0;
+  let startedAt = iso(clock());
+  try {
+    conn.exec('BEGIN IMMEDIATE');
+    for (const step of pending) {
+      failedAt = step.to;
+      startedAt = iso(clock());
       step.run(stepContext(conn, env, installId));
       conn.exec(`PRAGMA user_version = ${step.to}`);
       insertUpgrade(conn, env, installId, { from: at, to: step.to, startedAt, finishedAt: iso(clock()), result: 'done' });
-      conn.exec('COMMIT');
       at = step.to;
-    } catch (e) {
-      try {
-        conn.exec('ROLLBACK');
-      } catch {
-        // Already rolled back.
-      }
-      if (before === 0) {
-        // A first open that failed: start again from nothing next time.
-        conn.close();
-        platform.remove(name);
-        return problem('failed', null);
-      }
-      conn = returnToCopy(platform, conn, name, copyName);
-      const db = makeDb(conn, env, installId, before);
+    }
+    failedAt = 0;
+    conn.exec('COMMIT');
+  } catch (e) {
+    conn = rollBack(platform, conn, name);
+    if (before === 0) {
+      // A first open that failed: start again from nothing next time.
+      conn.close();
+      platform.remove(name);
+      return problem('failed', null);
+    }
+    const db = makeDb(conn, env, installId, before);
+    const where = failedAt === 0 ? 'on saving' : `at step ${failedAt}`;
+    try {
       insertUpgrade(conn, env, installId, {
         from: before,
-        to: step.to,
+        to: latest,
         startedAt,
         finishedAt: iso(clock()),
-        result: `failed at step ${step.to}; returned to the safety copy: ${describe(e)}`,
+        result: `failed ${where}; rolled back to version ${before}: ${describe(e)}`,
       });
-      db.logError(`upgrade: step ${step.to}`, e);
-      return problem('returned-to-copy', db);
+    } catch {
+      // A full phone may have no room for the note either.
     }
+    db.logError(failedAt === 0 ? 'upgrade: saving' : `upgrade: step ${failedAt}`, e);
+    return problem('rolled-back', db);
   }
   platform.remove(copyName);
   return { ok: true, db: makeDb(conn, env, installId, at), upgraded: { from: before, to: at } };
@@ -152,7 +163,7 @@ function checkSteps(steps: readonly Step[]): readonly Step[] {
 
 function connect(platform: SqlPlatform, name: string): SqlConnection {
   const conn = platform.open(name);
-  conn.exec('PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = ON;');
+  conn.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   return conn;
 }
 
@@ -184,17 +195,19 @@ function makeSafetyCopy(platform: SqlPlatform, conn: SqlConnection, copyName: st
   }
 }
 
-/** Puts the records back from the safety copy and opens them again. */
-function returnToCopy(platform: SqlPlatform, conn: SqlConnection, name: string, copyName: string): SqlConnection {
-  conn.close();
-  platform.remove(name);
-  const copy = platform.open(copyName);
+/** Undoes an unfinished upgrade. If ROLLBACK itself fails, reopening lets SQLite undo it from its journal. */
+function rollBack(platform: SqlPlatform, conn: SqlConnection, name: string): SqlConnection {
   try {
-    copy.exec(`VACUUM INTO ${quote(platform.pathOf(name))}`);
-  } finally {
-    copy.close();
+    conn.exec('ROLLBACK');
+    return conn;
+  } catch {
+    try {
+      conn.close();
+    } catch {
+      // Already closed.
+    }
+    return connect(platform, name);
   }
-  return connect(platform, name);
 }
 
 function iso(ms: number): string {
@@ -205,6 +218,7 @@ function stepContext(conn: SqlConnection, env: Env, installId: string): StepCont
   return {
     exec: (sql) => conn.exec(sql),
     run: (sql, params) => void conn.run(sql, params),
+    all: (sql, params) => conn.all(sql, params),
     installId,
     appVersion: env.appVersion,
     now: () => iso(env.clock()),
@@ -239,6 +253,8 @@ function ident(name: string): string {
 
 function makeDb(conn: SqlConnection, env: Env, installId: string, version: number): Db {
   let depth = 0;
+  // Moves on with every save; a rolled-back unit moves it too, so nothing read during it is kept.
+  let mark = 0;
   const now = () => iso(env.clock());
   const db: Db = {
     installId,
@@ -247,25 +263,38 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
     latestVersion: env.latest,
     get: (sql, params) => conn.get(sql, params),
     all: (sql, params) => conn.all(sql, params),
-    run: (sql, params) => conn.run(sql, params),
+    run: (sql, params) => {
+      mark++;
+      return conn.run(sql, params);
+    },
+    changeMark: () => mark,
     transaction(fn) {
+      // `depth` goes back down exactly once, whichever statement fails,
+      // so one failed save never stops the next.
+      const outer = depth === 0;
       const savepoint = `unit_${depth}`;
-      conn.exec(depth === 0 ? 'BEGIN IMMEDIATE' : `SAVEPOINT ${savepoint}`);
+      conn.exec(outer ? 'BEGIN IMMEDIATE' : `SAVEPOINT ${savepoint}`);
       depth++;
       try {
         const result = fn();
-        depth--;
-        conn.exec(depth === 0 ? 'COMMIT' : `RELEASE ${savepoint}`);
+        conn.exec(outer ? 'COMMIT' : `RELEASE ${savepoint}`);
         return result;
       } catch (e) {
-        depth--;
-        conn.exec(depth === 0 ? 'ROLLBACK' : `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}`);
+        try {
+          conn.exec(outer ? 'ROLLBACK' : `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}`);
+        } catch {
+          // SQLite has already rolled it back.
+        }
+        mark++;
         throw e;
+      } finally {
+        depth--;
       }
     },
     insert(table, values) {
       const id = uuidv7(env.clock(), env.random);
       const t = now();
+      mark++;
       const cols = ['id', 'install_id', 'created_at', 'changed_at', 'change_count', ...Object.keys(values).map(ident)];
       const params = [id, installId, t, t, 0, ...Object.values(values)];
       conn.run(`INSERT INTO ${ident(table)} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, params);
@@ -273,6 +302,7 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
     },
     update(table, id, values) {
       const sets = Object.keys(values).map((c) => `${ident(c)} = ?`);
+      mark++;
       const { changes } = conn.run(
         `UPDATE ${ident(table)} SET ${[...sets, 'changed_at = ?', 'change_count = change_count + 1'].join(', ')} WHERE id = ?`,
         [...Object.values(values), now(), id],

@@ -36,10 +36,10 @@ describe('An Opening balance item typed', () => {
     });
   });
 
-  it("asks for a new Customer's name and phone after the amount", () => {
+  it("asks for a new Customer's name after the amount; a phone is optional", () => {
     const r = openingFrom({ ...texts, amount: '' }, newCustomer('', ''));
     expect(r.ok).toBe(false);
-    expect(Object.keys(r.ok ? {} : r.problems)).toEqual(['amount', 'name', 'phones.0']);
+    expect(Object.keys(r.ok ? {} : r.problems)).toEqual(['amount', 'name']);
     expect(r).toMatchObject({ problems: { name: "Enter the Customer's name." } });
   });
 

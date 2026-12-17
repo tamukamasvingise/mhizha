@@ -6,7 +6,7 @@ import { payments, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { recordBackupAnswer } from '../backup';
-import { needsYou } from '.';
+import { homeView, needsYou } from '.';
 
 // Home's "Needs you" (spec section 3): what to act on, each opening the
 // Customer or Document to act on.
@@ -65,7 +65,7 @@ describe('Needs you', () => {
     p.setFollowUp(chipo, '2026-11-03');
     expect(items()).toEqual([]);
     now = day('2026-11-05');
-    expect(items()).toEqual([
+    expect(items()).toMatchObject([
       { key: `follow-up-${chipo}`, title: 'Follow up Chipo Ndlovu', detail: 'Due 3 Nov 2026', opens: { screen: 'customer', id: chipo }, overdue: false },
       { key: `follow-up-${tendai}`, title: 'Follow up Tendai Moyo', detail: 'Due today', opens: { screen: 'customer', id: tendai }, overdue: false },
     ]);
@@ -81,8 +81,8 @@ describe('Needs you', () => {
     pay.record({ customerId: tendai, amount: 4_000, dateReceived: todayText(), method: 'cash', otherDescription: '', parts: [{ invoiceId: a, amount: 2_000 }, { invoiceId: paidOff, amount: 2_000 }], separate: false });
     expect(items()).toEqual([]);
     now = day('2026-11-11');
-    expect(items()).toEqual([
-      { key: `overdue-${b}`, title: 'INV-0002 is overdue', detail: 'Tendai Moyo owes US$50.00. Due 2 Nov 2026', opens: { screen: 'document', id: b }, overdue: true },
+    expect(items()).toMatchObject([
+      { key: `overdue-${b}`, title: 'INV-0002 is overdue', detail: 'Tendai Moyo owes US$50.00. Due 9 Nov 2026', opens: { screen: 'document', id: b }, overdue: true },
       { key: `overdue-${a}`, title: 'INV-0001 is overdue', detail: 'Tendai Moyo owes US$80.00. Due 10 Nov 2026', opens: { screen: 'document', id: a }, overdue: true },
     ]);
   });
@@ -93,7 +93,7 @@ describe('Needs you', () => {
     const yes = issue('QUO', 10_000);
     d.accept(yes, '2026-11-02');
     now = day('2026-11-06');
-    expect(items()).toEqual([
+    expect(items()).toMatchObject([
       { key: `quotation-${old}`, title: 'QUO-0002 has expired', detail: 'Tendai Moyo, with no answer. Valid until 5 Nov 2026', opens: { screen: 'document', id: old }, overdue: false },
       { key: `quotation-${waiting}`, title: 'QUO-0001 is waiting for an answer', detail: 'Tendai Moyo. Valid until 1 Dec 2026', opens: { screen: 'document', id: waiting }, overdue: false },
     ]);
@@ -105,7 +105,7 @@ describe('Needs you', () => {
     now = day('2026-11-09');
     expect(items()).toEqual([]);
     now = day('2026-11-10');
-    expect(items()).toEqual([
+    expect(items()).toMatchObject([
       { key: 'backup', title: 'Make a Backup', detail: 'Your records changed and you have no Backup yet', opens: { screen: 'backup' }, overdue: false },
     ]);
     recordBackupAnswer(db, true, now);
@@ -113,8 +113,86 @@ describe('Needs you', () => {
     now = day('2026-11-12');
     p.setFollowUp(tendai, '2026-12-01');
     now = day('2026-11-18');
-    expect(items()).toEqual([
+    expect(items()).toMatchObject([
       { key: 'backup', title: 'Make a Backup', detail: 'Your records changed since your last Backup on 10 Nov 2026', opens: { screen: 'backup' }, overdue: false },
     ]);
+  });
+});
+
+describe('Needs you actions', () => {
+  const actions = () => items().map((x) => x.action);
+
+  it('gives each kind of row its one main action', () => {
+    now = day('2026-11-03');
+    p.setFollowUp(chipo, '2026-11-03');
+    const inv = issue('INV', 10_000, { due: '2026-11-04' });
+    const waiting = issue('QUO', 10_000, { validUntil: '2026-12-01' });
+    const old = issue('QUO', 10_000, { validUntil: '2026-11-04' });
+    now = day('2026-11-11');
+    expect(actions()).toEqual([
+      { kind: 'follow-up-done', label: 'Mark follow-up done', customerId: chipo },
+      { kind: 'record-payment', label: 'Record Payment', customerId: tendai },
+      { kind: 'revise', label: 'Make a Revision', id: old },
+      { kind: 'share-pdf', label: 'Share PDF', id: waiting },
+      { kind: 'backup', label: 'Back up' },
+    ]);
+    expect(items()[1]!.opens).toEqual({ screen: 'document', id: inv });
+  });
+
+  it('goes on with a Draft Revision already started, as the Quotation does', () => {
+    const old = issue('QUO', 10_000, { validUntil: '2026-11-04' });
+    const draft = d.revise(old);
+    now = day('2026-11-05');
+    expect(actions()).toEqual([{ kind: 'revise', label: 'Go on with the Draft Revision', id: old }]);
+    expect(d.revise(old)).toBe(draft);
+  });
+});
+
+describe('Home between visits', () => {
+  /** The records, counting every read and save Home makes through them. */
+  function counted() {
+    const seen = { queries: 0 };
+    const wrapped: Db = {
+      ...db,
+      get: (sql, params) => (seen.queries++, db.get(sql, params)),
+      all: (sql, params) => (seen.queries++, db.all(sql, params)),
+      run: (sql, params) => (seen.queries++, db.run(sql, params)),
+      changeMark: () => db.changeMark(),
+      transaction: (fn) => db.transaction(fn),
+      insert: (t, v) => db.insert(t, v),
+      update: (t, id, v) => db.update(t, id, v),
+    };
+    return { db: wrapped, seen };
+  }
+  const visit = (on: Db) => homeView(on, () => now, '1.0.0');
+
+  it('shows what is owed, what needs the User, and whether there is any Document', () => {
+    expect(visit(db)).toMatchObject({ owed: 0, needsYou: [], anyDocument: false, review: null, update: null });
+    issue('INV', 10_000, { due: '2026-11-10' });
+    expect(visit(db)).toMatchObject({ owed: 10_000, needsYou: [], anyDocument: true });
+  });
+
+  it('reads nothing again when the User comes back to Home and nothing changed', () => {
+    issue('INV', 10_000, { due: '2026-11-10' });
+    const home = counted();
+    const first = visit(home.db);
+    expect(home.seen.queries).toBeGreaterThan(0);
+    home.seen.queries = 0;
+    expect(visit(home.db)).toEqual(first);
+    expect(home.seen.queries).toBe(0);
+  });
+
+  it('reads again after a change to the records', () => {
+    const a = issue('INV', 10_000, { due: '2026-11-10' });
+    expect(visit(db).owed).toBe(10_000);
+    pay.record({ customerId: tendai, amount: 4_000, dateReceived: todayText(), method: 'cash', otherDescription: '', parts: [{ invoiceId: a, amount: 4_000 }], separate: false });
+    expect(visit(db).owed).toBe(6_000);
+  });
+
+  it('reads again on a new day, when Invoices fall overdue', () => {
+    const a = issue('INV', 10_000, { due: '2026-11-03' });
+    expect(visit(db).needsYou).toEqual([]);
+    now = day('2026-11-04');
+    expect(visit(db).needsYou.map((x) => x.key)).toEqual([`overdue-${a}`]);
   });
 });

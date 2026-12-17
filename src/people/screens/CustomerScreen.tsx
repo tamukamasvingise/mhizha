@@ -5,21 +5,22 @@ import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
 import { DocumentList, useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeClosing } from '../../ui/leave';
 import { customerOwes } from '../../ledger';
 import type { OpeningItem } from '../../opening';
 import { AddOpeningSheet, OpeningItemSheet, OpeningList, useOpenings } from '../../opening/screens/OpeningParts';
 import { HeldForCustomer } from '../../payments/screens/CreditParts';
 import { useDb } from '../../shell/Records';
-import { DateField, List, Row, Section, SmallButton, useToast } from '../../ui/forms';
+import { DateField, List, Row, Section, SmallButton, useFormFocus, useToast } from '../../ui/forms';
 import { TextField } from '../../ui/fields';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
-import { addressLine, phoneText, type Customer, type Note } from '..';
+import { addressLine, phoneText, type Customer, type Note, type People } from '..';
 import { callLink, whatsappFor, whatsappLink } from '../contact';
 import { openLink, styles, usePeople, type Nav } from './common';
 import { jobStatusWord } from './JobScreen';
-import { syncReminders } from '../../reminders/expo';
+import { syncRemindersIfChanged } from '../../reminders/expo';
 import { useReminderPermission } from '../../reminders/screens/Reminders';
 
 // One Customer: Call and WhatsApp first, the money held for them (Deposits
@@ -36,12 +37,13 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const reminders = useReminderPermission();
   // A follow-up set, done or undone, or the Customer archived: the phone's reminders follow.
   useEffect(() => {
-    if (changes > 0) syncReminders(db);
+    if (changes > 0) syncRemindersIfChanged(db);
   }, [changes, db]);
   const [showArchivedJobs, setShowArchivedJobs] = useState(false);
   const [noteOpen, setNoteOpen] = useState<Note | 'new' | null>(null);
   const [addingOpening, setAddingOpening] = useState(false);
   const [openingOpen, setOpeningOpen] = useState<OpeningItem | null>(null);
+  const [removing, setRemoving] = useState(false);
   const openings = useOpenings().items(id);
 
   const x = p.customer(id);
@@ -66,19 +68,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
     toast.show(`Follow-up set for ${longDate(date)}.`);
     reminders.remindersChanged();
   };
-  const followUpDone = () => {
-    const was = followUp!.dueDate;
-    p.followUpDone(id);
-    refresh();
-    const undo = {
-      label: 'Undo',
-      onPress: () => {
-        p.setFollowUp(id, was);
-        refresh();
-      },
-    };
-    toast.show('Follow-up marked done.', was >= today() ? undo : undefined);
-  };
+  const followUpDone = () => markFollowUpDone(p, id, toast, refresh);
   const archive = () => {
     p.archiveCustomer(id);
     refresh();
@@ -89,6 +79,14 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
         refresh();
       },
     });
+  };
+
+  const hasPersonalDetails = x.phones.length > 0 || x.whatsapp !== '' || x.email !== '' || addressLine(x.address) !== '';
+  const removePersonalDetails = () => {
+    p.removePersonalDetails(id);
+    setRemoving(false);
+    refresh();
+    toast.show(`${x.name}'s personal details are removed. Their Documents are kept.`);
   };
 
   return (
@@ -275,6 +273,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
         <View style={styles.group}>
           <Button label="Change details" onPress={() => nav.open({ screen: 'customer-form', id })} />
           {openings.length === 0 && !x.archived ? <Button label="Add opening balance" onPress={() => setAddingOpening(true)} /> : null}
+          {hasPersonalDetails ? <Button label="Remove personal details" onPress={() => setRemoving(true)} /> : null}
           {x.archived ? (
             <Button
               label="Bring back from the archive"
@@ -327,10 +326,37 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           nav.open({ screen: 'payment', customerId: id });
         }}
       />
+      <Sheet visible={removing} title="Remove personal details?" onClose={() => setRemoving(false)}>
+        <Text style={[parts.body, { color: c.fg }]}>
+          Their phone numbers, WhatsApp, email and addresses, Sites included, are removed.
+        </Text>
+        <Text style={[parts.body, { color: c.fg }]}>Their name and Issued Documents stay, as records must be kept.</Text>
+        <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This can't be undone.`}</Text>
+        <Button danger label="Remove personal details" onPress={removePersonalDetails} />
+        <Button label="Keep details" onPress={() => setRemoving(false)} />
+      </Sheet>
       {reminders.sheet}
       {toast.view}
     </View>
   );
+}
+
+/**
+ * Marks a Customer's follow-up done and says so, with Undo while its date has
+ * not passed. `changed` runs after each change, for the screen and the phone's reminders.
+ */
+export function markFollowUpDone(p: People, id: string, toast: { show: ReturnType<typeof useToast>['show'] }, changed: () => void) {
+  const was = p.followUp(id)!.dueDate;
+  p.followUpDone(id);
+  changed();
+  const undo = {
+    label: 'Undo',
+    onPress: () => {
+      p.setFollowUp(id, was);
+      changed();
+    },
+  };
+  toast.show('Follow-up marked done.', was >= today() ? undo : undefined);
 }
 
 function details(x: Customer): [string, string][] {
@@ -370,11 +396,16 @@ function NoteSheet({
       else if (note) p.updateNote(note.id, text);
       onSaved(note === 'new' ? 'Note added.' : 'Note changed.');
     });
+  const form = useFormFocus(['note'], save);
+  const leave = useAskBeforeClosing(note !== null, text, onClose);
   return (
-    <Sheet visible={note !== null} title={note === 'new' ? 'Add a note' : 'Change the note'} onClose={onClose}>
-      <TextField label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
-      <Button primary label="Save note" onPress={save} />
-    </Sheet>
+    <>
+      <Sheet visible={note !== null} title={note === 'new' ? 'Add a note' : 'Change the note'} onClose={leave.close}>
+        <TextField {...form.field('note')} label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
+        <Button primary label="Save note" onPress={save} />
+      </Sheet>
+      {leave.view}
+    </>
   );
 }
 

@@ -14,8 +14,8 @@ import { addressLine, phoneText } from '../people';
 import { InputError } from '../core';
 import { businessDetails } from '../setup/store';
 import { numbers } from '../numbers';
-import { creditLots, creditTaken, useCredit } from '../documents/credit';
-import { depositLots, useLots } from '../documents/deposits';
+import { creditLots, creditTaken, takeCredit } from '../documents/credit';
+import { depositLots, takeLots } from '../documents/deposits';
 import { issueMoneyDocument, listed, type Reentry } from '../documents/receipts';
 import { reentryProblems } from '../reentry/records';
 
@@ -75,7 +75,10 @@ function origins(xs: readonly { number: string | null; dateReceived: string }[])
   const words: string[] = [];
   for (const x of xs) {
     const w = x.number === null ? `the opening balance (${shortDate(x.dateReceived)})` : `${x.number} (${shortDate(x.dateReceived)})`;
-    if (!seen.has(w)) (seen.add(w), words.push(w));
+    if (!seen.has(w)) {
+      seen.add(w);
+      words.push(w);
+    }
   }
   return listed(words);
 }
@@ -277,8 +280,8 @@ export function refunds(db: Db, clock: () => number) {
           reason: input.reason.trim(),
         });
         const to = { kind: 'refund' as const, id: doc.id, entryId };
-        if (input.from.kind === 'deposit') useLots(db, input.from.quotationId, input.amount, to);
-        else useCredit(db, input.customerId, input.amount, to);
+        if (input.from.kind === 'deposit') takeLots(db, input.from.quotationId, input.amount, to);
+        else takeCredit(db, input.customerId, input.amount, to);
         db.insert('refund', {
           customer_id: input.customerId,
           document_id: doc.id,

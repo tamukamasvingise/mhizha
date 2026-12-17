@@ -1,7 +1,7 @@
 // The numbered upgrade steps. Forward only: a released step is never edited or
 // removed; a change is a new step with the next number. Steps never delete the
 // User's records.
-import type { SqlValue } from './sql';
+import type { Row, SqlValue } from './sql';
 
 // Every column of an Issued Document that may never change. Only its PDF file
 // may be set, once, after issuing.
@@ -43,6 +43,8 @@ export const ACCOUNTS_AT_STEP_7: Record<string, { name: string; normal: 'debit' 
 export type StepContext = {
   exec(sql: string): void;
   run(sql: string, params?: readonly SqlValue[]): void;
+  /** Reads rows, as when a step works over the tables already there. */
+  all(sql: string, params?: readonly SqlValue[]): Row[];
   installId: string;
   appVersion: string;
   /** The time now, UTC, ISO 8601. */
@@ -68,6 +70,26 @@ export function recordColumns({ deletable = false } = {}): string {
     ...(deletable ? ['deleted_at TEXT'] : []),
   ].join(',\n  ');
 }
+
+/**
+ * The triggers that keep `records_changed` (step 19) at the latest
+ * `changed_at` of a table of the User's records. A step that adds such a
+ * table runs these for it too.
+ */
+export function movesLastChange(table: string): string {
+  return ['INSERT', 'UPDATE']
+    .map(
+      (on) => `CREATE TRIGGER ${table}_moves_last_change_${on.toLowerCase()} AFTER ${on} ON ${table}
+BEGIN UPDATE records_changed SET at = NEW.changed_at WHERE at IS NULL OR at < NEW.changed_at; END;`,
+    )
+    .join('\n');
+}
+
+// The tables at step 19 that are not the User's records (logs, the install
+// row, the update check, the Backup answers, the Review's period rows and the
+// Restore records): a change to them is no reason to back up. A copy, as
+// released steps never change; src/reminders keeps the live list.
+const NOT_RECORDS_AT_STEP_19 = ['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period', 'restore', 'restore_missing'];
 
 export const steps: readonly Step[] = [
   {
@@ -981,6 +1003,113 @@ UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
          ORDER BY effective_from DESC, rowid DESC LIMIT 1`,
         [ctx.newId(), ctx.installId, now, now],
       );
+    },
+  },
+  {
+    to: 19,
+    name: 'The time of the last change to the records',
+    run(ctx) {
+      // One stored time, so the Backup check reads one value instead of every
+      // table: the latest changed_at of the User's records. Triggers move it
+      // on each change; it starts at the latest change already made.
+      const tables = ctx
+        .all(
+          `SELECT m.name FROM sqlite_master m WHERE m.type = 'table'
+           AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) c WHERE c.name = 'changed_at') ORDER BY m.name`,
+        )
+        .map((r) => String(r.name))
+        .filter((t) => !NOT_RECORDS_AT_STEP_19.includes(t));
+      ctx.exec(`
+CREATE TABLE records_changed (
+  one_row INTEGER PRIMARY KEY CHECK (one_row = 1),
+  at TEXT
+) STRICT;
+INSERT INTO records_changed (one_row, at)
+  SELECT 1, max(at) FROM (${tables.map((t) => `SELECT max(changed_at) AS at FROM ${t}`).join(' UNION ALL ')});
+${tables.map(movesLastChange).join('\n')}
+`);
+    },
+  },
+  {
+    to: 20,
+    name: 'Payment terms',
+    run(ctx) {
+      // The Business sets how many days after issue an Invoice is due when the
+      // Draft gives no due date. Issued Invoices keep the due dates they have.
+      ctx.exec(`
+ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAULT 7
+  CHECK (payment_due_days BETWEEN 0 AND 365);
+`);
+    },
+  },
+  {
+    to: 21,
+    name: 'running figures for the ledger',
+    run(ctx) {
+      // Running figures (debits less credits) per account and Customer, so a
+      // money save checks its balances without re-reading the whole journal.
+      // A trigger keeps them in step with every journal line, inside the same
+      // save: a save that fails leaves them unchanged. '' stands for no Customer.
+      ctx.exec(`
+CREATE TABLE ledger_balance (
+  account_code TEXT NOT NULL REFERENCES account (code),
+  customer_key TEXT NOT NULL,
+  balance INTEGER NOT NULL,
+  PRIMARY KEY (account_code, customer_key)
+) STRICT;
+INSERT INTO ledger_balance (account_code, customer_key, balance)
+  SELECT account_code, coalesce(customer_id, ''), sum(debit) - sum(credit) FROM journal_line
+  GROUP BY account_code, coalesce(customer_id, '');
+CREATE TRIGGER journal_line_running_figures AFTER INSERT ON journal_line
+BEGIN
+  INSERT INTO ledger_balance (account_code, customer_key, balance)
+    VALUES (NEW.account_code, coalesce(NEW.customer_id, ''), NEW.debit - NEW.credit)
+    ON CONFLICT (account_code, customer_key) DO UPDATE SET balance = balance + excluded.balance;
+END;
+`);
+    },
+  },
+  {
+    to: 22,
+    name: 'Indexes for Home, the Documents list and the money figures',
+    run(ctx) {
+      // Only indexes: no record changes. A Draft's lines in order; follow-ups
+      // still to do by due date (Home's Needs you); the money figures summed by
+      // account; and, for the summaries and suggestions to come, Payments and
+      // Issued Documents by date and the lines that came from a Price list item.
+      ctx.exec(`
+CREATE INDEX document_line_position ON document_line (document_id, position);
+CREATE INDEX follow_up_due ON follow_up (due_date) WHERE done_at IS NULL;
+CREATE INDEX journal_line_account ON journal_line (account_code);
+CREATE INDEX payment_date ON payment (date_received);
+CREATE INDEX document_issue_date ON document (type, issue_date) WHERE number IS NOT NULL;
+CREATE INDEX document_line_price_item ON document_line (price_list_item_id) WHERE price_list_item_id IS NOT NULL;
+`);
+    },
+  },
+  {
+    to: 23,
+    name: 'this phone, and copies of backups to a folder',
+    run(ctx) {
+      // `this_phone` belongs to the phone, not to the records: a Restore keeps
+      // this phone's row in place of the Backup's. Its ID tells the phones
+      // that use the same records apart. The folder the User picked for copies
+      // of backups (an Android folder address), when the last copy was
+      // written there, and why the last try failed ('gone': the folder can't
+      // be found; 'failed': anything else). `restore.from_phone` is the phone
+      // a restored Backup was made on.
+      ctx.exec(`
+CREATE TABLE this_phone (
+  one_row INTEGER PRIMARY KEY CHECK (one_row = 1),
+  id TEXT NOT NULL CHECK (length(id) = 36),
+  backup_folder TEXT,
+  backup_folder_name TEXT,
+  copy_made_at TEXT,
+  copy_problem TEXT CHECK (copy_problem IN ('gone', 'failed'))
+) STRICT;
+ALTER TABLE restore ADD COLUMN from_phone TEXT;
+`);
+      ctx.run('INSERT INTO this_phone (one_row, id) VALUES (1, ?)', [ctx.newId()]);
     },
   },
 ];

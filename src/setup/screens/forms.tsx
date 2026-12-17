@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { refusal, wholeNumber } from '../../core';
 import type { Db } from '../../db';
 import { Choice, FieldGroup, TextField, Toggle } from '../../ui/fields';
+import { useFormFocus } from '../../ui/forms';
 import { Button, Tappable, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from '../colour';
 import { longDate, MONTHS, todayAt, type PlainDate } from '../../dates';
+import { expoPictures } from '../expoPictures';
 import { fileText, fileUri, keepSignature, pickPicture } from '../files';
 import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from '../period';
 import { SalesBeforeStartForm } from '../../opening/screens/OpeningParts';
@@ -36,7 +38,7 @@ import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } fr
 import { people, type Address } from '../../people';
 import { untagged } from '../../people/phones';
 import { AddressFields } from '../../people/screens/AddressFields';
-import { PhoneList } from '../../people/screens/PhoneList';
+import { PhoneList, phoneKeys } from '../../people/screens/PhoneList';
 import { clearFixed, stepProblems, type StepId } from '../wizard';
 import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from '../setupForm';
 
@@ -63,9 +65,13 @@ export function useSetupForm(db: Db) {
     () => theUser(db) ?? { name: '', phones: [untagged('')], position: '', signatureFileId: null },
   );
   const [validDays, setValidDays] = useState(() => String(business.quotationValidDays));
+  const [dueDays, setDueDays] = useState(() => String(business.paymentDueDays));
   // The open form's More details, so Save can open it at a field left wrong.
   const moreRef = useRef<MoreDetails | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  // The page's Save, run by the last field's Done; and how many Saves were refused, so the page lands on the first problem.
+  const done = useRef<() => void>(() => {});
+  const [refusals, setRefusals] = useState(0);
 
   /** `fixed` names the fields typed in, when not every field of `change`. */
   const edit = (change: Partial<BusinessDetails>, fixed: object = change) => {
@@ -86,6 +92,12 @@ export function useSetupForm(db: Db) {
 
   /** Checks and saves one step. False, with the errors shown, if something must be fixed first. */
   function commit(step: StepId | 'allBusiness'): boolean {
+    const ok = commitStep(step);
+    if (!ok) setRefusals((n) => n + 1);
+    return ok;
+  }
+
+  function commitStep(step: StepId | 'allBusiness'): boolean {
     setErrors({});
     if (step === 'allBusiness') return saveBusiness(problemsWith(business));
     if (step === 'business' || step === 'contact') {
@@ -106,7 +118,7 @@ export function useSetupForm(db: Db) {
       return !problem;
     }
     if (step === 'validity') {
-      const read = validityFrom(validDays, business);
+      const read = validityFrom({ validDays, dueDays }, business);
       if (!read.ok) {
         setErrors(read.problems);
         return false;
@@ -157,11 +169,29 @@ export function useSetupForm(db: Db) {
   };
 
   return {
-    db, moreRef, business, edit, user, editUser, validDays, setValidDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit,
+    db, moreRef, business, edit, user, editUser, validDays, setValidDays, dueDays, setDueDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit, done, refusals,
   };
 }
 
 export type SetupForm = ReturnType<typeof useSetupForm>;
+
+/**
+ * A setup page's keyboard order (see `useFormFocus`): Next goes down `order`,
+ * the last field's Done runs the page's Save, and a refused Save lands on the
+ * first field with a problem.
+ */
+function usePageFocus(form: SetupForm, order: readonly string[], untyped?: readonly string[]) {
+  const focus = useFormFocus(order, () => form.done.current(), untyped);
+  const shown = useRef(form.refusals);
+  useEffect(() => {
+    if (form.refusals === shown.current) return;
+    shown.current = form.refusals;
+    // A problem with the phone list as a whole shows under the first number.
+    const { errors } = form;
+    focus.showFirst({ ...(errors.phones ? { 'phones.0': errors.phones } : {}), ...errors });
+  });
+  return focus;
+}
 
 /** The User's problems by field, with a phone's problem on its own field. */
 function userErrors(u: UserDetails): Errors | null {
@@ -226,24 +256,33 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
     check: () => problemsWith(b),
   });
   form.moreRef.current = more;
+  const focus = usePageFocus(form, [
+    ...(naming ? ['name'] : []),
+    ...(contact ? [...phoneKeys(b.phones), 'address.lines', 'address.suburb', 'address.city'] : []),
+  ]);
+  const sheet = useFormFocus(
+    [...(naming ? ['tradingAs', 'whatWeDo'] : []), ...(contact ? ['address.building', 'email', 'taxNumber'] : [])],
+    () => more.done(),
+  );
   return (
     <>
       {naming ? (
-        <TextField label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
+        <TextField {...focus.field('name')} label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
       ) : null}
       {part === 'name' ? <LogoPicker form={form} /> : null}
       {contact ? (
         <>
-          <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} error={errors.phones} />
-          <AddressFields {...addressProps} parts={['lines', 'suburb', 'city']} />
+          <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} error={errors.phones} focus={focus.field} />
+          <AddressFields {...addressProps} parts={['lines', 'suburb', 'city']} order={focus.field} />
         </>
       ) : null}
       <MoreDetailsRow more={more} />
       <MoreDetailsSheet more={more}>
         {naming ? (
           <>
-            <TextField label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
+            <TextField {...sheet.field('tradingAs')} label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
             <TextField
+              {...sheet.field('whatWeDo')}
               label="What you do"
               hint={'For example "Plumbing, tiling and building"'}
               value={b.whatWeDo}
@@ -253,8 +292,9 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
         ) : null}
         {contact ? (
           <>
-            <AddressFields {...addressProps} parts={['building']} />
+            <AddressFields {...addressProps} parts={['building']} order={sheet.field} />
             <TextField
+              {...sheet.field('email')}
               label="Email"
               value={b.email}
               onChange={(email) => edit({ email })}
@@ -263,7 +303,7 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
               keyboardType="email-address"
               autoCapitalize="none"
             />
-            <TextField label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
+            <TextField {...sheet.field('taxNumber')} label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
           </>
         ) : null}
       </MoreDetailsSheet>
@@ -274,31 +314,48 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
 /** Settings › You: the User's name, phones, position and signature. */
 export function YouForm({ form }: { form: SetupForm }) {
   const { user: u, editUser, errors } = form;
+  const focus = usePageFocus(form, ['name', ...phoneKeys(u.phones), 'position']);
   return (
     <>
-      <TextField label="Your name" value={u.name} onChange={(name) => editUser({ name })} error={errors.name} autoCapitalize="words" />
-      <PhoneList phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} error={errors.phones} />
-      <TextField label="Position" hint="Printed under your signature" value={u.position} onChange={(position) => editUser({ position })} autoCapitalize="words" />
+      <TextField {...focus.field('name')} label="Your name" value={u.name} onChange={(name) => editUser({ name })} error={errors.name} autoCapitalize="words" />
+      <PhoneList phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} error={errors.phones} focus={focus.field} />
+      <TextField {...focus.field('position')} label="Position" hint="Printed under your signature" value={u.position} onChange={(position) => editUser({ position })} autoCapitalize="words" />
       <SignatureForm form={form} />
     </>
   );
 }
 
-/** Settings › Documents: how many days a new Quotation is valid for. */
+/** Settings › Documents: how many days a new Quotation is valid for, and how many days after issue a new Invoice is due. */
 export function ValidityForm({ form }: { form: SetupForm }) {
-  const { validDays, setValidDays, errors, setErrors } = form;
+  const { validDays, setValidDays, dueDays, setDueDays, errors, setErrors } = form;
+  const focus = usePageFocus(form, ['quotationValidDays', 'paymentDueDays']);
   return (
-    <TextField
-      label="Quotations are valid for"
-      hint="Days from the issue date"
-      value={validDays}
-      onChange={(t) => {
-        setValidDays(t);
-        setErrors({});
-      }}
-      error={errors.quotationValidDays}
-      keyboardType="number-pad"
-    />
+    <>
+      <TextField
+        {...focus.field('quotationValidDays')}
+        label="Quotations are valid for"
+        hint="Days from the issue date"
+        value={validDays}
+        onChange={(t) => {
+          setValidDays(t);
+          setErrors({});
+        }}
+        error={errors.quotationValidDays}
+        keyboardType="number-pad"
+      />
+      <TextField
+        {...focus.field('paymentDueDays')}
+        label="Payment due after"
+        hint="Days after issue; 0 means the same day"
+        value={dueDays}
+        onChange={(t) => {
+          setDueDays(t);
+          setErrors({});
+        }}
+        error={errors.paymentDueDays}
+        keyboardType="number-pad"
+      />
+    </>
   );
 }
 
@@ -311,7 +368,7 @@ export function LogoPicker({ form }: { form: SetupForm }) {
     let problem: string | null;
     try {
       // The pick settles first; reading it then throws its refusal, if any, for notSaved to give back.
-      const picked = await pickPicture(db, 'logo').then(
+      const picked = await pickPicture(db, 'logo', expoPictures).then(
         (x) => () => x,
         (e: unknown) => () => {
           throw e;
@@ -354,6 +411,7 @@ export function LookForm({ form }: { form: SetupForm }) {
   const [own, setOwn] = useState(premade ? '' : b.brandColour);
   const colour = parseColour(b.brandColour);
   const textColour = colour ? textColourFor(colour) : null;
+  const focus = usePageFocus(form, ['brandColour']);
   return (
     <>
       <View style={local.field} accessibilityRole="radiogroup" accessibilityLabel="Brand colour">
@@ -382,6 +440,7 @@ export function LookForm({ form }: { form: SetupForm }) {
         <Text style={[parts.small, { color: c.label }]}>{premade ? `Chosen: ${premade.name}` : 'Chosen: your own colour'}</Text>
       </View>
       <TextField
+        {...focus.field('brandColour')}
         label="Or your own colour"
         hint="Its code, such as #0F766E."
         value={own}
@@ -418,20 +477,23 @@ export function LookForm({ form }: { form: SetupForm }) {
 
 export function PaymentForm({ form }: { form: SetupForm }) {
   const { business: b, edit } = form;
+  const focus = usePageFocus(form, ['bankName', 'accountName', 'accountNumber', 'branch', 'mobileMoney']);
   return (
     <>
       <FieldGroup title="Bank">
-        <TextField label="Bank" value={b.bankName} onChange={(bankName) => edit({ bankName })} />
-        <TextField label="Account name" value={b.accountName} onChange={(accountName) => edit({ accountName })} />
+        <TextField {...focus.field('bankName')} label="Bank" value={b.bankName} onChange={(bankName) => edit({ bankName })} />
+        <TextField {...focus.field('accountName')} label="Account name" value={b.accountName} onChange={(accountName) => edit({ accountName })} />
         <TextField
+          {...focus.field('accountNumber')}
           label="Account number"
           value={b.accountNumber}
           onChange={(accountNumber) => edit({ accountNumber })}
           keyboardType="number-pad"
         />
-        <TextField label="Branch" value={b.branch} onChange={(branch) => edit({ branch })} />
+        <TextField {...focus.field('branch')} label="Branch" value={b.branch} onChange={(branch) => edit({ branch })} />
       </FieldGroup>
       <TextField
+        {...focus.field('mobileMoney')}
         label="Mobile money"
         hint={'For example "EcoCash 077 123 4567"'}
         value={b.mobileMoney}
@@ -494,9 +556,11 @@ export function SignatureForm({ form }: { form: SetupForm }) {
 export function NumbersForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, numbers, setNumbers, errors } = form;
+  const counters = documentNumbers(db).counters();
+  const focus = usePageFocus(form, counters.filter((x) => !x.locked).map((x) => x.type));
   return (
     <>
-      {documentNumbers(db).counters().map((counter) => {
+      {counters.map((counter) => {
         const name = DOCUMENT_TYPES[counter.type].plural;
         if (counter.locked)
           return (
@@ -504,7 +568,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
               <Text style={[local.label, { color: c.fg }]}>{`First ${name.slice(0, -1)} number`}</Text>
               <Text style={[parts.body, { color: c.fg }]}>{formatNumber(counter.prefix, counter.startingNumber)}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                {`Locked: ${name} have been Issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
+                {`Locked: ${name} have been issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
               </Text>
             </View>
           );
@@ -512,6 +576,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
         const n = wholeNumber(text);
         return (
           <TextField
+            {...focus.field(counter.type)}
             key={counter.type}
             label={`First ${name.slice(0, -1)} number`}
             hint={n ? `Printed as ${formatNumber(counter.prefix, n)}` : 'Fixed once you issue the first one.'}
@@ -529,6 +594,8 @@ export function NumbersForm({ form }: { form: SetupForm }) {
 export function StartForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, start, setStart, errors } = form;
+  // A wrong date is one problem, "start", shown under the three; Save lands on the Day.
+  const focus = usePageFocus(form, ['start', 'start.month', 'start.year']);
   if (startDateLocked(db))
     return (
       <View accessible style={local.field}>
@@ -542,13 +609,13 @@ export function StartForm({ form }: { form: SetupForm }) {
     <>
       <View style={local.dateRow}>
         <View style={local.dateDay}>
-          <TextField label="Day" value={start.day} onChange={(day) => setStart((s) => ({ ...s, day }))} keyboardType="number-pad" />
+          <TextField {...focus.field('start')} label="Day" value={start.day} onChange={(day) => setStart((s) => ({ ...s, day }))} keyboardType="number-pad" />
         </View>
         <View style={local.dateDay}>
-          <TextField label="Month" value={start.month} onChange={(month) => setStart((s) => ({ ...s, month }))} keyboardType="number-pad" />
+          <TextField {...focus.field('start.month')} label="Month" value={start.month} onChange={(month) => setStart((s) => ({ ...s, month }))} keyboardType="number-pad" />
         </View>
         <View style={local.dateYear}>
-          <TextField label="Year" value={start.year} onChange={(year) => setStart((s) => ({ ...s, year }))} keyboardType="number-pad" />
+          <TextField {...focus.field('start.year')} label="Year" value={start.year} onChange={(year) => setStart((s) => ({ ...s, year }))} keyboardType="number-pad" />
         </View>
       </View>
       <Text style={[parts.body, { color: c.fg }]}>{date ? longDate(date) : ' '}</Text>
@@ -559,8 +626,10 @@ export function StartForm({ form }: { form: SetupForm }) {
 
 /** Sales in each of the 12 months before the Start date, for the VAT warning only. */
 export function SalesForm({ form }: { form: SetupForm }) {
+  const focus = usePageFocus(form, Object.keys(form.sales));
   return (
     <SalesBeforeStartForm
+      focus={focus.field}
       texts={form.sales}
       problems={form.errors}
       onChange={(month, text) => form.setSales((x) => ({ ...x, [month]: text }))}

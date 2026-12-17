@@ -3,20 +3,22 @@ import { AppState, Text } from 'react-native';
 import { useDb } from '../../shell/Records';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { askToNotify, notifyPermission, syncReminders } from '../expo';
+import { askToNotify, notifyPermission, syncReminders, syncRemindersIfChanged } from '../expo';
 import { shouldExplain, WHY_NOTIFY } from '../permission';
 
 /**
- * Keeps the phone's reminders in step with the records: when Mhizha opens,
- * comes back to the front, and goes to the background (by then every change
- * of this visit is in).
+ * Keeps the phone's reminders in step with the records: set once when Mhizha
+ * opens, then again only when the records they depend on have changed. Screens
+ * that change a follow-up or a Backup set them straight away; leaving Mhizha
+ * catches any other change (one stored value is read, nothing is set if
+ * nothing changed).
  */
 export function useKeepRemindersSet(): void {
   const db = useDb();
   useEffect(() => {
     syncReminders(db);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active' || s === 'background') syncReminders(db);
+      if (s === 'background') syncRemindersIfChanged(db);
     });
     return () => sub.remove();
   }, [db]);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { amountText, formatUsd, type Cents, type PaymentMethod } from '../../core';
-import { longDate, shortDate, todayAt } from '../../dates';
+import { longDate, shortDate } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
@@ -9,7 +9,8 @@ import { useSignatureFirst } from '../../setup/screens/SignatureAsk';
 import { useDb } from '../../shell/Records';
 import { Choice, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
-import { DateField, List, Row, Section, SmallButton } from '../../ui/forms';
+import { DateField, FormScroll, List, Row, Section, SmallButton, useFormFocus } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, Sheet, SubTopBar, Tappable, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
@@ -18,6 +19,7 @@ import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
+import { useAskBeforeClosing, useAskBeforeLeaving } from '../../ui/leave';
 import { creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
@@ -105,7 +107,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const c = useColours();
   const p = usePeople();
   const pay = usePayments();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const customer = p.customer(customerId);
   const [payables] = useState<PayableRow[]>(() => [
     ...pay.owing(customerId).map((o): PayableRow => ({
@@ -158,6 +160,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
   const pays = again ? null : paysLine(payables);
   const [listing, setListing] = useState(false);
+  const leave = useAskBeforeLeaving({ issueDate, asCredit, typedAmount, dateReceived, method, other, ticked, changed, separate }, nav.back);
   const more = useMoreDetails({
     groups: [{ name: 'separate receipts', summary: separate ? 'Separate receipts' : '', fields: [{ key: 'separate', label: 'Separate receipts' }] }],
     check: () => ({}),
@@ -193,10 +196,17 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
     setProblems(found);
     if (Object.keys(found).length > 0) {
       AccessibilityInfo.announceForAccessibility(`Not ready. ${Object.values(found).join(' ')}`);
+      form.showFirst(found);
       return;
     }
     setChecking(true);
   };
+  // Next goes from the amount to the description; the last Done checks the Payment.
+  const form = useFormFocus(
+    ['issueDate', 'amount', 'dateReceived', 'method', 'other'],
+    toCheck,
+    ['issueDate', 'dateReceived', 'method'],
+  );
 
   if (checking) return <CheckPayment input={input} payables={payables} onChange={() => setChecking(false)} nav={nav} onProblems={(x) => {
     setProblems(x);
@@ -212,9 +222,9 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+        <FormScroll form={form} contentContainerStyle={styles.main}>
           <View style={styles.head}>
             <Text style={[parts.small, { color: c.label }]}>From</Text>
             <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
@@ -225,12 +235,13 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
             <View accessible style={[styles.notice, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`Entered again as ${again.printed}`}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                Type it as on the Customer's copy. It keeps its number.
+                {`Type it as on the Customer's copy. It keeps its number.`}
               </Text>
             </View>
           ) : null}
           {again ? (
             <DateField
+              boxRef={form.place('issueDate')}
               label={`Date ${again.printed} was issued`}
               hint={`The date on their copy, ${longDate(again.from)} to ${longDate(again.to)}`}
               value={issueDate}
@@ -268,6 +279,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           ) : null}
           {asCredit ? null : <>
               <TextField
+                {...form.field('amount')}
                 label="Amount received (US$)"
                 value={typedAmount}
                 onChange={(t) => {
@@ -278,6 +290,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 keyboardType="decimal-pad"
               />
               <DateField
+                boxRef={form.place('dateReceived')}
                 label="Date received"
                 hint="Today or an earlier day"
                 value={dateReceived}
@@ -286,6 +299,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 error={problems.dateReceived}
               />
               <Choice<PaymentMethod>
+                boxRef={form.place('method')}
                 label="How they paid"
                 options={shownMethods.map((m) => ({ value: m.code, label: m.name }))}
                 value={method}
@@ -293,7 +307,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 error={problems.method}
               />
               {method === 'other' ? (
-                <TextField label="Describe how they paid" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
+                <TextField {...form.field('other')} label="Describe how they paid" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
               ) : null}
 
               {pays && !listing ? (
@@ -320,7 +334,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 </Section>
               ) : null}
               {deposits.length > 0 && (!pays || listing) ? (
-                <Section title="Deposits on Accepted Quotations">
+                <Section title="Deposits on accepted Quotations">
                   <List>
                     {deposits.map((o, i) => (
                       <TickRow
@@ -350,7 +364,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
               {problems.business ? <ProblemText text={problems.business} /> : null}
               {paying.parts.length > 1 && !again ? <MoreDetailsRow more={more} /> : null}
           </>}
-        </ScrollView>
+        </FormScroll>
         <MoreDetailsSheet more={more}>
           <Toggle label="Separate receipts" hint="One Receipt for each Invoice or Deposit" value={separate} onChange={setSeparate} />
         </MoreDetailsSheet>
@@ -373,6 +387,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           }}
         />
       ) : null}
+      {leave.view}
     </View>
   );
 }
@@ -444,9 +459,13 @@ function ChangeAmount({
     if (!read.ok) return setError(read.problems.amount);
     onSave(read.value);
   };
+  const form = useFormFocus(['amount'], save);
+  const leave = useAskBeforeClosing(true, text, onClose);
   return (
-    <Sheet visible title={`Amount on ${item.title}`} onClose={onClose}>
+    <>
+    <Sheet visible title={`Amount on ${item.title}`} onClose={leave.close}>
       <TextField
+        {...form.field('amount')}
         label="Amount from this Payment (US$)"
         hint={limitText(item)}
         value={text}
@@ -460,6 +479,8 @@ function ChangeAmount({
       <Button primary label="Use this amount" onPress={save} />
       <Button label="Fill oldest first again" onPress={onReset} />
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 

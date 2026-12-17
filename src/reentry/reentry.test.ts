@@ -30,7 +30,7 @@ let kitchen: string;
 const on = (date: string) => {
   now = day(date);
 };
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 /** What a Restore records: the Backup of 26 Nov, restored on 3 Dec, and the numbers the User said were issued in between. */
 function restored(missing: Partial<Record<DocumentType, [number, number]>>) {
@@ -167,7 +167,7 @@ describe('Enter again an Invoice', () => {
     expect(d.numberFor(id)).toBe('INV-0004');
     expect(d.issue(id)).toBe('INV-0004');
     const inv = d.issued(id);
-    expect([inv.number, inv.issueDate, inv.dueDate, inv.reenteredOn]).toEqual(['INV-0004', '2026-11-28', '2026-11-28', '2026-12-03']);
+    expect([inv.number, inv.issueDate, inv.dueDate, inv.reenteredOn]).toEqual(['INV-0004', '2026-11-28', '2026-12-05', '2026-12-03']);
     expect(counters()).toEqual(['QUO-0001', 'INV-0006', 'REC-0001', 'REF-0001']);
     expect(customerOwes(db, tendai)).toBe(37_500);
     expect(readJournal(db).find((e) => e.source.id === id)?.accountingDate).toBe('2026-11-28');
@@ -211,7 +211,7 @@ describe('Enter again an Invoice', () => {
     d.setJob(id, kitchen);
     d.detailsLost(id, 12_345);
     expect(d.draft(id).lines.map((l) => [l.description, l.quantity, l.unitPrice])).toEqual([[DETAILS_LOST, 1_000, 12_345]]);
-    expect(DETAILS_LOST).toBe('Details lost after a restore');
+    expect(DETAILS_LOST).toBe('Details lost after a Restore');
     d.setReentryDate(id, '2026-11-27');
     d.issue(id);
     expect(d.issued(id).total).toBe(12_345);

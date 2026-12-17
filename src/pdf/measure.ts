@@ -3,7 +3,7 @@
 // pages here, from each font's own character widths, and errs on the wide side
 // so the page never holds more than was planned.
 import type { FontName } from '../setup/store';
-import { FONT_DATA, WIDTH_FIRST } from './fontData';
+import { FONT_WIDTHS, WIDTH_FIRST } from './fontWidths';
 
 export type TextStyle = {
   font: FontName;
@@ -21,7 +21,7 @@ const MISSING = 1000;
 
 function charWidth(font: FontName, ch: string): number {
   const code = ch.codePointAt(0)!;
-  const w = FONT_DATA[font]!.widths[code - WIDTH_FIRST];
+  const w = FONT_WIDTHS[font]![code - WIDTH_FIRST];
   return w ? w : MISSING;
 }
 

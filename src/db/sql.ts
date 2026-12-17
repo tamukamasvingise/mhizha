@@ -20,4 +20,9 @@ export interface SqlPlatform {
   pathOf(name: string): string;
   /** Deletes the file if it is there. The file must be closed. */
   remove(name: string): void;
+  /**
+   * Puts file `from` in place of file `to` by renaming it, which needs no free
+   * space. Both must be closed; `to`'s journal files go too.
+   */
+  replace(from: string, to: string): void;
 }

@@ -27,7 +27,7 @@ export const tutorials: readonly HelpTopic[] = [
       'Add the lines: pick items from your Price list or type your own, with how many and the price.',
       'Check the totals. Valid until, Deposit asked and Discount are under More details. Tap Issue; the first time, draw your signature.',
       'Share the PDF with the Customer, by WhatsApp or email.',
-      'Until you Issue it, a Quotation is a Draft: you can change it or delete it.',
+      'Until you issue it, a Quotation is a Draft: you can change it or delete it.',
     ],
   },
   {
@@ -82,8 +82,8 @@ export const howItWorks = [
     id: 'deposit-credit',
     title: 'Deposit and Credit',
     steps: [
-      "A Deposit is money paid before the work, on an Accepted Quotation. It stays the Customer's money until you invoice the work.",
-      'When you issue an Invoice from that Quotation, the Deposit is taken off it, up to the Invoice Total. The rest waits for the next Invoice.',
+      "A Deposit is money paid before the work, on an accepted Quotation. It stays the Customer's money until you invoice the work.",
+      'When you issue an Invoice from that Quotation, the Deposit is taken off it, up to the Invoice total. The rest waits for the next Invoice.',
       'Credit is money you hold for a Customer that is tied to no Quotation: an overpayment, or the Deposit of a Quotation that was declined or cancelled.',
       'Use Credit on an Invoice only if the Customer agrees. Mhizha issues a "Credit applied" Receipt; no new money comes in.',
       'Deposits and Credit are not counted as earned until used on an Invoice. You can also pay them back with a Refund.',
@@ -94,7 +94,7 @@ export const howItWorks = [
     title: 'Discount share',
     steps: [
       'A Discount on a Quotation is shared across the Invoices made from it.',
-      'Each Invoice takes a share worked out from its Subtotal. The last Invoice takes what is left.',
+      'Each Invoice takes a share worked out from its subtotal. The last Invoice takes what is left.',
       'You can change the share before you issue the Invoice.',
     ],
   },
@@ -115,7 +115,7 @@ export const howItWorks = [
     steps: [
       'Opening balances are money from before your Start date: what a customer owed you, or money you held for work not yet done.',
       'Add each one from your old records. They are dated on your Start date.',
-      "A customer's opening debt is paid like an Invoice when you record their Payment. Money you held becomes their Credit, or the Deposit on a new Quotation once it is Accepted.",
+      "A customer's opening debt is paid like an Invoice when you record their Payment. Money you held becomes their Credit, or the Deposit on a new Quotation once it is accepted.",
       'If one was entered wrongly, cancel it and add it again. A debt that will never be paid is written off instead, and the Write-off can be undone.',
     ],
   },
@@ -158,7 +158,7 @@ const more: readonly HelpTopic[] = [
     steps: [
       'Each version is signed with the developer’s key, so Android only installs it over Mhizha from the same developer.',
       'If that key is ever lost, or someone else carries Mhizha on, the new build cannot install over the old one.',
-      'Then make a Backup, uninstall Mhizha, install the new build and Restore your Backup.',
+      'Then make a Backup, uninstall Mhizha, install the new build and restore your Backup.',
     ],
   },
   {

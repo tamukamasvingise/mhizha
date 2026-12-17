@@ -258,7 +258,7 @@ export function openingBalances(db: Db, clock: () => number) {
         const x = item(id);
         if (x.kind !== 'credit' || x.status !== 'open') throw new InputError({ quotation: 'Nothing is left of this Credit to use.' });
         if (!depositQuotations(id).some((q) => q.id === quotationId))
-          throw new InputError({ quotation: "Pick one of this Customer's Accepted Quotations." });
+          throw new InputError({ quotation: "Pick one of this Customer's accepted Quotations." });
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
         // Dated at the Start date, as the Credit it moves is: the Deposit's

@@ -43,7 +43,7 @@ Colour rules:
 - Space: `s05` 2, `s1` 4, `s2` 8, `s3` 12, `s4` 16, `s6` 24, `s8` 32 (dp).
 - Type (sp): `s` 14, `m` 16 (body), `l` 24 (step question), `xl` 32 (the big figure, weight 700). Line height 1.4 times. At most three sizes on a screen. System font (Roboto); PDF fonts are separate.
 - Icons: 20 (`icon`), 18 in buttons and rows (`iconS`); Lucide-style outline, stroke 2, round caps and joins. The mark is 22.
-- Touch: every target at least 44x44 (`touch`). Amounts: tabular figures, weight 600, right-aligned.
+- Touch: every target at least 48x48 (`touch`). Amounts: tabular figures, weight 600, right-aligned.
 
 ## Shell (App shell)
 
@@ -71,17 +71,19 @@ Colour rules:
 - Settings pages (Your business, Document numbers, Start date, Accounting period): sub screen with back, a `label` line, the same fields as in setup, then Save and a "✓ Saved" line read out to screen readers.
 - Brand colour swatches show the Business's own colours (its data, not tokens), each a 36dp circle with an `input` border inside a 48dp target, the chosen one ringed in `fg`. A signature is shown on white, as on paper.
 - Settings: sections with a 14/600 `label` heading over a list. A row that opens a sub screen ends in a `label` chevron.
-- Text field: a 14/600 label above, an optional 14 `label` hint, then the input: min 44, radius 8, 1px `input` border, 3px `ring` border while typing. An error shows under it in `bad` with "! " and the border turns `bad`.
+- Text field: a 14/600 label above, an optional 14 `label` hint, then the input: min 48, radius 8, 1px `input` border, 3px `ring` border while typing. An error shows under it in `bad` with "! " and the border turns `bad`.
+- Keyboard order (`useFormFocus` and `FormScroll` in `src/ui/forms.tsx`): each field's keyboard key says Next and goes to the field below; the last field's Done saves the form, or closes More details on its page. Where Save makes something that can't be undone (Issue, Refund, Cancel, Write off), Done only checks or puts the keyboard away. A Save with problems scrolls to the first field with one and focuses it. The focused field stays above the keyboard.
 - Toast: `toast` on the page's bottom, radius 8, 16 text in `toastFg`, an optional action such as Undo at the right; read out by screen readers; gone after 5 s.
+- Add from Price list (the lines step): a search field over the items, matching every word typed; the items on the most lines in the last 90 days first, then the rest by name.
 - Price list (Settings > Documents and money): rows of name (16/600) with the price at the right (16/600, tabular) and "per day" under it; tap a row to change or delete it in a sheet; "Add an item" (primary) under the list.
 - Section: a 14/600 `label` heading with an optional small button at its right, then its list or a `label` line saying what goes there.
-- Small button: min 44, radius 8, 1px `input` border, `surface`, optional 18 icon, 16/600 text. For actions beside a heading (Add Job) and Call / WhatsApp.
-- Choice: pills min 44, radius 999; the chosen one `sel` with a `brand` border, `selFg` bold text and a "✓ " prefix; read out as radio buttons.
+- Small button: min 48, radius 8, 1px `input` border, `surface`, optional 18 icon, 16/600 text. For actions beside a heading (Add Job) and Call / WhatsApp.
+- Choice: pills min 48, radius 999; the chosen one `sel` with a `brand` border, `selFg` bold text and a "✓ " prefix; read out as radio buttons.
 - Date field: looks like a text field, shows the long date ("27 November 2026") or "Not set" in `label`, with a calendar icon; opens the phone's calendar.
 - Customers tab: a search field (name or phone), then the Customers by name with their first Site and "Follow up due". "Show archived" appears once one is archived.
 - Customer screen (sub screen): kind, the name at 24/700, Call and WhatsApp; then Follow up on, Jobs, Notes, Sites, Documents, Contact details, and Change details / Archive at the end.
 - Job screen (sub screen): Customer and Site, the title at 24/700, its status in words ("✓ Done. Work finished 20 November 2026."), Mark Job Done (primary) and Mark Job Dropped, or Open the Job again. Done asks for the date work finished in a sheet: today by default, no later day.
-- Home: "Customers owe you" (32/700) is the one big figure. Under it the VAT notice (until Got it), the Open review card while a Review waits (a Notice: "Your October review is ready: 4 items", Open review; never a pop-up), then a "Needs you" section: a list of rows (follow-ups due, overdue Invoices, Quotations expired or waiting for an answer), each opening its Customer or Document; an overdue row ends in "! Overdue" in `bad`.
+- Home: "Customers owe you" (32/700) is the one big figure. Under it the VAT notice (until Got it), the Open review card while a Review waits (a Notice: "Your October review is ready: 4 items", Open review; never a pop-up), then a "Needs you" section: a list of rows (follow-ups due, overdue Invoices, Quotations expired or waiting for an answer), each opening its Customer or Document; an overdue row ends in "! Overdue" in `bad`. Under each row's text sits its one main action as a small button, the same action as on the record's own screen: Mark follow-up done, Record Payment (overdue Invoice), Make a Revision (expired Quotation), Share PDF (Quotation waiting for an answer), Back up.
 - Notice: a grey card (`surface`, 1px `line` border, radius 8, padding 12) with a bold 16/600 title, a 16 body line, then its buttons. No warning colour.
 - Money tab: a Dates choice (This month, Last month, This year, Choose dates with From and To date fields), a panel with "Money received, <dates>" and the big figure (32/700), its split by money account and what was taken off in `label`; then "Invoiced sales in these dates", an "On <last day>" section (Customers owe you, Deposits you hold, Credit you hold, amounts right-aligned) and the "VAT limit" section (the notice once a level is reached, the 12-month total and what it means). Never profit or cash in hand. At the end, a "Review" section with one row that opens the Review at any time.
 - Review (sub screen, "October review"): a `label` line with the dates and that nothing is locked, then one Notice-style card per item: its plain sentence (16) and its answers as small buttons, wrapping. Finished date and Write-off ask in a sheet; a plain answer shows a toast ("Kept: Still working."). Nothing left: a card "✓ Review finished on <date>". Before the first period ends: the empty state "No review yet" with the day it is ready.
@@ -90,17 +92,17 @@ Colour rules:
 
 A hard rule for every line the User reads. A `${…}` value counts as one word. `src/copy/words.test.ts` reads every lead and hint in the screens and in Help and fails on a lead over 12 words or a hint over 8. Loss warnings are listed in `src/copy/allowList.ts`, and checked to 20 words.
 
-- Tone: natural, professional, the way a person would say it. Speak to the User as "you". No exaggeration, no over-promising, no filler. Glossary terms keep their capitals (Deposit, Credit, Receipt); everyday words replace inside ones where they do the job ("Use US$50 of their Credit", not "applied"). Never say what Mhizha does inside, except in a loss warning.
+- Tone: natural, professional, the way a person would say it. Speak to the User as "you". No exaggeration, no over-promising, no filler. Glossary terms keep their capitals (Deposit, Credit, Receipt) only where they name the defined thing, and everyday uses take none (see the note on capitals in GLOSSARY.md); everyday words replace inside ones where they do the job ("Use US$50 of their Credit", not "applied"). Never say what Mhizha does inside, except in a loss warning.
 - Leads: the grey line under a screen or sheet title. One sentence, at most 12 words, saying what the screen is for, and only where the title does not already say it. Most screens have none.
 - Hints: at most 8 words, and only for an example (For example "Kitchen rewiring"), a format, or a limit the User would otherwise meet only as an error. A hint never repeats its label or explains how Mhizha works.
 - Hints with numbers (Deposit to apply, Credit to apply, Discount share, Amount from this Payment): only the fact and its numbers ("US$200 Deposit held on QUO-0004."). The explanation goes to Help.
 - Messages (empty states, toasts, sheet bodies): at most 12 words. Errors end "Try again, or send a problem report."
 - Loss warnings: lines that stop records or money being lost (the backup password can't be recovered, Restore replaces what is on the phone, Cancel can't be undone). Up to two short sentences, at most 20 words, always on screen, never moved to Help. The Issue confirm lines of Quotations, Invoices and Refunds are loss warnings.
-- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation. The link (`src/help/HowThisWorks.tsx`) is 14/600 underlined `fg`, 44dp tall; its topic opens over the screen, which keeps its typing, and the screen's sheets hide until Back.
+- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation. The link (`src/help/HowThisWorks.tsx`) is 14/600 underlined `fg`, 48dp tall; its topic opens over the screen, which keeps its typing, and the screen's sheets hide until Back.
 
 ## Rule changes
 
-None.
+- Titles shrink, then wrap (approved by the Owner, 2026-12-17, ticket R2-2): top bar titles and tab names use `shrinkThenWrap` (`src/ui/parts.tsx`). At large system text sizes they shrink to 80% of their size, which may fall below the type scale, then wrap to a second line, so they are never cut off.
 
 Notes against the Should rules:
 

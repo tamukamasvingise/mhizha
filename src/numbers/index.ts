@@ -85,7 +85,7 @@ export function numbers(db: Db) {
       if (!Number.isInteger(n) || n < 1 || n > MAX_STARTING_NUMBER)
         throw new InputError({ number: `Enter a whole number from 1 to ${MAX_STARTING_NUMBER}.` });
       if (counter(type).locked)
-        throw new InputError({ number: `${DOCUMENT_TYPES[type].plural} have been Issued, so their numbers can no longer change.` });
+        throw new InputError({ number: `${DOCUMENT_TYPES[type].plural} have been issued, so their numbers can no longer change.` });
       db.update('document_counter', idOf(type), { starting_number: n });
     },
 

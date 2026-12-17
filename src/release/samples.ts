@@ -17,6 +17,8 @@ import { noAddress, people, untagged } from '../people';
 import { addPriceItem } from '../prices/priceList';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { countingBytes, signedUser } from '../testing';
+import { fillLarge } from '../speed/largeRecords';
+import { describeTimings, timeBusyScreens } from '../speed/timings';
 
 export const SAMPLES_DIR = join(__dirname, 'samples');
 
@@ -96,6 +98,24 @@ export function makeSample(file: string, appVersion: string): void {
     recordBackupAnswer(db, true, clock());
   } finally {
     db.close();
+  }
+}
+
+/**
+ * Makes the large sample (ticket 08) at `file`, a new file, and returns the
+ * times of the busy screens over it on this computer, as CI prints them.
+ */
+export function makeLargeSample(file: string): string[] {
+  if (existsSync(file)) throw new Error(`${file} is already there; the large sample is made in a new file`);
+  mkdirSync(dirname(file), { recursive: true });
+  const time = { now: 0 };
+  const opened = openDatabase({ platform: nodePlatform(dirname(file)), name: basename(file), appVersion: 'large-sample', random: countingBytes, clock: () => time.now });
+  if (!opened.ok) throw new Error(`could not make the large sample: ${opened.problem}`);
+  try {
+    fillLarge(opened.db, time);
+    return describeTimings(timeBusyScreens(opened.db, () => time.now, () => performance.now()));
+  } finally {
+    opened.db.close();
   }
 }
 

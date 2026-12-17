@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestoreScreen } from '../../backup/screens/RestoreScreen';
 import { untagged, type Phone } from '../../people/phones';
-import { PhoneList } from '../../people/screens/PhoneList';
+import { PhoneList, phoneKeys } from '../../people/screens/PhoneList';
 import { useDb } from '../../shell/Records';
 import { TextField } from '../../ui/fields';
 import { Icon, Mark } from '../../ui/Icon';
-import { Button, styles as parts } from '../../ui/parts';
+import { Button, Covered, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
 import { FormError, today } from './forms';
-import { phoneHasLock, unlockWithPhone } from '../lock';
+import { useFormFocus } from '../../ui/forms';
+import { hideScreensWhenLocked, phoneHasLock, unlockWithPhone } from '../lock';
 import { finishQuickStart, startWithUser, type QuickStartStep } from '../quickStart';
 import { refusal } from '../../core';
 import { flag, setupStatus } from '../store';
@@ -31,16 +32,18 @@ export function Start({ children }: { children: ReactNode }) {
   return <QuickStart started={status === 'started'} onDone={() => setStatus('done')} />;
 }
 
+/** The step Back goes to from each quick start step. */
+const STEP_BEFORE: Partial<Record<QuickStartStep, QuickStartStep>> = { you: 'welcome', restore: 'you', lock: 'restore' };
+
 /** The quick start. Once the name and number are saved, a reopened app carries on at Restore from backup. */
 function QuickStart({ started, onDone }: { started: boolean; onDone: () => void }) {
   const db = useDb();
   const [step, setStep] = useState<QuickStartStep>(started ? 'restore' : 'welcome');
   const [restoring, setRestoring] = useState(false);
-  const before: Partial<Record<QuickStartStep, QuickStartStep>> = { you: 'welcome', restore: 'you', lock: 'restore' };
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      const prev = before[step];
+      const prev = STEP_BEFORE[step];
       if (restoring || !prev) return false;
       setStep(prev);
       return true;
@@ -128,15 +131,21 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
   function next() {
     const found = userProblems({ name, phones, position: '', signatureFileId: null });
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // A problem with the list as a whole shows under the first number.
+      focus.showFirst({ ...(found.phones ? { 'phones.0': found.phones } : {}), ...found });
+      return;
+    }
     const refused = refusal(() => startWithUser(db, { name, phones }, today()));
     if (refused) return setErrors({ form: refused.message });
     onNext();
   }
+  const focus = useFormFocus(['name', ...phoneKeys(phones)], next);
 
   return (
     <Focused title="Your name and number" body="No account or password. Your details stay on this phone.">
       <TextField
+        {...focus.field('name')}
         label="Your name"
         value={name}
         onChange={(t) => {
@@ -151,11 +160,12 @@ function YourNameAndNumber({ onNext }: { onNext: () => void }) {
         phones={phones}
         onChange={(next) => {
           setPhones(next);
-          clear('phones', ...next.map((_, i) => `phones.${i}`));
+          clear('phones', ...phoneKeys(next));
         }}
         errors={errors}
         error={errors.phones}
         autoComplete="tel"
+        focus={focus.field}
       />
       <FormError text={errors.form} />
       <View style={local.actions}>
@@ -217,6 +227,8 @@ function RestoreFirst({ onBack }: { onBack: () => void }) {
 function LockGate({ children }: { children: ReactNode }) {
   const db = useDb();
   const [locked, setLocked] = useState(() => flag(db, 'appLock'));
+  // The app opens only once first unlocked; after that the lock covers it.
+  const [opened, setOpened] = useState(!locked);
   const [failed, setFailed] = useState(false);
   const leftAt = useRef<number | null>(null);
   const asking = useRef(false);
@@ -227,12 +239,18 @@ function LockGate({ children }: { children: ReactNode }) {
     const ok = await unlockWithPhone();
     asking.current = false;
     setFailed(!ok);
-    if (ok) setLocked(false);
+    if (ok) {
+      setLocked(false);
+      setOpened(true);
+    }
   }
 
   useEffect(() => {
+    // With the App lock on, the recent-apps view and screenshots show no record.
+    hideScreensWhenLocked(flag(db, 'appLock'));
     if (locked) unlock();
     // Ask once on open; the button asks again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -242,6 +260,7 @@ function LockGate({ children }: { children: ReactNode }) {
       const away = Date.now() - leftAt.current;
       leftAt.current = null;
       if (!asking.current && flag(db, 'appLock') && away > RELOCK_AFTER_MS) {
+        Keyboard.dismiss();
         setLocked(true);
         unlock();
       }
@@ -249,19 +268,37 @@ function LockGate({ children }: { children: ReactNode }) {
     return () => sub.remove();
   });
 
-  if (!locked) return <>{children}</>;
+  // The lock covers the app instead of closing it, so unlocking returns to the
+  // same screen with what was typed still there.
   return (
-    <Focused title="Mhizha is locked" body="Unlock with your phone's screen lock.">
-      <View style={local.actions}>
-        <Button primary label="Unlock" onPress={unlock} />
-      </View>
-      <FormError text={failed ? "Your phone's lock was not confirmed. Tap Unlock to try again." : undefined} />
-    </Focused>
+    <View style={local.root}>
+      <Covered.Provider value={locked}>
+        <View
+          style={[local.root, locked && local.under]}
+          pointerEvents={locked ? 'none' : 'auto'}
+          importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
+        >
+          {opened ? children : null}
+        </View>
+      </Covered.Provider>
+      {locked ? (
+        <View style={local.cover}>
+          <Focused title="Mhizha is locked" body="Unlock with your phone's screen lock.">
+            <View style={local.actions}>
+              <Button primary label="Unlock" onPress={unlock} />
+            </View>
+            <FormError text={failed ? "Your phone's lock was not confirmed. Tap Unlock to try again." : undefined} />
+          </Focused>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const local = StyleSheet.create({
   root: { flex: 1 },
+  under: { opacity: 0 },
+  cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   main: { padding: space.s4, paddingTop: space.s8, gap: space.s4 },
   mark: { flexDirection: 'row', alignItems: 'center', gap: space.s2 },
   markText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },

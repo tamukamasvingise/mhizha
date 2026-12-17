@@ -16,3 +16,16 @@ minimumReleaseAgeExclude:
   - expo@58.1.0
   - expo-crypto@58.0.9
   - expo-sharing@58.0.24
+
+# Known problems `pnpm audit` (and CI's package check) let pass, because the fix
+# is a major version that Expo SDK 58 does not use yet (ticket 16, 3P-8). Take
+# each out once Expo moves to the fixed version.
+auditConfig:
+  ignoreGhsas:
+    # minimatch 10.2.6, pulled in by @expo/fingerprint ^10.2.6; fixed in 11.
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4
+    # css-what 6.2.2, pulled in by react-native-svg 15.16.0 (pinned by Expo) via css-select 5; fixed in 8.1.
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff

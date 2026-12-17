@@ -137,3 +137,41 @@ export function readLines(source: string, file: string): Line[] {
   visit(sf);
   return lines;
 }
+
+/** Every piece of written text in a source: string literals, template parts and JSX text, tidied. */
+export function readTexts(source: string, file: string): { file: string; line: number; text: string }[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptKind.TSX);
+  const out: { file: string; line: number; text: string }[] = [];
+  const visit = (node: ts.Node) => {
+    let text: string | null = null;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) text = node.text;
+    else if (ts.isJsxText(node)) text = decode(node.text);
+    else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) text = node.text;
+    if (text !== null && tidy(text)) out.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, text: tidy(text) });
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+/**
+ * Everyday words written with a capital mid-sentence. A GLOSSARY term keeps its
+ * capital where it names the defined thing, and a button keeps its name ("tap
+ * Issue", "Mark Accepted"); the same word used in its everyday sense does not.
+ */
+export const EVERYDAY_CAPITALS: readonly RegExp[] = [
+  // total and subtotal are everyday words, not GLOSSARY terms.
+  /(?<=\S )(?:Sub)?Total\b/,
+  // accepted describes a Quotation; only the status a User marks keeps the capital.
+  /(?<!\b(?:[Mm]ark|[Mm]ark it|marked|Undo)) Accepted\b/,
+  // issue, issued and restore as verbs.
+  /\b(?:you|been|have|has|be|can|to) Issued?\b/,
+  /\bRestore (?:your|it|them)\b/,
+];
+
+/** The everyday capitals in a line of copy, or none. */
+export const everydayCapitals = (text: string): string[] =>
+  EVERYDAY_CAPITALS.flatMap((re) => {
+    const m = re.exec(text);
+    return m ? [m[0].trim()] : [];
+  });

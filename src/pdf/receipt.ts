@@ -1,7 +1,7 @@
 // The Receipt as an A4 page (spec section 10), made like the Invoice page
 // (invoice.ts): the same letterhead, footer and look, laid out and paginated
 // here. "Received from", the sum in words, the Payment method tick boxes, a
-// large USD amount box, then a table of what was paid and the balance left.
+// large US$ amount box, then a table of what was paid and the balance left.
 // A "Deposit applied" Receipt has a subtitle and a notice that no new money
 // was received, naming the original Receipt; it has no Payment method. A
 // Refund is laid out the same way: Paid to, what it refunds, the reason and
@@ -146,13 +146,13 @@ function payRow(p: ReceiptPrint): Block {
   if (p.method === null) {
     // No new money: no Payment method, only the amount applied.
     return {
-      html: `<div class="payrow" data-h="${AMOUNT_H}"><div></div><div class="amount"><b>USD</b><span>${usd(p.amount)}</span></div></div>`,
+      html: `<div class="payrow" data-h="${AMOUNT_H}"><div></div><div class="amount"><b>US$</b><span>${usd(p.amount)}</span></div></div>`,
       height: 11 + AMOUNT_H + 14,
     };
   }
   const html =
     `<div class="payrow" data-h="${inner}"><div><div class="sec">${p.refund ? 'Paid by' : 'Payment method'}</div><div class="methods">${methods}</div></div>` +
-    `<div class="amount"><b>USD</b><span>${usd(p.amount)}</span></div></div>`;
+    `<div class="amount"><b>US$</b><span>${usd(p.amount)}</span></div></div>`;
   return { html, height: 11 + inner + 14 };
 }
 
@@ -165,7 +165,7 @@ function shortHeader(p: ReceiptPrint): Block {
 
 const tableTop = (p: ReceiptPrint) =>
   `<table class="lines paid"><thead><tr style="height:${TABLE_HEAD}pt"><th class="to">Applied to</th><th>Job</th>` +
-  `<th class="m">Total (USD)</th><th class="m">${p.applied ? 'Applied now' : 'Paid now'} (USD)</th><th class="m">Balance left (USD)</th></tr></thead><tbody>`;
+  `<th class="m">Total (US$)</th><th class="m">${p.applied ? 'Applied now' : 'Paid now'} (US$)</th><th class="m">Balance left (US$)</th></tr></thead><tbody>`;
 
 function lineRow(p: ReceiptPrint, i: number): Block {
   const l = p.lines[i]!;

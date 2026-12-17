@@ -3,14 +3,15 @@ import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { formatUsd } from '../../core';
 import type { Nav } from '../../people/screens/common';
 import { invoiceSteps } from '../../navigation';
-import { longDate, longDateTime, todayAt } from '../../dates';
+import { longDate, longDateTime } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
+import { useToday } from '../../ui/today';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import type { Quotation } from '..';
+import type { Documents, Quotation } from '..';
 import { DocumentList, isBad, STATUS_WORDS, useDocuments } from './common';
 import { LinesAndTotals, PdfPart } from './DocumentScreen';
 
@@ -18,6 +19,12 @@ import { LinesAndTotals, PdfPart } from './DocumentScreen';
 // do (mark it Accepted, make an Invoice from it), what was invoiced and what
 // remains, its PDF, terms, lines and Revisions. Rare actions (Declined,
 // Revision, taking back Accepted, Cancel) sit under the main one.
+
+/** Makes a Revision of the Quotation, or goes on with the Draft one, opened at its lines with the steps before behind them. */
+export function openRevision(d: Documents, nav: Nav, id: string) {
+  const draftId = d.revise(id);
+  for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
+}
 
 type SheetKind = 'accept' | 'accept-then-invoice' | 'decline' | 'undo' | 'cancel' | null;
 
@@ -29,7 +36,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
   const { message: problem, attempt: save } = useProblems(null);
   const q = d.quotation(id);
   const f = q.frozen;
-  const today = todayAt(Date.now());
+  const today = useToday();
   const invoiced = q.invoices.some((i) => !i.draft);
 
   const attempt = (fn: () => void, done?: string) => {
@@ -44,11 +51,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
       const draftId = d.invoiceFrom(id);
       for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
     });
-  const revise = () =>
-    attempt(() => {
-      const draftId = d.revise(id);
-      for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
-    });
+  const revise = () => attempt(() => openRevision(d, nav, id));
 
   const facts: [string, string][] = [
     ['Issued', longDateTime(q.issuedAt)],
@@ -228,7 +231,7 @@ function AnswerSheet({
 }) {
   const c = useColours();
   const d = useDocuments();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const [date, setDate] = useState(today);
   const warning = d.acceptWarning(q.id, date);
   return (
@@ -249,11 +252,11 @@ function AnswerSheet({
 
 function DeclineSheet({ visible, q, onClose, onDone }: { visible: boolean; q: Quotation; onClose: () => void; onDone: (date: string) => void }) {
   const c = useColours();
-  const today = todayAt(Date.now());
+  const today = useToday();
   const [date, setDate] = useState(today);
   return (
     <Sheet visible={visible} title={`Mark ${q.number} Declined`} onClose={onClose}>
-      <Text style={[parts.body, { color: c.fg }]}>It stays in your records and can still be Accepted later.</Text>
+      <Text style={[parts.body, { color: c.fg }]}>It stays in your records and can still be accepted later.</Text>
       <DepositMoves q={q} />
       <DateField label="Date declined" value={date} min={q.issueDate} max={today} onChange={setDate} />
       <Button primary label="Mark Declined" onPress={() => onDone(date)} />

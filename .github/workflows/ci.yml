@@ -1,6 +1,6 @@
-# Every pull request, push to main and manual run: tests and typecheck, a signed
-# `.test` APK, and a launch check on GitHub's Android 10 (2 GB, 720p) and current
-# emulators. Pull requests to main, pushes to main, release tags and manual runs
+# Every pull request, push to main and manual run: tests and typecheck, ESLint
+# and a package check, a signed `.test` APK, and a launch check on GitHub's
+# Android 10 (2 GB, 720p) and current emulators. Pull requests to main, pushes to main, release tags and manual runs
 # add the smoke run of the main flow on both, so a passing run on main covers
 # everything a release needs and release.yml can reuse it.
 #
@@ -49,6 +49,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+
+  # ESLint, and the package check: `pnpm audit` sends the package list to npm
+  # and fails on a known problem. The few let through, with the reason, are in
+  # pnpm-workspace.yaml (auditConfig).
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm audit
 
   apk:
     runs-on: ubuntu-latest

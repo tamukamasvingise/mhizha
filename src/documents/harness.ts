@@ -75,7 +75,7 @@ export const quotationInvoicedInParts: HarnessEvent = {
             last: subtotalBefore + subtotal >= q.subtotal,
           });
           if (takeLess[i]) share = Math.floor(share / 2);
-          if (share > subtotal) throw new Error(`a share of ${share} is more than the Invoice Subtotal ${subtotal}`);
+          if (share > subtotal) throw new Error(`a share of ${share} is more than the Invoice subtotal ${subtotal}`);
           const { total } = issuableTotals({ lines: mine, discount: { kind: 'amount', cents: share } });
           alreadyTaken += share;
           subtotalBefore += subtotal;

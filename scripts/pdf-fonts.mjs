@@ -1,10 +1,10 @@
-// Writes src/pdf/fontData.ts: the four Document fonts (SIL Open Font License,
+// Writes src/pdf/fontFiles.ts and src/pdf/fontWidths.ts: the four Document fonts (SIL Open Font License,
 // from the @fontsource packages, Latin subset, weights 400, 600 and 700) as
 // base64, and how wide each character is, so the app can break lines and
 // pages itself (expo-print runs with JavaScript off).
 //
 //   node scripts/pdf-fonts.mjs          writes the file
-//   node scripts/pdf-fonts.mjs --check  exits 1 if the file is out of date
+//   node scripts/pdf-fonts.mjs --check  exits 1 if either file is out of date
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -98,14 +98,24 @@ function widths(buf) {
 }
 
 function build() {
-  const lines = [
+  const head = [
     '// Made by scripts/pdf-fonts.mjs from the @fontsource packages. Do not edit.',
     '// Fonts: SIL Open Font License 1.1 (Inter, IBM Plex Sans, Manrope, Source Serif 4).',
     '',
+  ];
+  const widthLines = [
+    ...head,
     `export const WIDTH_FIRST = ${FIRST};`,
     '',
-    '/** Per font: each weight as base64 WOFF2, and the widest advance of the three weights per character (thousandths of an em; 0 = missing). */',
-    'export const FONT_DATA: Record<string, { files: Record<400 | 600 | 700, string>; widths: readonly number[] }> = {',
+    '/** Per font: the widest advance of the three weights per character (thousandths of an em; 0 = missing). */',
+    'export const FONT_WIDTHS: Record<string, readonly number[]> = {',
+  ];
+  const fileLines = [
+    ...head,
+    '// Large: loaded only when a page is made (see fonts.ts), never at app start.',
+    '',
+    '/** Per font: each weight as base64 WOFF2. */',
+    'export const FONT_FILES: Record<string, Record<400 | 600 | 700, string>> = {',
   ];
   for (const [name, slug] of Object.entries(FONTS)) {
     const files = {};
@@ -115,26 +125,31 @@ function build() {
       const ws = widths(readFileSync(pkgFile(slug, `files/${slug}-latin-${w}-normal.woff`)));
       widest = widest ? widest.map((x, i) => Math.max(x, ws[i])) : ws;
     }
-    lines.push(`  '${name}': {`);
-    lines.push('    files: {');
-    for (const w of WEIGHTS) lines.push(`      ${w}: '${files[w]}',`);
-    lines.push('    },');
-    lines.push(`    widths: [${widest.join(', ')}],`);
-    lines.push('  },');
+    widthLines.push(`  '${name}': [${widest.join(', ')}],`);
+    fileLines.push(`  '${name}': {`);
+    for (const w of WEIGHTS) fileLines.push(`    ${w}: '${files[w]}',`);
+    fileLines.push('  },');
   }
-  lines.push('};', '');
-  return lines.join('\n');
+  widthLines.push('};', '');
+  fileLines.push('};', '');
+  return { 'src/pdf/fontWidths.ts': widthLines.join('\n'), 'src/pdf/fontFiles.ts': fileLines.join('\n') };
 }
 
-const target = join(root, 'src/pdf/fontData.ts');
-const text = build();
-if (process.argv.includes('--check')) {
+const check = process.argv.includes('--check');
+let stale = false;
+for (const [rel, text] of Object.entries(build())) {
+  const target = join(root, rel);
+  if (!check) {
+    writeFileSync(target, text);
+    continue;
+  }
   let now = '';
   try {
     now = readFileSync(target, 'utf8');
   } catch {}
   if (now !== text) {
-    console.error('src/pdf/fontData.ts is out of date: run node scripts/pdf-fonts.mjs');
-    process.exit(1);
+    console.error(`${rel} is out of date: run node scripts/pdf-fonts.mjs`);
+    stale = true;
   }
-} else writeFileSync(target, text);
+}
+if (stale) process.exit(1);

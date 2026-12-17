@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { checkLedger, customerBalances } from '../core';
+import { checkLedger, customerBalances, InputError } from '../core';
 import type { Db } from '../db';
 import { documents, type Documents } from '../documents';
 import { customerOwes, readJournal } from '../ledger';
 import { noAddress, people, untagged, type People } from '../people';
-import { InputError } from '../core';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { runChecks } from '../health/checks';
 import { saveUser, setSignature, theUser } from '../setup/user';
@@ -131,10 +130,11 @@ describe('recording a Payment', () => {
   });
 
   it('works out Invoice status: Paid, Part-paid, Unpaid and Overdue', () => {
+    // Due 7 days after issue, 8 November.
+    const late = invoice(1_000, '2026-11-01');
     const a = invoice(10_000, '2026-11-02');
     const b = invoice(5_000, '2026-11-20', kitchen, 10);
     const c = invoice(4_000, '2026-11-26', kitchen, 3);
-    const late = invoice(1_000, '2026-11-26');
     now = day('2026-11-27');
     pay.record(cash(12_000, [{ invoiceId: a, amount: 10_000 }, { invoiceId: b, amount: 2_000 }]));
     expect([a, b, c, late].map((id) => d.issued(id).status)).toEqual(['paid', 'part-paid', 'unpaid', 'overdue']);

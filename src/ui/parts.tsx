@@ -72,10 +72,17 @@ export function TopBar({ children, actions }: { children: ReactNode; actions?: R
   );
 }
 
+/**
+ * Text that must never be cut off at large system text sizes, such as a title
+ * or a tab name: it first shrinks, down to 80% of its size, then wraps to a
+ * second line.
+ */
+export const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+
 export function TopBarTitle({ children }: { children: string }) {
   const c = useColours();
   return (
-    <Text accessibilityRole="header" numberOfLines={1} style={[styles.topTitle, { color: c.fg }]}>
+    <Text accessibilityRole="header" {...shrinkThenWrap} style={[styles.topTitle, { color: c.fg }]}>
       {children}
     </Text>
   );

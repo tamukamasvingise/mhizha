@@ -214,6 +214,27 @@ describe('VAT threshold', () => {
     expect(m.vat()).toMatchObject({ from: '2026-01-11', to: '2027-01-10', total: 10_000 });
   });
 
+  it('counts 12 months to the day across 28 and 29 February', () => {
+    const windows: [string, string][] = [
+      ['2028-02-29', '2027-03-01'],
+      ['2028-02-28', '2027-03-01'],
+      ['2028-03-01', '2027-03-02'],
+      ['2029-02-28', '2028-03-01'],
+      ['2029-03-01', '2028-03-02'],
+      ['2027-02-28', '2026-03-01'],
+    ];
+    for (const [to, from] of windows) {
+      now = day(to);
+      expect(m.vat()).toMatchObject({ from, to });
+    }
+  });
+
+  it('counts a sale on the first day of a leap-year window', () => {
+    invoice(3_000, '2027-03-01');
+    now = day('2028-02-29');
+    expect(m.vat().total).toBe(3_000);
+  });
+
   it('leaves out Cancelled Invoices, Quotations, Deposits and Opening balances', () => {
     const q = acceptedQuotation(50_000, '2026-11-01');
     now = day('2026-11-02');

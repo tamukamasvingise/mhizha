@@ -115,12 +115,23 @@ describe('Customer details the User must fix', () => {
     expect(db.get('SELECT count(*) AS n FROM customer')).toEqual({ n: 0 });
   });
 
-  it('needs a phone number, to add a Customer or to change one', () => {
-    expect(problems(() => p.addCustomer(tendai({ phones: [] })))).toEqual({ 'phones.0': 'Enter a phone number.' });
-    expect(problems(() => p.addCustomer(tendai({ phones: [untagged('  ')] })))).toEqual({ 'phones.0': 'Enter a phone number.' });
-    const id = p.addCustomer(tendai());
-    expect(problems(() => p.updateCustomer(id, { ...p.customer(id), phones: [] }))).toEqual({ 'phones.0': 'Enter a phone number.' });
-    expect(db.get('SELECT count(*) AS n FROM customer')).toEqual({ n: 1 });
+  it('saves a Customer with no phone, when added or changed', () => {
+    const id = p.addCustomer(tendai({ phones: [untagged('  ')] }));
+    expect(p.customer(id).phones).toEqual([]);
+    p.updateCustomer(id, { ...p.customer(id), phones: [] });
+    expect(p.customer(id).phones).toEqual([]);
+  });
+
+  it("refuses a number too short or too long for the Customer's country", () => {
+    expect(problems(() => p.addCustomer(tendai({ phones: [untagged('07712')], whatsapp: '077 123 4567 89' })))).toEqual({
+      'phones.0': 'This number is too short for Zimbabwe. Check it, for example 077 123 4567.',
+      whatsapp: 'This number is too long for Zimbabwe. Check it, for example 077 123 4567.',
+    });
+    const joburg = { ...harare, suburb: 'Sandton', city: 'Johannesburg', province: 'Gauteng', country: 'South Africa' };
+    expect(problems(() => p.addCustomer(tendai({ address: joburg, phones: [untagged('082 123 456')] })))).toEqual({
+      'phones.0': 'This number is too short for South Africa. Check it, for example 077 123 4567.',
+    });
+    expect(p.addCustomer(tendai({ address: joburg, phones: [untagged('082 123 4567')] }))).toBeTruthy();
   });
 
   it('drops empty phone entries and trims what was typed', () => {
@@ -151,12 +162,33 @@ describe('changing and finding Customers', () => {
     expect(p.customers().map((x) => x.id)).toEqual([c, h, t]);
     expect(p.customers({ search: 'GARDEN' }).map((x) => x.id)).toEqual([h]);
     expect(p.customers({ search: '0242700' }).map((x) => x.id)).toEqual([h]);
+    for (const search of ['0771 234 567', '+263771234567', '771234567'])
+      expect(p.customers({ search }).map((x) => x.id)).toEqual([t]);
     p.archiveCustomer(h);
     expect(p.customers().map((x) => x.id)).toEqual([c, t]);
     expect(p.customers({ archived: true }).map((x) => x.id)).toEqual([h]);
     expect(p.customer(h).archived).toBe(true);
     p.unarchiveCustomer(h);
     expect(p.customers().map((x) => x.id)).toEqual([c, h, t]);
+  });
+
+  it('gives the Customers tab what it shows from one search: the matches and how many are current or archived', () => {
+    const t = p.addCustomer(tendai());
+    const h = p.addCustomer(tendai({ name: 'Harare Gardens Lodge', phones: [untagged('024 270 0000')] }));
+    p.archiveCustomer(h);
+    expect(p.findCustomers({ search: '' })).toMatchObject({ found: [{ id: t }], current: 1, archived: 1 });
+    expect(p.findCustomers({ search: 'lodge' })).toMatchObject({ found: [], current: 1, archived: 1 });
+    expect(p.findCustomers({ search: '024 270', archived: true })).toMatchObject({ found: [{ id: h }], current: 1, archived: 1 });
+  });
+
+  it('finds the Customers a new one may repeat, by the same name or the same phone', () => {
+    const t = p.addCustomer(tendai());
+    const h = p.addCustomer(tendai({ name: 'Harare Gardens Lodge', phones: [untagged('024 270 0000')], whatsapp: '0712 345 678' }));
+    expect(p.likelySame(tendai({ name: ' tendai  MOYO ', phones: [] }))).toEqual([{ id: t, name: 'Tendai Moyo' }]);
+    expect(p.likelySame(tendai({ name: 'T Moyo', phones: [untagged('+263 77 123 4567')] }))).toEqual([{ id: t, name: 'Tendai Moyo' }]);
+    expect(p.likelySame(tendai({ name: 'Lodge', phones: [untagged('+263712345678')] }))).toEqual([{ id: h, name: 'Harare Gardens Lodge' }]);
+    expect(p.likelySame(tendai({ name: 'Chipo', phones: [untagged('071 555 0101')] }))).toEqual([]);
+    expect(p.likelySame({ ...p.customer(t) }, t)).toEqual([]);
   });
 
   it('the list shows each Customer\'s first Site and whether a follow-up is due', () => {
@@ -308,5 +340,37 @@ describe('nothing is deleted', () => {
       expect(() => db.run(`DELETE FROM ${table}`), table).toThrow('never deleted');
     }
     expect(p.job(job).status).toBe('open');
+  });
+});
+
+describe('removing personal details', () => {
+  it("blanks a Customer's phones, email, WhatsApp and address, and keeps the name", () => {
+    const c = p.addCustomer(
+      tendai({ phones: [untagged('077 123 4567'), untagged('071 222 3333')], whatsapp: '077 123 4567', email: 'tendai@example.com', taxNumber: '100200300' }),
+    );
+    p.removePersonalDetails(c);
+    expect(p.customer(c)).toMatchObject({
+      name: 'Tendai Moyo',
+      kind: 'person',
+      phones: [],
+      whatsapp: '',
+      email: '',
+      address: noAddress,
+      archived: false,
+    });
+    expect(p.customers({ search: '0771234567' })).toEqual([]);
+  });
+
+  it("blanks each of the Customer's Sites' address and contact phone, and keeps the tax number", () => {
+    const c = p.addCustomer(tendai({ taxNumber: '100200300' }));
+    const home = p.sites(c)[0]!.id;
+    p.updateSite(home, { name: 'Home', address: harare, contactName: '', contactPhone: '' });
+    p.addSite(c, { name: 'Shop', address: { ...harare, lines: '4 Speke Avenue' }, contactName: 'Rudo', contactPhone: '077 555 1234' });
+    p.removePersonalDetails(c);
+    expect(p.sites(c).map((s) => [s.name, s.address, s.contactPhone])).toEqual([
+      ['Home', noAddress, ''],
+      ['Shop', noAddress, ''],
+    ]);
+    expect(p.customer(c).taxNumber).toBe('100200300');
   });
 });

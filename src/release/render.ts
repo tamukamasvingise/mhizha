@@ -7,7 +7,11 @@
 export const REPO = 'https://github.com/tamukamasvingise/mhizha';
 /** Must equal SITE_URL in src/updates/site.ts (render.test.ts checks). */
 export const SITE = 'https://tamukamasvingise.github.io/mhizha/';
+// One APK per CPU type (ticket 10). mhizha.apk is for 64-bit phones (arm64-v8a),
+// most phones sold since about 2017, and is the main download: links to it
+// keep working. mhizha-older-phones.apk is for 32-bit phones (armeabi-v7a).
 export const DOWNLOAD_URL = `${REPO}/releases/latest/download/mhizha.apk`;
+export const OLDER_PHONES_URL = `${REPO}/releases/latest/download/mhizha-older-phones.apk`;
 
 type Topic = { id: string; title: string; steps: readonly string[] };
 type Item = { title: string; check: string };
@@ -27,7 +31,7 @@ export function versionFile(version: string): string {
 const CHECKLIST_HEADING = '## Release checklist';
 const box = (title: string) => new RegExp(`^- \\[( |x|X)\\] \\*\\*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\*`, 'm');
 
-export function releaseNotes(o: { version: string; notes: readonly string[]; checklist: readonly Item[]; checksum: string }): string {
+export function releaseNotes(o: { version: string; notes: readonly string[]; checklist: readonly Item[]; checksum: string; olderChecksum?: string }): string {
   return [
     `## What changed in ${short(o.version)}`,
     '',
@@ -37,7 +41,15 @@ export function releaseNotes(o: { version: string; notes: readonly string[]; che
     '',
     `Follow the install guide on ${SITE} first. An update installs over the old version and keeps your records: make a Backup before you install.`,
     '',
-    `SHA-256 of mhizha.apk: \`${o.checksum}\``,
+    ...(o.olderChecksum
+      ? [
+          'mhizha.apk is for most phones (64-bit, arm64-v8a). mhizha-older-phones.apk is for older phones (32-bit, armeabi-v7a) that cannot install it.',
+          '',
+          `SHA-256 of mhizha.apk: \`${o.checksum}\``,
+          '',
+          `SHA-256 of mhizha-older-phones.apk: \`${o.olderChecksum}\``,
+        ]
+      : [`SHA-256 of mhizha.apk: \`${o.checksum}\``]),
     '',
     `${CHECKLIST_HEADING} (Galaxy S22 Ultra)`,
     '',
@@ -61,7 +73,7 @@ export function uncheckedItems(body: string, checklist: readonly Item[]): string
 type Colours = Record<string, string>;
 export type SiteData = {
   /** The latest published release, or null before the first. */
-  release: { version: string; checksum: string } | null;
+  release: { version: string; checksum: string; /** mhizha-older-phones.apk's; missing for a release made before there was one. */ olderChecksum?: string } | null;
   /** What changed in that release. */
   notes: readonly string[];
   tutorials: readonly Topic[];
@@ -137,9 +149,14 @@ function downloadStep(release: SiteData['release']): string {
     return `<li><strong>Download Mhizha.</strong> The first version is not out yet. It will appear here, and on <a href="${REPO}/releases">the releases page</a>.</li>`;
   }
   const v = esc(short(release.version));
-  return `<li><strong>Download Mhizha.</strong> It is one file, mhizha.apk, about 40 MB, for Android 10 or newer.
+  const older = release.olderChecksum
+    ? `
+<p>If Android says the app does not work on your phone, download <a href="${OLDER_PHONES_URL}">the version for older phones</a> instead.</p>
+<p class="quiet">SHA-256 checksum of the version for older phones: <code>${esc(release.olderChecksum)}</code></p>`
+    : '';
+  return `<li><strong>Download Mhizha.</strong> It is one file, mhizha.apk, for Android 10 or newer.
 <div class="download"><a class="button" href="${DOWNLOAD_URL}">Download Mhizha ${v}</a>
-<p class="quiet">Version ${v}. SHA-256 checksum: <code>${esc(release.checksum)}</code></p></div></li>`;
+<p class="quiet">Version ${v}. SHA-256 checksum: <code>${esc(release.checksum)}</code></p>${older}</div></li>`;
 }
 
 export function sitePage(d: SiteData): string {
@@ -174,7 +191,7 @@ export function sitePage(d: SiteData): string {
 <ol class="steps">
 <li><strong>Turn Auto Blocker off.</strong> On a Samsung phone, open Settings, then Security and privacy, then Auto Blocker. Other phones skip this step.</li>
 ${downloadStep(d.release)}
-<li><strong>Install it.</strong> Open mhizha.apk from your downloads. If Android asks, allow your browser to install apps, then tap Install.</li>
+<li><strong>Install it.</strong> Open the file you downloaded from your downloads. If Android asks, allow your browser to install apps, then tap Install.</li>
 <li><strong>Open Mhizha once</strong> so it finishes installing. Your records stay on this phone.</li>
 <li><strong>Turn Auto Blocker back on</strong> in the same place.</li>
 </ol>

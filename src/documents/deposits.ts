@@ -73,7 +73,7 @@ export function depositHeld(db: Db, quotationId: string): Cents {
 }
 
 /** Takes `amount` from the lots oldest first: one allocation per lot used. */
-export function useLots(
+export function takeLots(
   db: Db,
   quotationId: string,
   amount: Cents,
@@ -126,7 +126,7 @@ export function applyDeposit(
     source: { kind: 'receipt', id: receipt.id },
     lines: postings.applied({ customerId, from: 'deposit', amount: a.amount }),
   });
-  useLots(db, a.quotationId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
+  takeLots(db, a.quotationId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
   db.insert('receipt_line', {
     receipt_id: receipt.id,
     position: 1,
@@ -156,7 +156,7 @@ export function moveDepositToCredit(db: Db, quotationId: string, at: number, tod
     source: { kind: 'quotation', id: quotationId },
     lines: postings.depositToCredit({ customerId, amount }),
   });
-  useLots(db, quotationId, amount, { kind: 'credit', id: customerId, entryId });
+  takeLots(db, quotationId, amount, { kind: 'credit', id: customerId, entryId });
   return amount;
 }
 

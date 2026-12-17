@@ -15,7 +15,8 @@
 # makes a Backup (password, Share menu, Did you save it?), opens Restore from the
 # quick start and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
-# the database checks on the real expo-sqlite, and screenshots every screen for
+# the database checks on the real expo-sqlite, times Home, Documents and
+# recording a Payment over the large sample, and screenshots every screen for
 # the UI review. Usage: launch-check.sh <apk> <results folder>
 # Exits non-zero if any check fails; summary.md says which.
 set -uo pipefail
@@ -161,7 +162,12 @@ for mode in light dark; do
     tap 'Greendale, Harare' && sleep 1 && capture "$mode-suburb-picked" || fail "$mode: pick the suggestion"
     has "$mode-suburb-picked" 'text="Harare"' && pass "$mode: the pick fills Town or city" || fail "$mode: the pick fills Town or city"
   else fail "$mode: a Suburb suggests its Town"; hide_keyboard; fi
-  back_until 'Finish setting up' 3 || fail "$mode: back from Set up your Business to Home"
+  # The form has changed, so Back asks before throwing the changes away.
+  hide_keyboard
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'Discard your changes' && capture "$mode-discard-asked" && pass "$mode: Back on a changed form asks Discard your changes?" ||
+    fail "$mode: Back on a changed form asks Discard your changes?"
+  tap 'Discard changes' && wait_for 'Finish setting up' || fail "$mode: back from Set up your Business to Home"
   tap 'Hide Finish setting up' || fail "$mode: tap Hide"
   if wait_for 'Welcome to Mhizha'; then pass "$mode: opens on Home"; else fail "$mode: opens on Home (no 'Welcome to Mhizha' within 90 s)"; fi
   capture "$mode-home"
@@ -255,14 +261,20 @@ for mode in light dark; do
     pass "$mode: the Phone field has a Tag and Add another number" || fail "$mode: the Phone field has a Tag and Add another number"
   to_end
   tap 'Save Customer' && capture "$mode-customer-form-errors" || fail "$mode: tap Save Customer"
-  has "$mode-customer-form-errors" "Enter the Customer's name" && has "$mode-customer-form-errors" 'Enter a phone number' &&
-    pass "$mode: a Customer with no name or phone is refused, saying why" || fail "$mode: a Customer with no name or phone is refused, saying why"
+  # A phone is optional for a Customer (ticket 04), so only the name is asked for.
+  has "$mode-customer-form-errors" "Enter the Customer's name" && ! has "$mode-customer-form-errors" 'Enter a phone number' &&
+    pass "$mode: a Customer with no name is refused, saying why; no phone is fine" || fail "$mode: a Customer with no name is refused, saying why; no phone is fine"
   adb shell input swipe 360 250 360 1100 200; adb shell input swipe 360 250 360 1100 200
   type_into Name 'Test%sCustomer' || fail "$mode: type a name"
   type_into 'Phone' '0771234567' || fail "$mode: type a phone"
   hide_keyboard
   to_end
+  capture "$mode-customer-typed"
   tap 'Save Customer' && sleep 1 || fail "$mode: save the Customer"
+  # Saving a new Customer opens it.
+  capture "$mode-customer-saved"
+  has "$mode-customer-saved" 'content-desc="Call Test Customer on 0771234567"' &&
+    pass "$mode: saving a new Customer opens it" || fail "$mode: saving a new Customer opens it"
   adb shell input keyevent KEYCODE_BACK
   tap Customers
   capture "$mode-customers"
@@ -710,7 +722,8 @@ for mode in light dark; do
   has "$mode-backup-yes" 'Backed up on' && pass "$mode: Yes says when it was backed up" || fail "$mode: Yes says when it was backed up"
   to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
   has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
-  back_until 'text="Your business"' 2 || fail "$mode: back from Back up to Settings"
+  # Settings keeps its place under Back up, so look for the Back up row, not the top.
+  back_until 'content-desc="Back up, ' 2 || fail "$mode: back from Back up to Settings"
   # Back up sits in This phone, below the screen's end.
   for _ in 1 2 3 4; do capture "$mode-settings-backed-up"; has "$mode-settings-backed-up" 'Back up, ' && break; adb shell input swipe 360 1000 360 500 300; done
   has "$mode-settings-backed-up" 'Back up, Last backup' && pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
@@ -730,7 +743,7 @@ for mode in light dark; do
   # Android's file picker can take a while to come up; wait for it before the screenshot.
   tap 'Confirm RESTORE' && wait_for 'Pick the backup file' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
   has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
-  back_until 'text="Your business"' 2 || fail "$mode: back from Restore to Settings"
+  back_until 'content-desc="Restore from a backup, ' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
 
   # Archive Customer: the Customers tab then offers "Show archived".
@@ -846,6 +859,32 @@ fi
 PID=$(adb shell pidof "$PKG" | tr -d "\r")
 [ -n "$PID" ] && adb logcat -d --pid="$PID" -s ReactNativeJS:V | grep 'MHIZHA_PDF_CHECKS' > "$OUT/pdf-checks.txt" 2>/dev/null
 [ -s "$OUT/pdf-checks.txt" ] && note "  $(sed 's/.*MHIZHA_PDF_CHECKS //' "$OUT/pdf-checks.txt" | head -c 2000)"
+
+# Speed (ticket 08): the app makes the large sample in its own file and times
+# opening Home, opening Documents and recording a Payment over it. Each time
+# is printed; one over its limit (src/speed/timings.ts) fails the job.
+note ""
+note "## Speed on the large sample"
+open_link 'mhizha-test://self-test/speed'
+SPEED=no
+# Making the sample can take minutes on the emulator: wait up to 15 minutes.
+for _ in $(seq 1 10); do wait_for 'Speed checks:' && { SPEED=yes; break; }; done
+capture speed
+if [ "$SPEED" = yes ]; then
+  PID=$(adb shell pidof "$PKG" | tr -d '\r')
+  [ -n "$PID" ] && adb logcat -d --pid="$PID" -s ReactNativeJS:V | grep 'MHIZHA_SPEED' > "$OUT/speed.txt" 2>/dev/null
+  TIMES=$(grep -oE '(Opening Home|Opening Documents|Recording a Payment): [0-9]+ ms \(limit [0-9]+ ms\)' "$OUT/speed.xml")
+  [ "$(printf '%s\n' "$TIMES" | grep -c 'ms (limit')" -eq 3 ] && pass "the three times are measured" || fail "the three times are measured"
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    MS=$(echo "$line" | sed -E 's/.*: ([0-9]+) ms .*/\1/')
+    LIMIT=$(echo "$line" | sed -E 's/.*limit ([0-9]+) ms.*/\1/')
+    if [ "$MS" -le "$LIMIT" ]; then pass "$line"; else fail "$line"; fi
+  done <<< "$TIMES"
+  grep -q 'Speed checks: [0-9]* passed, 0 failed' "$OUT/speed.xml" && pass "speed checks report no failure" || fail "speed checks report no failure"
+else
+  fail "speed checks ran (no result within 15 minutes)"
+fi
 
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 [ -n "$PID" ] && adb logcat -d --pid="$PID" > "$OUT/app-logcat.txt" 2>/dev/null

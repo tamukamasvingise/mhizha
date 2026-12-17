@@ -57,7 +57,8 @@ export function money(db: Db, clock: () => number) {
     /** The VAT threshold over the last 12 months to today. */
     vat(): VatThreshold {
       const to = todayAt(clock());
-      const from = addDays(addMonths(to, -12), 1);
+      // The day after the same date a year ago: 12 months to the day, also across 29 February.
+      const from = addMonths(addDays(to, 1), -12);
       // Each Invoice counts at the earlier of its issue date and the date its
       // Job's work finished (while the Job stands Done).
       const sales = db.get(

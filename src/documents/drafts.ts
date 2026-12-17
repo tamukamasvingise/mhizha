@@ -53,7 +53,7 @@ export function drafts(k: Rows) {
       touch(id, { reentry_date: date });
     },
 
-    /** No copy survives: the Draft becomes one line, "Details lost after a restore", at the real total. */
+    /** No copy survives: the Draft becomes one line, "Details lost after a Restore", at the real total. */
     detailsLost(id: string, total: Cents) {
       const r = draftRow(id);
       if (r.reentry_number == null) throw new Error('Only a Document entered again can have its details lost');
@@ -225,7 +225,7 @@ export function drafts(k: Rows) {
       });
     },
 
-    /** The due date (null: the issue date) and the Customer's Order No. */
+    /** The due date (null: the issue date plus the Business's payment due days) and the Customer's Order No. */
     setDetails(id: string, details: { dueDate: string | null; orderNo: string }) {
       draftRow(id);
       if (details.dueDate !== null && !isAccountingDate(details.dueDate))

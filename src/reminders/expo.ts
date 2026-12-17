@@ -1,14 +1,13 @@
 // The phone side of reminders: expo-notifications. Android keeps the
 // scheduled reminders itself and sets them again after the phone restarts or
 // Mhizha is updated (expo-notifications' boot receiver, with
-// RECEIVE_BOOT_COMPLETED); Mhizha also sets them again on every open and
-// whenever it goes to the background, from the records. Delivery is best
+// RECEIVE_BOOT_COMPLETED); Mhizha also sets them from the records once when it
+// opens and again when the records they depend on change. Delivery is best
 // effort: without the exact-alarm permission Android may show one late.
 import * as Notifications from 'expo-notifications';
 import type { Db } from '../db';
-import { reminderPlan } from '.';
 import type { NotifyPermission } from './permission';
-import { setReminders, type Notifier } from './sync';
+import { keepRemindersSet, type Notifier } from './sync';
 
 const CHANNEL = 'reminders';
 
@@ -33,7 +32,7 @@ const phone: Notifier = {
     await channel();
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: r.title, body: r.body, data: { kind: r.kind } },
+      content: { title: r.title, body: r.body, data: r.customerId ? { kind: r.kind, customerId: r.customerId } : { kind: r.kind } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL },
     });
   },
@@ -41,17 +40,48 @@ const phone: Notifier = {
 };
 
 let running: Promise<void> = Promise.resolve();
+const kept = new WeakMap<Db, ReturnType<typeof keepRemindersSet>>();
 
-/** Sets the phone's reminders from the records. Never throws: a failure is logged and the next open tries again. */
-export function syncReminders(db: Db): Promise<void> {
+function inTurn(db: Db, how: 'now' | 'ifChanged'): Promise<void> {
+  let keep = kept.get(db);
+  if (!keep) kept.set(db, (keep = keepRemindersSet(db, Date.now, phone)));
+  const k = keep;
   running = running.then(async () => {
     try {
-      await setReminders(reminderPlan(db, Date.now), phone);
+      await k[how]();
     } catch (e) {
       db.logError('reminders', e);
     }
   });
   return running;
+}
+
+/** Sets the phone's reminders from the records. Never throws: a failure is logged and the next open tries again. */
+export function syncReminders(db: Db): Promise<void> {
+  return inTurn(db, 'now');
+}
+
+/** Sets the phone's reminders again only if the records or the last Backup changed since they were last set. */
+export function syncRemindersIfChanged(db: Db): Promise<void> {
+  return inTurn(db, 'ifChanged');
+}
+
+/**
+ * Calls `opened` with the data of each reminder the User taps: the one that
+ * started Mhizha (once) and any tapped while it runs. Returns a function that
+ * stops listening.
+ */
+export function onReminderTapped(opened: (data: unknown) => void): () => void {
+  const first = Notifications.getLastNotificationResponse();
+  if (first) {
+    Notifications.clearLastNotificationResponse();
+    opened(first.notification.request.content.data);
+  }
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+    Notifications.clearLastNotificationResponse();
+    opened(r.notification.request.content.data);
+  });
+  return () => sub.remove();
 }
 
 export async function notifyPermission(): Promise<NotifyPermission> {

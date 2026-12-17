@@ -10,7 +10,7 @@ import { applyDeposit, depositHeld } from './deposits';
 import type { FrozenCopy } from '../pdf/frozen';
 import { InputError } from '../core';
 import { addDays, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
-import { businessDetails, quotationValidDays } from '../setup/store';
+import { businessDetails, paymentDueDays, quotationValidDays } from '../setup/store';
 import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
 import { reentryProblems } from '../reentry/records';
 import { signer, SIGNATURE_NEEDED } from '../setup/user';
@@ -18,10 +18,37 @@ import { discountOf, TAX_STATUS, type Rows } from './rows';
 import type { Drafts } from './drafts';
 import type { Issued } from './types';
 
+/** A total over this many times the largest Issued Invoice is checked with the User first. */
+const LARGE_TIMES = 10;
+/** The check needs this many Issued Invoices to compare with. */
+const LARGE_AFTER = 5;
+
+/** What the User is told about an unusually large Total before it is issued. */
+export function largeTotalText(largest: Cents): string {
+  return `This total is over ten times your largest Invoice, ${formatUsd(largest)}.`;
+}
+
 export function issuing(k: Rows, drafts: Drafts) {
   const { db, clock, row, lines, jobProblem, docNumbers, frozenCopy, statusOf, invoicesFrom, share } = k;
 
+  /** The Total, when it is over ten times the largest Invoice issued and not Cancelled, with five or more of them; else null. */
+  function largeTotal(total: Cents): { total: Cents; largest: Cents } | null {
+    const r = db.get(
+      `SELECT count(*) AS n, coalesce(max(total), 0) AS largest FROM document
+       WHERE type = 'INV' AND number IS NOT NULL AND deleted_at IS NULL
+         AND id NOT IN (SELECT document_id FROM cancellation)`,
+    );
+    const largest = Number(r?.largest ?? 0);
+    if (Number(r?.n ?? 0) < LARGE_AFTER || total <= largest * LARGE_TIMES) return null;
+    return { total, largest };
+  }
+
   return {
+    /** Whether issuing this Draft asks the User to confirm its Total first: see `issue`'s `largeTotalConfirmed`. */
+    largeTotal(id: string): { total: Cents; largest: Cents } | null {
+      return largeTotal(drafts.draft(id).totals.total);
+    },
+
     /**
      * Issues a Draft: number, date and time, frozen copy and tax status, all in
      * one save. An Invoice also posts Customers owe / Sales; a Quotation posts
@@ -33,9 +60,14 @@ export function issuing(k: Rows, drafts: Drafts) {
      * Receipt in the same save. An Invoice entered again issues those
      * Receipts under their own numbers (`depositReceipt`, `creditReceipt`,
      * each a REC number issued after the Backup) on its first issue date.
+     * A Total over ten times the largest Issued Invoice (once there are five)
+     * is refused until the User confirms it (`largeTotalConfirmed`).
      * Returns the printed number.
      */
-    issue(id: string, options: { deposit?: Cents; credit?: Cents; depositReceipt?: number; creditReceipt?: number } = {}): string {
+    issue(
+      id: string,
+      options: { deposit?: Cents; credit?: Cents; depositReceipt?: number; creditReceipt?: number; largeTotalConfirmed?: boolean } = {},
+    ): string {
       return db.transaction(() => {
         const draft = drafts.draft(id);
         const name = DOCUMENT_TYPES[draft.type].name;
@@ -61,15 +93,18 @@ export function issuing(k: Rows, drafts: Drafts) {
           if (!(e instanceof MoneyError)) throw e;
           problems[draft.lines.length === 0 ? 'lines' : draft.totals.error ? 'discount' : 'total'] = e.message;
         }
+        const large = totals && !options.largeTotalConfirmed ? largeTotal(totals.total) : null;
+        if (large)
+          problems.total = largeTotalText(large.largest);
         const quotation = draft.type === 'QUO';
-        const dueDate = quotation ? null : (draft.dueDate ?? issueDate);
+        const dueDate = quotation ? null : (draft.dueDate ?? addDays(issueDate, paymentDueDays(db)));
         if (dueDate !== null && dueDate < issueDate)
           problems.dueDate = reentry ? `The due date is before ${onIssue}. Pick that day or a later one.` : 'The due date is before today. Pick today or a later day.';
         const validUntil = quotation ? (draft.validUntil ?? addDays(issueDate, quotationValidDays(db))) : null;
         if (validUntil !== null && validUntil < issueDate)
           problems.validUntil = reentry ? `Valid until is before ${onIssue}. Pick that day or a later one.` : 'Valid until is before today. Pick today or a later day.';
         if (quotation && totals && draft.depositAsked !== null && draft.depositAsked > totals.total)
-          problems.depositAsked = `The Deposit asked can't be more than the Total, ${formatUsd(totals.total)}.`;
+          problems.depositAsked = `The Deposit asked can't be more than the total, ${formatUsd(totals.total)}.`;
 
         // A Revision replaces the latest version, which must still be open to change.
         let revisionOf: Row | null = null;
@@ -85,7 +120,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         if (draft.quotationId) {
           const q = row(draft.quotationId);
           if (statusOf(q, issueDate) !== 'accepted')
-            problems.quotation = `${String(q.printed_number)} is not Accepted now. Mark it Accepted, or make the Invoice without it.`;
+            problems.quotation = `${String(q.printed_number)} is not accepted now. Mark it Accepted, or make the Invoice without it.`;
           const left = share(q, 0).left;
           if (totals && totals.discount > left)
             problems.discount = `At most ${formatUsd(left)} of the Quotation's Discount is left.`;
@@ -174,6 +209,7 @@ export function issuing(k: Rows, drafts: Drafts) {
       const dueDate = String(r.due_date ?? r.issue_date);
       const cancelled = cancellationOf(db, id);
       const off = r.type === 'INV' ? writtenOff(db, id) : 0;
+      const applied = appliedTo(db, id);
       return {
         id,
         type: r.type as DocumentType,
@@ -193,7 +229,8 @@ export function issuing(k: Rows, drafts: Drafts) {
         total,
         sumInWords: String(r.sum_in_words),
         frozen: JSON.parse(String(r.frozen)) as FrozenCopy,
-        status: invoiceStatus({ total, applied: appliedTo(db, id), writtenOff: off, dueDate, cancelled: cancelled !== null }, todayAt(clock())),
+        status: invoiceStatus({ total, applied, writtenOff: off, dueDate, cancelled: cancelled !== null }, todayAt(clock())),
+        applied,
         pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
         revision: Number(r.revision),
         revisesId: r.revises_id == null ? null : String(r.revises_id),

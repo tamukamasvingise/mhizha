@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -65,5 +66,15 @@ describe('the app config', () => {
         ]),
       );
     }
+  });
+
+  it('lets the app ask to read contacts, after a pick, but never to change them', () => {
+    for (const release of ['1', undefined]) {
+      const blocked = configWith({ MHIZHA_RELEASE: release }).android.blockedPermissions;
+      expect(blocked).toContain('android.permission.WRITE_CONTACTS');
+      expect(blocked).not.toContain('android.permission.READ_CONTACTS');
+    }
+    const manifest = readFileSync('modules/phone-contact/android/src/main/AndroidManifest.xml', 'utf8');
+    expect(manifest).toContain('android.permission.READ_CONTACTS');
   });
 });

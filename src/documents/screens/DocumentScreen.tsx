@@ -17,9 +17,10 @@ import { List, Row, Section } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
-import type { Issued } from '..';
+import type { Documents, Issued } from '..';
+import type { Db } from '../../db';
 import { invoiceSteps } from '../../navigation';
-import { isBad, STATUS_WORDS, useDocuments } from './common';
+import { appliedWords, isBad, STATUS_WORDS, useDocuments } from './common';
 import { QuotationScreen } from './QuotationScreen';
 
 // One Issued Invoice: its number and status, what it printed (from its frozen
@@ -77,7 +78,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
               { color: isBad(inv.status) ? c.bad : c.fg },
             ]}
           >
-            {`${STATUS_WORDS[inv.status]} · ${formatUsd(inv.total)}`}
+            {[STATUS_WORDS[inv.status], formatUsd(inv.total), appliedWords(inv.status, inv.applied)].filter(Boolean).join(' · ')}
           </Text>
           <Text style={[parts.body, { color: c.label }]}>{`${f.customer.name} · ${f.job.title}`}</Text>
         </View>
@@ -193,6 +194,16 @@ export function LinesAndTotals({ doc }: { doc: Pick<Issued, 'lines' | 'subtotal'
   );
 }
 
+/** Opens the Share menu with the Document's PDF; if that fails, `onProblem` gets what to show, also announced. */
+export function sharePdf(db: Db, d: Documents, id: string, onProblem: (text: string) => void) {
+  shareDocumentPdf(db, d, id).catch((e: unknown) => {
+    db.logError('share pdf', e);
+    const text = 'The PDF could not be shared. Try again, or send a problem report.';
+    onProblem(text);
+    AccessibilityInfo.announceForAccessibility(text);
+  });
+}
+
 type PdfState = 'making' | 'ready' | 'failed';
 
 /**
@@ -232,12 +243,7 @@ export function PdfPart({ id, number, primary = true }: { id: string; number: st
 
   const share = () => {
     setProblem(null);
-    shareDocumentPdf(db, d, id).catch((e: unknown) => {
-      db.logError('share pdf', e);
-      const text = 'The PDF could not be shared. Try again, or send a problem report.';
-      setProblem(text);
-      AccessibilityInfo.announceForAccessibility(text);
-    });
+    sharePdf(db, d, id, setProblem);
   };
 
   return (
