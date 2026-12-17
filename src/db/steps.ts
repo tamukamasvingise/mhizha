@@ -983,4 +983,22 @@ UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
       );
     },
   },
+  {
+    to: 19,
+    name: 'Indexes for Home, the Documents list and the money figures',
+    run(ctx) {
+      // Only indexes: no record changes. A Draft's lines in order; follow-ups
+      // still to do by due date (Home's Needs you); the money figures summed by
+      // account; and, for the summaries and suggestions to come, Payments and
+      // Issued Documents by date and the lines that came from a Price list item.
+      ctx.exec(`
+CREATE INDEX document_line_position ON document_line (document_id, position);
+CREATE INDEX follow_up_due ON follow_up (due_date) WHERE done_at IS NULL;
+CREATE INDEX journal_line_account ON journal_line (account_code);
+CREATE INDEX payment_date ON payment (date_received);
+CREATE INDEX document_issue_date ON document (type, issue_date) WHERE number IS NOT NULL;
+CREATE INDEX document_line_price_item ON document_line (price_list_item_id) WHERE price_list_item_id IS NOT NULL;
+`);
+    },
+  },
 ];

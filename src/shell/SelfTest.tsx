@@ -1,8 +1,11 @@
+import { getRandomBytes } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runDbSelfTest, type SelfTestResult } from './dbSelfTest';
+import { expoPlatform } from '../db/expo';
+import { describeTimings, runSpeedCheck, type Timing } from '../speed/timings';
 import { printWithRetries } from '../pdf/files';
 import { scheduleTestReminder } from '../reminders/expo';
 import { invoiceHtml } from '../pdf/invoice';
@@ -13,7 +16,7 @@ import { space } from '../ui/tokens';
 
 // Test builds only, opened by the emulator job through a link: runs the
 // database checks on the real expo-sqlite and shows the result; another runs
-// the PDF checks on the real expo-print.
+// the PDF checks on the real expo-print; another times the busy screens.
 
 export function SelfTest() {
   const c = useColours();
@@ -121,6 +124,48 @@ export function ReminderSelfTest() {
         <Text accessibilityRole="header" style={[parts.emptyTitle, { color: state.startsWith('!') ? c.bad : c.fg, textAlign: 'left' }]}>
           {state}
         </Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Test builds only: makes the large sample in its own file and times the busy screens over it (ticket 08). */
+export function SpeedSelfTest() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const [state, setState] = useState<{ timings: Timing[] } | { error: string } | null>(null);
+  useEffect(() => {
+    // After the first frame, so the screen says what it is doing while it works.
+    const t = setTimeout(() => {
+      try {
+        const timings = runSpeedCheck({ platform: expoPlatform('speed-'), random: getRandomBytes, now: () => performance.now() });
+        console.log('MHIZHA_SPEED ' + JSON.stringify(timings));
+        setState({ timings });
+      } catch (e) {
+        setState({ error: e instanceof Error ? e.message : String(e) });
+      }
+    }, 100);
+    return () => clearTimeout(t);
+  }, []);
+  const failed = state && 'timings' in state ? state.timings.filter((x) => !x.ok).length : 0;
+  return (
+    <View style={[local.root, { backgroundColor: c.page, paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={local.main}>
+        <Text accessibilityRole="header" style={[parts.emptyTitle, { color: c.fg, textAlign: 'left' }]}>
+          {state === null
+            ? 'Making the large sample…'
+            : 'error' in state
+              ? `Speed checks: 0 passed, 1 failed`
+              : `Speed checks: ${state.timings.length - failed} passed, ${failed} failed`}
+        </Text>
+        {state && 'error' in state ? <Text style={[parts.body, { color: c.bad }]}>{`! ${state.error}`}</Text> : null}
+        {state && 'timings' in state
+          ? describeTimings(state.timings).map((line, i) => (
+              <Text key={i} style={[parts.body, { color: state.timings[i]!.ok ? c.fg : c.bad }]}>
+                {line}
+              </Text>
+            ))
+          : null}
       </ScrollView>
     </View>
   );

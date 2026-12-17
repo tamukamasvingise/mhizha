@@ -15,6 +15,7 @@ import { EmptyState, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
 import type { ListFilter } from '..';
+import { filterItems } from '../list';
 import { DocumentList, useDocuments } from './common';
 
 // Home's big figure and the Documents tab.
@@ -114,7 +115,7 @@ export function DocumentsTab({ nav }: { nav: Nav }) {
     const t = tabs.find((x) => x.id === 'documents')!;
     return <EmptyState title={t.empty.title} body={t.empty.body} />;
   }
-  const items = filter === 'all' ? all : d.list({ filter, withLost: true });
+  const items = filterItems(all, filter);
   return (
     <View style={styles.group}>
       <Choice label="Show" options={FILTERS} value={filter} onChange={setFilter} />
