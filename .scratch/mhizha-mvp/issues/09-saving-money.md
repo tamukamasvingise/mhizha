@@ -9,7 +9,7 @@
 
 **Branch:** build/mvp-09-saving-money
 
-**Status:** open
+**Status:** done
 
 - [x] A test posts many entries, then checks that the running figures match a full re-read
 - [x] A failed save leaves the running figures unchanged
