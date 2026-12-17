@@ -11,7 +11,7 @@
 
 **Branch:** build/mvp-06-reminders
 
-**Status:** open
+**Status:** done
 
 - [x] Tapping a reminder opens its Customer
 - [x] Switching apps doesn't set reminders again; a change to the records does
