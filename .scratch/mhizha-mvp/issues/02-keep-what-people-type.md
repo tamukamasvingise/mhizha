@@ -15,7 +15,7 @@
 - [x] Open a form, type, open another screen, go Back: the typing is still there
 - [x] The lock after 60 seconds away, then unlocking, returns to the same screen with the typing kept
 - [x] Back on a changed form asks first; Back on an unchanged form doesn't
-- [ ] The launch check and smoke run pass; tests cover the "changed" rule at the forms' interface
+- [x] The launch check and smoke run pass; tests cover the "changed" rule at the forms' interface
 
 ## Comments
 
@@ -24,3 +24,4 @@
 - Not covered here: forms inside sheets (a note, a Price list item, an Opening balance, an Invoice line) still close on Back without asking; the sheet's Close is their Back. The invoice steps save the Draft as they go, so they don't ask.
 - Home's Review card is now read again each time Home comes back on top, since Home stays open under the screens opened from it.
 - 2026-12-17: Forms in sheets now ask "Discard your changes?" on Close, ✕, the scrim and the phone's back once changed (`useAskBeforeClosing` in `src/ui/leave.tsx`): Price list item, note, Opening balance, Invoice line, New Job, Details lost, Amount on an Invoice and Apply Credit. A tapped reminder asks first too. Cancel, Write off and Mark Done sheets keep their typing while the screen is open, so they don't ask. The last box stays open for the emulator runs.
+- CI run 50106625177 (commit 0013006): the launch check and smoke run pass on both emulators.

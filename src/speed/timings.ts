@@ -17,13 +17,12 @@ export type Timed = 'home' | 'documents' | 'payment';
 export const TIMED: Record<Timed, string> = { home: 'Opening Home', documents: 'Opening Documents', payment: 'Recording a Payment' };
 
 /**
- * The most each may take on the emulator, in milliseconds. Before ticket 08,
- * on a laptop with Node, Home took about 3.4 s, Documents 1.2 s and a Payment
- * 0.1 s over the large sample; these limits are twice that with room for a
- * slower emulator, until the first CI run gives the emulator's own times.
- * Then set each to twice its CI time, and lower them as the speed tickets land.
+ * The most each may take on the emulator, in milliseconds: twice the slower
+ * emulator's time in CI run 50106625177 (Android 10, 2 GB: Home 2,383 ms,
+ * Documents 102 ms, a Payment 12 ms), rounded up to 10 ms. Lower them as the
+ * speed tickets land.
  */
-export const LIMITS_MS: Record<Timed, number> = { home: 20_000, documents: 8_000, payment: 2_000 };
+export const LIMITS_MS: Record<Timed, number> = { home: 4_770, documents: 210, payment: 30 };
 
 export type Timing = { name: Timed; ms: number; limitMs: number; ok: boolean };
 

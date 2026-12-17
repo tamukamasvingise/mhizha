@@ -14,7 +14,7 @@
 
 - [ ] At the largest system text size, no tab name or title is cut off (screenshot)
 - [x] The copy change has a list of the words changed, in the notes
-- [ ] The dead branch is gone; typecheck, all tests, the launch check and smoke run pass
+- [x] The dead branch is gone; typecheck, all tests, the launch check and smoke run pass
 
 ## Notes
 
@@ -36,3 +36,4 @@ SPD-9: the dead branch was in the New sheet in `src/shell/Shell.tsx` (`newChoice
 
 - The large-text screenshot needs an emulator at the largest system text size; left for the Owner's emulator run.
 - The launch check and smoke run need the emulators/CI; typecheck and all tests pass here, so the last box stays unticked until CI runs them.
+- CI run 50106625177 (commit 0013006): typecheck, all tests, the launch check and smoke run pass. The largest-text box stays open: the launch check does not change the system text size, so it needs a screenshot by hand.

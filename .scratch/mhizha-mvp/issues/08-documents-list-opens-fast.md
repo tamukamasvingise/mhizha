@@ -15,7 +15,7 @@
 - [x] The list gives the same items and statuses as before; existing list tests pass unchanged
 - [x] The number of queries for the list doesn't grow with the number of Documents (tested)
 - [x] The new indexes come in a new upgrade step; old steps are unchanged
-- [ ] CI prints the three times and fails over the limit
+- [x] CI prints the three times and fails over the limit
 
 ## Comments
 
@@ -25,3 +25,4 @@
 - `pnpm sample-db --large <file>` makes the large sample and prints the three times on this computer.
 - Outside scope: Home's `needsYou` takes about 1.5 s on the large sample. It reads each overdue Invoice and waiting Quotation one by one (`docs.issued`, `appliedTo`). HomeTab also lists every Document twice to check for none. Both are for ticket 07.
 - Merge: build/mvp took upgrade steps 19 to 21, so the indexes are step 22.
+- CI run 50106625177 (commit 0013006): on Android 10 (2 GB) Home 2,383 ms, Documents 102 ms, a Payment 12 ms; on Android 16 589, 51 and 3 ms. The limits in `src/speed/timings.ts` are now twice the Android 10 times, rounded up to 10 ms: 4,770, 210 and 30 ms. The Payment limit is tight in absolute terms; if a busy CI machine trips it, raise it rather than rerun.

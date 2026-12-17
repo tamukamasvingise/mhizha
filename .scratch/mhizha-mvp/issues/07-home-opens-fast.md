@@ -17,7 +17,7 @@
 - [x] The first screen shows before the open checks run
 - [x] Each tab is a virtualised list
 - [x] Settings counts the Price list
-- [ ] Before and after times with the large sample database are in the ticket's notes; the launch check and smoke run pass
+- [x] Before and after times with the large sample database are in the ticket's notes; the launch check and smoke run pass
 
 ## Notes
 
@@ -36,3 +36,4 @@ Most of the first-visit time is the Documents list working out each row's status
 - Left unticked: the launch check and smoke run need the emulator in CI.
 - The Documents tab also lists its Documents in a `FlatList` now, using ticket 08's `filterItems` (merged).
 - Outside this ticket: on ticket 08's large sample, `needsYou` alone takes about 1.5 s on a first visit, since it reads each overdue Invoice's and Quotation's dates and amounts one by one (`docs.issued`, `appliedTo`, `writtenOff` per row). Going back to Home no longer runs it; making the first visit quicker needs those reads joined into the list query, a later ticket.
+- CI run 50106625177 (commit 0013006), emulator, large sample, after this ticket and 08: opening Home 2,383 ms on Android 10 (2 GB) and 589 ms on Android 16, against 15.6 s on Node before. The launch check and smoke run pass on both.

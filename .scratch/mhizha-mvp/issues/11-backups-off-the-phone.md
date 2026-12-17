@@ -14,7 +14,7 @@
 - [x] Picking a folder once makes a copy there after the next change, and at most once a day after that
 - [x] Settings shows when the last copy was made; a missing folder shows a plain message and a way to pick again
 - [x] A test restores a Backup from one phone onto another, changes both, and gets the warning
-- [ ] Typecheck and all tests pass; the launch check and smoke run pass
+- [x] Typecheck and all tests pass; the launch check and smoke run pass
 
 ## Comments
 
@@ -23,3 +23,4 @@
 - Also fixed (found by ticket 01): `src/backup/restore.ts` no longer deletes the records before the restored ones are written. It writes them beside the records and checks them, then renames them into place, which needs no free space. A test on a full phone keeps the records.
 - Upgrade step 23 adds `this_phone` (this phone's ID, the folder for copies, the last copy) and `restore.from_phone`. A Restore keeps this phone's row.
 - A copy in the folder counts as a saved Backup, so the weekly Backup reminder counts from it.
+- CI run 50106625177 (commit 0013006): typecheck, all tests, the launch check (Back up and Restore included) and smoke run pass on both emulators.
