@@ -258,7 +258,8 @@ describe('The time of the last change to the records', () => {
       if (!o.ok) throw new Error(o.problem);
       return o.db;
     };
-    const old = open(steps.length - 1, harare('2026-11-02'));
+    // A database from before step 19, upgraded through every step after it.
+    const old = open(steps.findIndex((s) => s.to === 19), harare('2026-11-02'));
     people(old, () => '2026-11-02').addCustomer({
       kind: 'person', name: 'Chipo Ndlovu', phones: [untagged('077 123 4567')], whatsapp: '', email: '',
       address: { ...noAddress, city: 'Harare' }, taxNumber: '', firstSiteName: 'Home', note: '',
