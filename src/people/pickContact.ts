@@ -1,10 +1,11 @@
-// The phone's own contact picker, from the app's native module in
-// modules/phone-contact: one contact's name and the number picked, with no
-// permission to read all contacts.
+// The phone's contacts, from the app's native module in modules/phone-contact:
+// the phone's own picker gives one contact's name and the number picked with
+// no permission; after the pick Mhizha asks to read contacts, only to fill that
+// contact's email and address (fromContact.ts).
 import { requireNativeModule } from 'expo';
-import type { PickedContact } from './fromContact';
+import { readContact, type ContactFill, type PhoneContacts } from './fromContact';
 
-const native = requireNativeModule<{ pick(): Promise<PickedContact | null> }>('PhoneContact');
+const native = requireNativeModule<PhoneContacts>('PhoneContact');
 
-/** Opens the picker; null when the User backs out. */
-export const pickContact = (): Promise<PickedContact | null> => native.pick();
+/** Opens the picker and reads the contact picked; null when the User backs out. */
+export const pickContact = (): Promise<ContactFill | null> => readContact(native);

@@ -1,0 +1,4 @@
+<!-- Asked for only after a contact is picked, to fill that contact's email and address (spec: Phone numbers). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
+</manifest>

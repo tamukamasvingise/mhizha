@@ -8,7 +8,6 @@ import { useColours } from '../../ui/theme';
 import { customerProblems, noAddress, untagged, type CustomerDetails } from '..';
 import { InputError } from '../../core';
 import { customerMoreDetails } from '../customerMore';
-import { fromContact } from '../fromContact';
 import { pickContact } from '../pickContact';
 import { AddressFields } from './AddressFields';
 import { PhoneList, phoneKeys } from './PhoneList';
@@ -42,9 +41,9 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
 
   const fillFromContacts = async () => {
     try {
-      const picked = await pickContact();
-      if (!picked) return;
-      setD((old) => ({ ...old, ...fromContact(picked) }));
+      const filled = await pickContact();
+      if (!filled) return;
+      setD((old) => ({ ...old, ...filled }));
       toast.show('Filled in from your contacts. Check the details, then save.');
     } catch {
       toast.show('The contact could not be read. Type the details instead.');
