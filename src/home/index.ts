@@ -66,7 +66,21 @@ export type NeedsYouItem = {
   opens: { screen: 'customer'; id: string } | { screen: 'document'; id: string } | { screen: 'backup' };
   /** Shown with the red overdue cue. */
   overdue: boolean;
+  /** The one main action on the row, the same as on the record's own screen. */
+  action: NeedsYouAction;
 };
+
+/**
+ * A row's main action: Mark follow-up done on a follow-up, Record Payment on an
+ * overdue Invoice, Make a Revision (or go on with the Draft one) on an expired
+ * Quotation, Share PDF on one still waiting for an answer, and Back up.
+ */
+export type NeedsYouAction =
+  | { kind: 'follow-up-done'; label: string; customerId: string }
+  | { kind: 'record-payment'; label: string; customerId: string }
+  | { kind: 'revise'; label: string; id: string }
+  | { kind: 'share-pdf'; label: string; id: string }
+  | { kind: 'backup'; label: string };
 
 /** Follow-ups due, then overdue Invoices, then Quotations expired with no answer, then Quotations waiting for one, then Make a Backup. */
 export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
@@ -85,14 +99,18 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
       detail: r.due_date === today ? 'Due today' : `Due ${shortDate(String(r.due_date))}`,
       opens: { screen: 'customer', id: String(r.id) },
       overdue: false,
+      action: { kind: 'follow-up-done', label: 'Mark follow-up done', customerId: String(r.id) },
     }));
 
   const overdue = docs
     .list({ filter: 'invoices' })
     .filter((x) => x.status === 'overdue')
-    .map((x) => ({ x, due: docs.issued(x.id).dueDate }))
+    .map((x) => {
+      const inv = docs.issued(x.id);
+      return { x, due: inv.dueDate, customerId: inv.customerId };
+    })
     .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
-    .map(({ x, due }): NeedsYouItem => {
+    .map(({ x, due, customerId }): NeedsYouItem => {
       const owed = x.total - appliedTo(db, x.id) - writtenOff(db, x.id);
       return {
         key: `overdue-${x.id}`,
@@ -100,6 +118,7 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
         detail: `${x.customerName} owes ${formatUsd(owed)}. Due ${shortDate(due)}`,
         opens: { screen: 'document', id: x.id },
         overdue: true,
+        action: { kind: 'record-payment', label: 'Record Payment', customerId },
       };
     });
 
@@ -115,6 +134,9 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
         detail: expired ? `${x.customerName}, with no answer. Valid until ${shortDate(until)}` : `${x.customerName}. Valid until ${shortDate(until)}`,
         opens: { screen: 'document', id: x.id },
         overdue: false,
+        action: expired
+          ? { kind: 'revise', label: docs.quotation(x.id).draftRevisionId ? 'Go on with the Draft Revision' : 'Make a Revision', id: x.id }
+          : { kind: 'share-pdf', label: 'Share PDF', id: x.id },
       }));
 
   const reminder = backupReminder(db, clock);
@@ -127,6 +149,7 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
           : 'Your records changed and you have no Backup yet',
         opens: { screen: 'backup' },
         overdue: false,
+        action: { kind: 'backup', label: 'Back up' },
       }]
     : [];
 

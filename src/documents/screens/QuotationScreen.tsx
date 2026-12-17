@@ -10,7 +10,7 @@ import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import type { Quotation } from '..';
+import type { Documents, Quotation } from '..';
 import { DocumentList, isBad, STATUS_WORDS, useDocuments } from './common';
 import { LinesAndTotals, PdfPart } from './DocumentScreen';
 
@@ -18,6 +18,12 @@ import { LinesAndTotals, PdfPart } from './DocumentScreen';
 // do (mark it Accepted, make an Invoice from it), what was invoiced and what
 // remains, its PDF, terms, lines and Revisions. Rare actions (Declined,
 // Revision, taking back Accepted, Cancel) sit under the main one.
+
+/** Makes a Revision of the Quotation, or goes on with the Draft one, opened at its lines with the steps before behind them. */
+export function openRevision(d: Documents, nav: Nav, id: string) {
+  const draftId = d.revise(id);
+  for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
+}
 
 type SheetKind = 'accept' | 'accept-then-invoice' | 'decline' | 'undo' | 'cancel' | null;
 
@@ -44,11 +50,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
       const draftId = d.invoiceFrom(id);
       for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
     });
-  const revise = () =>
-    attempt(() => {
-      const draftId = d.revise(id);
-      for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
-    });
+  const revise = () => attempt(() => openRevision(d, nav, id));
 
   const facts: [string, string][] = [
     ['Issued', longDateTime(q.issuedAt)],
