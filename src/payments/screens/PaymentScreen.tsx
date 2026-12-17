@@ -333,7 +333,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
                 </Section>
               ) : null}
               {deposits.length > 0 && (!pays || listing) ? (
-                <Section title="Deposits on Accepted Quotations">
+                <Section title="Deposits on accepted Quotations">
                   <List>
                     {deposits.map((o, i) => (
                       <TickRow

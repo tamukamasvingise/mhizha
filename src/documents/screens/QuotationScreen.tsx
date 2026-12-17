@@ -255,7 +255,7 @@ function DeclineSheet({ visible, q, onClose, onDone }: { visible: boolean; q: Qu
   const [date, setDate] = useState(today);
   return (
     <Sheet visible={visible} title={`Mark ${q.number} Declined`} onClose={onClose}>
-      <Text style={[parts.body, { color: c.fg }]}>It stays in your records and can still be Accepted later.</Text>
+      <Text style={[parts.body, { color: c.fg }]}>It stays in your records and can still be accepted later.</Text>
       <DepositMoves q={q} />
       <DateField label="Date declined" value={date} min={q.issueDate} max={today} onChange={setDate} />
       <Button primary label="Mark Declined" onPress={() => onDone(date)} />

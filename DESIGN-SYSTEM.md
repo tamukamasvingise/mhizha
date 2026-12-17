@@ -92,7 +92,7 @@ Colour rules:
 
 A hard rule for every line the User reads. A `${…}` value counts as one word. `src/copy/words.test.ts` reads every lead and hint in the screens and in Help and fails on a lead over 12 words or a hint over 8. Loss warnings are listed in `src/copy/allowList.ts`, and checked to 20 words.
 
-- Tone: natural, professional, the way a person would say it. Speak to the User as "you". No exaggeration, no over-promising, no filler. Glossary terms keep their capitals (Deposit, Credit, Receipt); everyday words replace inside ones where they do the job ("Use US$50 of their Credit", not "applied"). Never say what Mhizha does inside, except in a loss warning.
+- Tone: natural, professional, the way a person would say it. Speak to the User as "you". No exaggeration, no over-promising, no filler. Glossary terms keep their capitals (Deposit, Credit, Receipt) only where they name the defined thing, and everyday uses take none (see the note on capitals in GLOSSARY.md); everyday words replace inside ones where they do the job ("Use US$50 of their Credit", not "applied"). Never say what Mhizha does inside, except in a loss warning.
 - Leads: the grey line under a screen or sheet title. One sentence, at most 12 words, saying what the screen is for, and only where the title does not already say it. Most screens have none.
 - Hints: at most 8 words, and only for an example (For example "Kitchen rewiring"), a format, or a limit the User would otherwise meet only as an error. A hint never repeats its label or explains how Mhizha works.
 - Hints with numbers (Deposit to apply, Credit to apply, Discount share, Amount from this Payment): only the fact and its numbers ("US$200 Deposit held on QUO-0004."). The explanation goes to Help.

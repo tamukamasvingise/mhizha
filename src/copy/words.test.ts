@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lossWarnings } from './allowList';
-import { countWords, LIMITS, LOSS_WARNING_LIMIT, readLines, type Line } from './lines';
+import { countWords, everydayCapitals, LIMITS, LOSS_WARNING_LIMIT, readLines, readTexts, type Line } from './lines';
 
 // The words test: every lead and hint in the screens and in Help keeps to the
 // copy rules in DESIGN-SYSTEM.md ("Words").
@@ -35,6 +35,33 @@ describe('The words test', () => {
   it('lists only lines that are still too long', () => {
     const stillLong = new Set(appLines.filter(tooLong).map((l) => l.text));
     expect([...allowed].filter((t) => !stillLong.has(t))).toEqual([]);
+  });
+});
+
+describe('Capitals', () => {
+  const copy = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replace(/\\/g, '/'))
+    .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && !f.startsWith('copy/'))
+    .flatMap((f) => readTexts(readFileSync(join('src', f), 'utf8'), `src/${f}`));
+
+  it('gives everyday words no capital mid-sentence', () => {
+    const found = copy.flatMap((t) => everydayCapitals(t.text).map((w) => `${t.file}:${t.line} "${w}" in: ${t.text}`));
+    expect(found).toEqual([]);
+  });
+
+  it('keeps the capital where a GLOSSARY term or a button is named', () => {
+    expect(everydayCapitals('Tap Issue, then share the PDF.')).toEqual([]);
+    expect(everydayCapitals('Mark it Accepted first. Then the Draft Invoice opens.')).toEqual([]);
+    expect(everydayCapitals('After a Restore, enter the last number of each type you issued.')).toEqual([]);
+    expect(everydayCapitals('Undo Accepted?')).toEqual([]);
+  });
+
+  it('finds the everyday uses', () => {
+    expect(everydayCapitals('The Deposit asked can’t be more than the Total.')).toEqual(['Total']);
+    expect(everydayCapitals('Pick one of their Accepted Quotations.')).toEqual(['Accepted']);
+    expect(everydayCapitals('Until you Issue it, it is a Draft.')).toEqual(['you Issue']);
+    expect(everydayCapitals('Invoices have been Issued.')).toEqual(['been Issued']);
+    expect(everydayCapitals('Install the new build and Restore your Backup.')).toEqual(['Restore your']);
   });
 });
 

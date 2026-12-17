@@ -90,7 +90,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         }
         const large = totals && !options.largeTotalConfirmed ? largeTotal(totals.total) : null;
         if (large)
-          problems.total = `The Total, ${formatUsd(large.total)}, is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check it, then confirm to issue.`;
+          problems.total = `The total, ${formatUsd(large.total)}, is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check it, then confirm to issue.`;
         const quotation = draft.type === 'QUO';
         const dueDate = quotation ? null : (draft.dueDate ?? addDays(issueDate, paymentDueDays(db)));
         if (dueDate !== null && dueDate < issueDate)
@@ -99,7 +99,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         if (validUntil !== null && validUntil < issueDate)
           problems.validUntil = reentry ? `Valid until is before ${onIssue}. Pick that day or a later one.` : 'Valid until is before today. Pick today or a later day.';
         if (quotation && totals && draft.depositAsked !== null && draft.depositAsked > totals.total)
-          problems.depositAsked = `The Deposit asked can't be more than the Total, ${formatUsd(totals.total)}.`;
+          problems.depositAsked = `The Deposit asked can't be more than the total, ${formatUsd(totals.total)}.`;
 
         // A Revision replaces the latest version, which must still be open to change.
         let revisionOf: Row | null = null;
@@ -115,7 +115,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         if (draft.quotationId) {
           const q = row(draft.quotationId);
           if (statusOf(q, issueDate) !== 'accepted')
-            problems.quotation = `${String(q.printed_number)} is not Accepted now. Mark it Accepted, or make the Invoice without it.`;
+            problems.quotation = `${String(q.printed_number)} is not accepted now. Mark it Accepted, or make the Invoice without it.`;
           const left = share(q, 0).left;
           if (totals && totals.discount > left)
             problems.discount = `At most ${formatUsd(left)} of the Quotation's Discount is left.`;

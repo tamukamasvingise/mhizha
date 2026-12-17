@@ -18,7 +18,7 @@ describe("the figures an Invoice is issued with", () => {
   it("refuse no lines, and a Total of zero", () => {
     expect(() => issuableTotals({ lines: [] })).toThrow(new MoneyError("Add at least one line."));
     expect(() => issuableTotals({ lines: [{ quantity: 1_000, unitPrice: 0 }] })).toThrow(
-      new MoneyError("The Total must be above zero. Add a price to a line."),
+      new MoneyError("The total must be above zero. Add a price to a line."),
     );
     expect(() =>
       issuableTotals({ lines: [{ quantity: 1_000, unitPrice: 500 }], discount: { kind: "amount", cents: 500 } }),

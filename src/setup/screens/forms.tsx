@@ -567,7 +567,7 @@ export function NumbersForm({ form }: { form: SetupForm }) {
               <Text style={[local.label, { color: c.fg }]}>{`First ${name.slice(0, -1)} number`}</Text>
               <Text style={[parts.body, { color: c.fg }]}>{formatNumber(counter.prefix, counter.startingNumber)}</Text>
               <Text style={[parts.small, { color: c.label }]}>
-                {`Locked: ${name} have been Issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
+                {`Locked: ${name} have been issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
               </Text>
             </View>
           );

@@ -13,5 +13,26 @@
 **Status:** open
 
 - [ ] At the largest system text size, no tab name or title is cut off (screenshot)
-- [ ] The copy change has a list of the words changed, in the notes
+- [x] The copy change has a list of the words changed, in the notes
 - [ ] The dead branch is gone; typecheck, all tests, the launch check and smoke run pass
+
+## Notes
+
+Words changed (R8-2), each an everyday use that lost its capital; GLOSSARY terms naming the defined thing and button names ("tap Issue", "Mark Accepted") keep theirs:
+
+- Total → total: "The total must be above zero", "The total, US$…, is more than ten times…", "can't be more than the total", "This total is more than ten times…", hint "half the total", Help "up to the Invoice total".
+- Subtotal → subtotal: "can't be more than the subtotal", hint "Never more than the subtotal", Help "from its subtotal", the "Quotation subtotal" and "Invoice subtotal" field names.
+- Accepted → accepted (describing a Quotation, not the status being marked): "is not accepted now", "is already accepted", "is not accepted", "is not accepted, so it can take no Deposit", "this Customer's accepted Quotations", "Or from an accepted Quotation", "Deposits on accepted Quotations", "An accepted Quotation for this work…", "can still be accepted later", Help "on an accepted Quotation" and "once it is accepted".
+- Issue/Issued → issue/issued as verbs: Help "Until you issue it", "Quotations have been issued, so their numbers…", "Locked: … have been issued".
+- Restore → restore as a verb: Help "install the new build and restore your Backup".
+
+`src/copy/words.test.ts` ("Capitals") now fails on these slips. GLOSSARY.md has a note on capitals; DESIGN-SYSTEM.md's tone rule points to it.
+
+R2-2: top bar titles and tab names use `shrinkThenWrap` (`src/ui/parts.tsx`): they shrink to 80% of their size, then wrap to a second line.
+
+SPD-9: the dead branch was in the New sheet in `src/shell/Shell.tsx` (`newChoices` in `src/navigation.ts` only lists the four built choices), so it was removed there.
+
+## Comments
+
+- The large-text screenshot needs an emulator at the largest system text size; left for the Owner's emulator run.
+- The launch check and smoke run need the emulators/CI; typecheck and all tests pass here, so the last box stays unticked until CI runs them.

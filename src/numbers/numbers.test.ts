@@ -36,7 +36,7 @@ describe('Starting number', () => {
     expect(n.counters()[0]).toMatchObject({ type: 'QUO', locked: true, lastNumber: 1 });
     expect(n.firstIssued('QUO')).toBeNull();
     expect(n.anyIssued()).toBe(true);
-    expect(() => n.setStart('QUO', 10)).toThrow('Quotations have been Issued, so their numbers can no longer change.');
+    expect(() => n.setStart('QUO', 10)).toThrow('Quotations have been issued, so their numbers can no longer change.');
     // The database itself refuses it too.
     expect(() => db.run("UPDATE document_counter SET starting_number = 10 WHERE type = 'QUO'")).toThrow();
     n.setStart('INV', 10);

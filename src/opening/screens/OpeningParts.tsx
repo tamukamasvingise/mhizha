@@ -372,7 +372,7 @@ export function OpeningItemSheet({
                 </List>
               ) : (
                 <Text style={[parts.small, { color: c.label }]}>
-                  An Accepted Quotation for this work can take it as its Deposit.
+                  An accepted Quotation for this work can take it as its Deposit.
                 </Text>
               )}
               {problems.quotation ? <ProblemLine text={problems.quotation} /> : null}
