@@ -44,6 +44,11 @@ export interface Db {
   get(sql: string, params?: readonly SqlValue[]): Row | undefined;
   all(sql: string, params?: readonly SqlValue[]): Row[];
   run(sql: string, params?: readonly SqlValue[]): { changes: number };
+  /**
+   * Moves on with every save to the records (`run`, `insert`, `update`), but
+   * not with reads or the error log. A screen keeps what it read until it moves.
+   */
+  changeMark(): number;
   /** Runs `fn` as one unit: all of it is saved, or none. May be nested. */
   transaction<T>(fn: () => T): T;
   /** Adds a record with a new ID, this install's ID, both times and a change counter of 0. Returns the ID. */
@@ -250,6 +255,8 @@ function ident(name: string): string {
 
 function makeDb(conn: SqlConnection, env: Env, installId: string, version: number): Db {
   let depth = 0;
+  // Moves on with every save; a rolled-back unit moves it too, so nothing read during it is kept.
+  let mark = 0;
   const now = () => iso(env.clock());
   const db: Db = {
     installId,
@@ -258,7 +265,11 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
     latestVersion: env.latest,
     get: (sql, params) => conn.get(sql, params),
     all: (sql, params) => conn.all(sql, params),
-    run: (sql, params) => conn.run(sql, params),
+    run: (sql, params) => {
+      mark++;
+      return conn.run(sql, params);
+    },
+    changeMark: () => mark,
     transaction(fn) {
       // `depth` goes back down exactly once, whichever statement fails,
       // so one failed save never stops the next.
@@ -276,6 +287,7 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
         } catch {
           // SQLite has already rolled it back.
         }
+        mark++;
         throw e;
       } finally {
         depth--;
@@ -284,6 +296,7 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
     insert(table, values) {
       const id = uuidv7(env.clock(), env.random);
       const t = now();
+      mark++;
       const cols = ['id', 'install_id', 'created_at', 'changed_at', 'change_count', ...Object.keys(values).map(ident)];
       const params = [id, installId, t, t, 0, ...Object.values(values)];
       conn.run(`INSERT INTO ${ident(table)} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, params);
@@ -291,6 +304,7 @@ function makeDb(conn: SqlConnection, env: Env, installId: string, version: numbe
     },
     update(table, id, values) {
       const sets = Object.keys(values).map((c) => `${ident(c)} = ?`);
+      mark++;
       const { changes } = conn.run(
         `UPDATE ${ident(table)} SET ${[...sets, 'changed_at = ?', 'change_count = change_count + 1'].join(', ')} WHERE id = ?`,
         [...Object.values(values), now(), id],

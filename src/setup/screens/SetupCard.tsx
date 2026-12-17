@@ -6,20 +6,19 @@ import { List, Row, SmallButton } from '../../ui/forms';
 import { Tappable, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { radius, size, space } from '../../ui/tokens';
-import { hasPaymentDetails, setupCard } from '../finishing';
+import { hasPaymentDetails, type CardItem } from '../finishing';
 import { businessDetails, setFlag } from '../store';
 import { numbers } from '../../numbers';
 
 // The "Finish setting up" card at the top of Home, and the one link on the
 // first Invoice's confirm sheet when no payment details are saved.
 
-/** Each item opens only its own page. Gone once all four are done, or for good on Hide. */
-export function SetupCard({ onOpen }: { onOpen: (page: SettingsPage) => void }) {
+/** Each item opens only its own page. Gone once all four are done, or for good on Hide. `card` is what Home last read. */
+export function SetupCard({ card, onOpen }: { card: { show: boolean; items: CardItem[] }; onOpen: (page: SettingsPage) => void }) {
   const c = useColours();
   const db = useDb();
-  const [, setHidden] = useState(false);
-  const card = setupCard(db);
-  if (!card.show) return null;
+  const [hidden, setHidden] = useState(false);
+  if (!card.show || hidden) return null;
   const hide = () => {
     setFlag(db, 'setupCardHidden', true);
     setHidden(true);

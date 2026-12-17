@@ -72,22 +72,26 @@ export function AmountAndStatus({ cents, status, applied }: { cents: number; sta
 export function DocumentList({ items, nav, showCustomer = true }: { items: readonly ListItem[]; nav: Nav; showCustomer?: boolean }) {
   return (
     <List>
-      {items.map((d, i) => {
-        const subtitle = [showCustomer ? d.customerName : '', d.jobTitle, shortDate(d.date)].filter(Boolean).join(' · ');
-        const note = appliedWords(d.status, d.applied);
-        return (
-          <Row
-            key={d.id}
-            first={i === 0}
-            title={d.title}
-            subtitle={subtitle}
-            label={[d.title, subtitle, formatUsd(d.total), STATUS_WORDS[d.status].replace(/^[!✓] /, ''), note].filter(Boolean).join(', ')}
-            right={<AmountAndStatus cents={d.total} status={d.status} applied={d.applied} />}
-            onPress={() => openDocument(nav, d)}
-          />
-        );
-      })}
+      {items.map((d, i) => (
+        <DocumentRow key={d.id} item={d} nav={nav} first={i === 0} showCustomer={showCustomer} />
+      ))}
     </List>
+  );
+}
+
+/** One Document's row, for `DocumentList` and the Documents tab. */
+export function DocumentRow({ item: d, nav, first, showCustomer = true }: { item: ListItem; nav: Nav; first: boolean; showCustomer?: boolean }) {
+  const subtitle = [showCustomer ? d.customerName : '', d.jobTitle, shortDate(d.date)].filter(Boolean).join(' · ');
+  const note = appliedWords(d.status, d.applied);
+  return (
+    <Row
+      first={first}
+      title={d.title}
+      subtitle={subtitle}
+      label={[d.title, subtitle, formatUsd(d.total), STATUS_WORDS[d.status].replace(/^[!✓] /, ''), note].filter(Boolean).join(', ')}
+      right={<AmountAndStatus cents={d.total} status={d.status} applied={d.applied} />}
+      onPress={() => openDocument(nav, d)}
+    />
   );
 }
 
