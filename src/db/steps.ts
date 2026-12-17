@@ -983,4 +983,31 @@ UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
       );
     },
   },
+  {
+    to: 19,
+    name: 'running figures for the ledger',
+    run(ctx) {
+      // Running figures (debits less credits) per account and Customer, so a
+      // money save checks its balances without re-reading the whole journal.
+      // A trigger keeps them in step with every journal line, inside the same
+      // save: a save that fails leaves them unchanged. '' stands for no Customer.
+      ctx.exec(`
+CREATE TABLE ledger_balance (
+  account_code TEXT NOT NULL REFERENCES account (code),
+  customer_key TEXT NOT NULL,
+  balance INTEGER NOT NULL,
+  PRIMARY KEY (account_code, customer_key)
+) STRICT;
+INSERT INTO ledger_balance (account_code, customer_key, balance)
+  SELECT account_code, coalesce(customer_id, ''), sum(debit) - sum(credit) FROM journal_line
+  GROUP BY account_code, coalesce(customer_id, '');
+CREATE TRIGGER journal_line_running_figures AFTER INSERT ON journal_line
+BEGIN
+  INSERT INTO ledger_balance (account_code, customer_key, balance)
+    VALUES (NEW.account_code, coalesce(NEW.customer_id, ''), NEW.debit - NEW.credit)
+    ON CONFLICT (account_code, customer_key) DO UPDATE SET balance = balance + excluded.balance;
+END;
+`);
+    },
+  },
 ];
