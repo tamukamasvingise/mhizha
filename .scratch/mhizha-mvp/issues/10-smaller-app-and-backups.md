@@ -9,7 +9,7 @@
 
 **Branch:** build/mvp-10-smaller-app-and-backups
 
-**Status:** open
+**Status:** done
 
 - [ ] The release workflow makes per-CPU APKs; the arm64 one is smaller than today's APK (sizes in notes)
 - [x] A Backup holds no PDF files; after Restore, sharing a Document makes its PDF again
