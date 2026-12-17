@@ -722,7 +722,8 @@ for mode in light dark; do
   has "$mode-backup-yes" 'Backed up on' && pass "$mode: Yes says when it was backed up" || fail "$mode: Yes says when it was backed up"
   to_end && tap 'Show the backup password, [^"]*' && capture "$mode-backup-password" || fail "$mode: show the backup password"
   has "$mode-backup-password" 'shortenough1' && pass "$mode: Settings shows the backup password" || fail "$mode: Settings shows the backup password"
-  back_until 'text="Your business"' 2 || fail "$mode: back from Back up to Settings"
+  # Settings keeps its place under Back up, so look for the Back up row, not the top.
+  back_until 'content-desc="Back up, ' 2 || fail "$mode: back from Back up to Settings"
   # Back up sits in This phone, below the screen's end.
   for _ in 1 2 3 4; do capture "$mode-settings-backed-up"; has "$mode-settings-backed-up" 'Back up, ' && break; adb shell input swipe 360 1000 360 500 300; done
   has "$mode-settings-backed-up" 'Back up, Last backup' && pass "$mode: Yes records the backup date" || fail "$mode: Yes records the backup date"
@@ -742,7 +743,7 @@ for mode in light dark; do
   # Android's file picker can take a while to come up; wait for it before the screenshot.
   tap 'Confirm RESTORE' && wait_for 'Pick the backup file' && capture "$mode-restore-pick" || fail "$mode: go on to pick the file"
   has "$mode-restore-pick" 'text="Pick the backup file"' && pass "$mode: after RESTORE, Restore asks for the backup file" || fail "$mode: after RESTORE, Restore asks for the backup file"
-  back_until 'text="Your business"' 2 || fail "$mode: back from Restore to Settings"
+  back_until 'content-desc="Restore from a backup, ' 2 || fail "$mode: back from Restore to Settings"
   adb shell input keyevent KEYCODE_BACK
 
   # Archive Customer: the Customers tab then offers "Show archived".
