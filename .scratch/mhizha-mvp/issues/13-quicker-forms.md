@@ -12,7 +12,7 @@
 
 **Branch:** build/mvp-13-quicker-forms
 
-**Status:** open
+**Status:** done
 
 - [x] Every form can be filled from the keyboard alone, from the first field to Save
 - [x] Save with problems lands on the first one
