@@ -292,6 +292,7 @@ export function SettingsPageScreen({ page, onBack, onOpen }: { page: SettingsPag
   const c = useColours();
   const db = useDb();
   const form = useSetupForm(db);
+  form.done.current = () => save();
   const [saved, setSaved] = useState(false);
   const [setUp] = useState(() => flag(db, 'businessSetUp'));
   const [asking, setAsking] = useState(false);

@@ -14,8 +14,16 @@
 
 **Status:** open
 
-- [ ] Every form can be filled from the keyboard alone, from the first field to Save
-- [ ] Save with problems lands on the first one
-- [ ] The focused field stays visible on the Customer, Site and Job forms
+- [x] Every form can be filled from the keyboard alone, from the first field to Save
+- [x] Save with problems lands on the first one
+- [x] The focused field stays visible on the Customer, Site and Job forms
 - [ ] The touch-target token is 48, and screenshots at 720p show no clipping
-- [ ] Price list search and the most-used order are tested at the module that gives the list
+- [x] Price list search and the most-used order are tested at the module that gives the list
+
+## Comments
+
+- Keyboard order: `useFormFocus` and `FormScroll` in `src/ui/forms.tsx`, with the rules in `src/ui/focusOrder.ts` (tested: Next, the last field, first problem, keeping a field in view). Wired on the Customer, Site, Job, line, Price list item, New Job, Details lost, Payment, Refund, Change amount, Opening balance, Backup password, note and First number forms, every setup and Settings page, and each More details page (its last Done closes the page). Choices and date fields are tapped; Next passes over them, and Save still lands on them by scrolling.
+- Where the main button does something that can't be undone (Issue, Refund, Cancel, Write off, Mark as lost, Apply Credit), the last Done doesn't run it: on Refund it checks and lands on the first problem, on the Check step it puts the keyboard away, and the rest keep the keyboard's own Done.
+- Customer, Site and Job now sit in a `KeyboardAvoidingView`, like the other forms. Behaviour on a phone (Next, Done, scrolling above the keyboard) still needs checking on an emulator build.
+- Left unticked: the touch token is 48 (DESIGN-SYSTEM.md updated), but the 720p screenshots need an emulator.
+- Price list order: an item's uses are its Document lines added in the last 90 days that are still on their Document; search matches every word typed, in any order.

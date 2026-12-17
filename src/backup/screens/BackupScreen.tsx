@@ -5,7 +5,7 @@ import { FormError, Lead } from '../../setup/screens/forms';
 import { phoneHasLock, unlockWithPhone } from '../../setup/lock';
 import { useDb } from '../../shell/Records';
 import { TextField } from '../../ui/fields';
-import { List, Row, Section } from '../../ui/forms';
+import { List, Row, Section, useFormFocus } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
@@ -107,6 +107,8 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
   }
 
   const busy = phase.kind === 'working' || phase.kind === 'loading';
+  // Next goes to "Type it again", whose Done makes the backup.
+  const focus = useFormFocus(['first', 'second'], () => void backUp());
   const showButton = phase.kind === 'ready' || phase.kind === 'not-saved' || phase.kind === 'failed' || phase.kind === 'saved';
   const buttonLabel = phase.kind === 'ready' ? 'Make the backup' : phase.kind === 'saved' ? 'Back up again' : 'Try again';
 
@@ -131,6 +133,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
                 You need it to restore. It can't be recovered, so write it down.
               </Text>
               <TextField
+                {...focus.field('first')}
                 label="Backup password"
                 hint="At least 8 characters"
                 value={first}
@@ -141,6 +144,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
                 error={first.length < PASSWORD_MIN ? error : undefined}
               />
               <TextField
+                {...focus.field('second')}
                 label="Type it again"
                 value={second}
                 onChange={setSecond}
@@ -235,6 +239,8 @@ function PasswordSection() {
     if (await unlocked()) setChanging(true);
   }
 
+  // Next goes to "Type it again", whose Done saves the password.
+  const focus = useFormFocus(['first', 'second'], () => void saveChange());
   async function saveChange() {
     const problem = passwordProblem(first, second);
     setError(problem ?? undefined);
@@ -271,8 +277,8 @@ function PasswordSection() {
           <Text style={[parts.small, { color: c.label }]}>
             Older backups still open with the old password, so keep it too.
           </Text>
-          <TextField label="New backup password" hint="At least 8 characters" value={first} onChange={setFirst} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-          <TextField label="Type it again" value={second} onChange={setSecond} secureTextEntry autoCapitalize="none" autoCorrect={false} error={error} />
+          <TextField {...focus.field('first')} label="New backup password" hint="At least 8 characters" value={first} onChange={setFirst} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+          <TextField {...focus.field('second')} label="Type it again" value={second} onChange={setSecond} secureTextEntry autoCapitalize="none" autoCorrect={false} error={error} />
           {saving ? (
             <View accessible accessibilityLiveRegion="polite" style={local.working}>
               <ActivityIndicator color={c.label} />
