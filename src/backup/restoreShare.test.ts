@@ -9,7 +9,7 @@ import { nodePlatform } from '../db/node';
 import type { SqlPlatform } from '../db/sql';
 import { documents } from '../documents';
 import { documentPdf, shareDocumentPdf } from '../documents/screens/pdfFiles';
-import { disk, File, Paths, shared, wipePhone } from '../fakeExpo';
+import { disk, File, Paths, shared, wipePhone } from '../fakes/expoFiles';
 import { noAddress, people } from '../people';
 import { emptyBusiness, fileRecord, saveBusinessDetails, saveFile, startNew } from '../setup/store';
 import { countingBytes, signedUser } from '../testing';
@@ -18,9 +18,9 @@ import { backupKey, openBackupFile } from './format';
 import { memorySink, memorySource, nodeAes } from './node';
 import { finishRestore, unpackBackup, type StagedFiles } from './restore';
 
-vi.mock('expo-file-system', () => import('../fakeExpo'));
-vi.mock('expo-print', () => import('../fakeExpo'));
-vi.mock('expo-sharing', () => import('../fakeExpo'));
+vi.mock('expo-file-system', () => import('../fakes/expoFiles'));
+vi.mock('expo-print', () => import('../fakes/expoFiles'));
+vi.mock('expo-sharing', () => import('../fakes/expoFiles'));
 
 const now = Date.UTC(2026, 10, 27, 12, 0, 0);
 const PASSWORD = 'a good password';

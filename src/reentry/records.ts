@@ -92,4 +92,4 @@ export function reentryProblems(db: Db, type: DocumentType, number: number, issu
 }
 
 /** The one line of a Document entered again with no copy left, at its real total. */
-export const DETAILS_LOST = 'Details lost after a restore';
+export const DETAILS_LOST = 'Details lost after a Restore';

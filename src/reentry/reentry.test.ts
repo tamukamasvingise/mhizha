@@ -211,7 +211,7 @@ describe('Enter again an Invoice', () => {
     d.setJob(id, kitchen);
     d.detailsLost(id, 12_345);
     expect(d.draft(id).lines.map((l) => [l.description, l.quantity, l.unitPrice])).toEqual([[DETAILS_LOST, 1_000, 12_345]]);
-    expect(DETAILS_LOST).toBe('Details lost after a restore');
+    expect(DETAILS_LOST).toBe('Details lost after a Restore');
     d.setReentryDate(id, '2026-11-27');
     d.issue(id);
     expect(d.issued(id).total).toBe(12_345);

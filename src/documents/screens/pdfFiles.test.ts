@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../../db';
-import { disk, File, Paths, shared, wipePhone } from '../../fakeExpo';
+import { disk, File, Paths, shared, wipePhone } from '../../fakes/expoFiles';
 import { noAddress, people } from '../../people';
 import { emptyBusiness, fileRecord, saveBusinessDetails, saveFile, startNew } from '../../setup/store';
 import { freshDb, signedUser } from '../../testing';
 import { documents, type Documents } from '..';
 import { documentPdf, sharedPdfName, shareDocumentPdf } from './pdfFiles';
 
-vi.mock('expo-file-system', () => import('../../fakeExpo'));
-vi.mock('expo-print', () => import('../../fakeExpo'));
-vi.mock('expo-sharing', () => import('../../fakeExpo'));
+vi.mock('expo-file-system', () => import('../../fakes/expoFiles'));
+vi.mock('expo-print', () => import('../../fakes/expoFiles'));
+vi.mock('expo-sharing', () => import('../../fakes/expoFiles'));
 
 const now = Date.UTC(2026, 10, 27, 12, 0, 0);
 let db: Db;

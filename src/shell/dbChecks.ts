@@ -149,7 +149,7 @@ dbChecks.push(
       yes(!opened.ok && opened.problem === 'rolled-back', 'rolls back');
       if (opened.ok || !opened.db) return;
       const { db } = opened;
-      yes(opened.message.includes('kept them as they were'), 'says so in plain words');
+      yes(opened.message.includes('restart Mhizha'), 'says what to do in plain words');
       same(db.version, 2, 'version is the one before the upgrade');
       same(db.get('PRAGMA user_version'), { user_version: 2 }, 'file version');
       same(tables(db).includes('half_done'), false, 'the broken step left nothing');
@@ -192,7 +192,7 @@ dbChecks.push(
       const opened = openDatabase(fixed(full, { steps: [base, addNotes, addColour, broken(4)] }));
       yes(!opened.ok && opened.problem === 'rolled-back', 'stops on the problem');
       if (opened.ok || !opened.db) return;
-      yes(opened.message.includes('free space'), `tells the User what to do: ${opened.message}`);
+      yes(opened.message.includes('Free some space'), `tells the User what to do: ${opened.message}`);
       same(opened.db.version, 2, 'version is the one before the upgrade');
       same(opened.db.get('SELECT text FROM note WHERE id = ?', [id]), { text: 'kept' }, 'record');
       opened.db.close();

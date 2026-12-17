@@ -23,6 +23,11 @@ const LARGE_TIMES = 10;
 /** The check needs this many Issued Invoices to compare with. */
 const LARGE_AFTER = 5;
 
+/** What the User is told about an unusually large Total before it is issued. */
+export function largeTotalText(largest: Cents): string {
+  return `This total is over ten times your largest Invoice, ${formatUsd(largest)}.`;
+}
+
 export function issuing(k: Rows, drafts: Drafts) {
   const { db, clock, row, lines, jobProblem, docNumbers, frozenCopy, statusOf, invoicesFrom, share } = k;
 
@@ -90,7 +95,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         }
         const large = totals && !options.largeTotalConfirmed ? largeTotal(totals.total) : null;
         if (large)
-          problems.total = `The total, ${formatUsd(large.total)}, is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check it, then confirm to issue.`;
+          problems.total = largeTotalText(large.largest);
         const quotation = draft.type === 'QUO';
         const dueDate = quotation ? null : (draft.dueDate ?? addDays(issueDate, paymentDueDays(db)));
         if (dueDate !== null && dueDate < issueDate)

@@ -29,6 +29,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { type Documents, type Draft, type LineInput } from '..';
 import { invoiceMoreDetails, quotationMoreDetails } from '../checkMore';
+import { largeTotalText } from '../issuing';
 import { newLineStart } from '../firstLine';
 import { jobStepChoice } from '../jobStep';
 import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, shareFrom, termsFrom, workFrom } from '../stepsForm';
@@ -416,7 +417,6 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
         {anyItems ? (
           <TextField
             label="Search the Price list"
-            hint="The items you use most come first."
             value={search}
             onChange={setSearch}
             autoCorrect={false}
@@ -476,7 +476,7 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   );
 }
 
-/** No copy survives: the Document becomes one line, "Details lost after a restore", at the real total. */
+/** No copy survives: the Document becomes one line, "Details lost after a Restore", at the real total. */
 function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (cents: number) => void }) {
   const c = useColours();
   const [text, setText] = useState('');
@@ -490,7 +490,7 @@ function DetailsLostSheet({ onClose, onSave }: { onClose: () => void; onSave: (c
   return (
     <Sheet visible title="Details lost" onClose={onClose}>
       <Text style={[parts.body, { color: c.fg }]}>
-        {`No copy survives? Enter the real total. It becomes one line, "Details lost after a restore".`}
+        {`No copy survives? Enter the real total. It becomes one line, "Details lost after a Restore".`}
       </Text>
       <HowThisWorks topic="reentry" />
       <TextField
@@ -1012,7 +1012,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                 : `${customer.name} will owe you ${formatUsd(draft.totals.total)} from ${owedFrom}. It can't be changed or deleted after this.`}
             </Text>
             {large ? (
-              <ProblemText text={`This total is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check the amounts before you issue.`} />
+              <ProblemText text={largeTotalText(large.largest)} />
             ) : null}
             {!quotation && toApply ? (
               <Text style={[parts.body, { color: c.fg }]}>

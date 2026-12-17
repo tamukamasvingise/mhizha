@@ -20,7 +20,7 @@ import { DATABASE_NAME, openDatabase, steps as appSteps, uuidv7, type Db, type O
 import type { SqlPlatform } from '../db/sql';
 import type { RandomBytes } from '../db/uuid';
 import { checkOnOpen, type CheckRun } from '../health/checks';
-import { todayAt, type PlainDate } from '../dates';
+import { longDate, todayAt, type PlainDate } from '../dates';
 import { businessDetails } from '../setup/store';
 import { numbers, DOCUMENT_TYPES, formatNumber, MAX_STARTING_NUMBER, type DocumentType } from '../numbers';
 import { BackupError, type Aes, type BackupFile } from './format';
@@ -399,6 +399,11 @@ export function thisPhone(db: Db): string {
 
 /** When the records here and in the Backup were last the same, if both have changed since. */
 export type BothChanged = { since: PlainDate };
+
+/** The warning when this phone and the Backup's phone have both changed the same records. */
+export function bothChangedText(b: BothChanged): string {
+  return `This Backup and this phone both changed since ${longDate(b.since)}. Restoring loses this phone's changes.`;
+}
 
 /**
  * Whether the Backup is from another phone that uses the same records, and

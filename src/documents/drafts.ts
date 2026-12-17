@@ -53,7 +53,7 @@ export function drafts(k: Rows) {
       touch(id, { reentry_date: date });
     },
 
-    /** No copy survives: the Draft becomes one line, "Details lost after a restore", at the real total. */
+    /** No copy survives: the Draft becomes one line, "Details lost after a Restore", at the real total. */
     detailsLost(id: string, total: Cents) {
       const r = draftRow(id);
       if (r.reentry_number == null) throw new Error('Only a Document entered again can have its details lost');
