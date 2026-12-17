@@ -21,7 +21,7 @@ const receipt: ReceiptPrint = {
   ],
 };
 
-const noAssets = { logo: null, signature: null, fonts: false };
+const noAssets = { logo: null, signature: null, fonts: null };
 
 function pageTexts(html: string): string[] {
   return html

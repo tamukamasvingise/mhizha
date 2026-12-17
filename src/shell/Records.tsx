@@ -35,7 +35,7 @@ export function useCheckFailed(): boolean {
 const titles: Record<OpenProblem, string> = {
   'too-new': 'Update Mhizha first',
   'copy-failed': 'Mhizha could not update',
-  'returned-to-copy': 'Mhizha could not update',
+  'rolled-back': 'Mhizha could not update',
   failed: 'Mhizha could not start',
 };
 
