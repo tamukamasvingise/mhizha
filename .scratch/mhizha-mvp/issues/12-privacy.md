@@ -9,7 +9,7 @@
 
 **Branch:** build/mvp-12-privacy
 
-**Status:** open
+**Status:** done
 
 - [ ] With the App lock on, the recent-apps view shows no record; with it off, nothing changes
 - [x] Removing a Customer's details blanks the contact fields; their Issued Documents and PDFs are unchanged (tested)
