@@ -10,7 +10,7 @@
 
 **Branch:** build/mvp-02-keep-what-people-type
 
-**Status:** open
+**Status:** done
 
 - [x] Open a form, type, open another screen, go Back: the typing is still there
 - [x] The lock after 60 seconds away, then unlocking, returns to the same screen with the typing kept
