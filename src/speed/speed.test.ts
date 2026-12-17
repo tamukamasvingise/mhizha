@@ -19,7 +19,7 @@ const indexes = (db: Db) =>
 describe('the indexes for the busy screens', () => {
   it('come in their own upgrade step, the latest', () => {
     const step = steps.at(-1)!;
-    expect(step).toMatchObject({ to: 19, name: 'Indexes for Home, the Documents list and the money figures' });
+    expect(step).toMatchObject({ to: 22, name: 'Indexes for Home, the Documents list and the money figures' });
     const before = openDatabase({ platform: nodePlatform(), appVersion: '1.0.0', random: countingBytes, steps: steps.slice(0, -1) });
     if (!before.ok) throw new Error(before.problem);
     expect(indexes(before.db)).not.toContain('follow_up_due');

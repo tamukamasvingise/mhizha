@@ -6,11 +6,12 @@ import { AddressFields } from './AddressFields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
-import { isPhone, PHONE_PROBLEM, type SiteDetails } from '..';
+import { phoneProblem, type SiteDetails } from '..';
 import { refusal } from '../../core';
 import { siteMoreDetails } from '../siteMore';
 import { styles, usePlaces, usePeople, type Nav } from './common';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeLeaving } from '../../ui/leave';
 
 // Adding or changing a Site: its name, Suburb and Town or city; the street,
 // building and a contact person behind More details. A new Site starts with
@@ -29,11 +30,15 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
       : { name: '', address: p.customer(customerId).address, contactName: '', contactPhone: '' },
   );
   const [archived, setArchived] = useState(existing?.archived ?? false);
+  const leave = useAskBeforeLeaving(d, nav.back);
   const set = <K extends keyof SiteDetails>(k: K) => (v: SiteDetails[K]) => setD((old) => ({ ...old, [k]: v }));
 
   const more = useMoreDetails({
     groups: siteMoreDetails(d),
-    check: (): Record<string, string> => (isPhone(d.contactPhone) ? {} : { contactPhone: PHONE_PROBLEM }),
+    check: (): Record<string, string> => {
+      const problem = phoneProblem(d.contactPhone, d.address.country);
+      return problem ? { contactPhone: problem } : {};
+    },
   });
   const sheetError = (k: string) => more.problems[k] ?? problems[k];
 
@@ -59,7 +64,7 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title={id ? 'Change Site' : 'New Site'} onBack={nav.back} />
+      <SubTopBar title={id ? 'Change Site' : 'New Site'} onBack={leave.back} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
         {archived ? <Text style={[parts.body, { color: c.label }]}>This Site is archived.</Text> : null}
         <TextField label="Site name" hint='For example "House" or "Staff cottages"' value={d.name} onChange={set('name')} error={problems.name} />
@@ -106,6 +111,7 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
           autoFocus={more.focus === 'contactPhone'}
         />
       </MoreDetailsSheet>
+      {leave.view}
       {toast.view}
     </View>
   );

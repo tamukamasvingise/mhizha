@@ -18,6 +18,7 @@ import { reentry as reentryOf } from '../../reentry';
 import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
+import { useAskBeforeLeaving } from '../../ui/leave';
 import { creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
@@ -158,6 +159,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
   const pays = again ? null : paysLine(payables);
   const [listing, setListing] = useState(false);
+  const leave = useAskBeforeLeaving({ issueDate, asCredit, typedAmount, dateReceived, method, other, ticked, changed, separate }, nav.back);
   const more = useMoreDetails({
     groups: [{ name: 'separate receipts', summary: separate ? 'Separate receipts' : '', fields: [{ key: 'separate', label: 'Separate receipts' }] }],
     check: () => ({}),
@@ -212,7 +214,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Record Payment'} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.head}>
@@ -373,6 +375,7 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
           }}
         />
       ) : null}
+      {leave.view}
     </View>
   );
 }

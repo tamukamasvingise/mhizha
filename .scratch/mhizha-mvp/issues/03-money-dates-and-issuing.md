@@ -13,12 +13,19 @@
 
 **Branch:** build/mvp-03-money-dates-and-issuing
 
-**Status:** open
+**Status:** done
 
-- [ ] A Draft with no due date is due 7 days after issue, or after the days set in Settings
-- [ ] An Overdue Invoice with a Payment shows Overdue and the amount Applied
-- [ ] VAT windows are right across 28 and 29 February
-- [ ] " 1 234.50 ", "$45", "45 USD" and "US$ 45" all read; nonsense still gets the same message
-- [ ] No "USD" left in PDF or screen money text; the PDF tests are updated to "US$"
-- [ ] Issuing a large total asks first; a test covers the fewer-than-five rule
-- [ ] Typecheck and all tests pass
+- [x] A Draft with no due date is due 7 days after issue, or after the days set in Settings
+- [x] An Overdue Invoice with a Payment shows Overdue and the amount Applied
+- [x] VAT windows are right across 28 and 29 February
+- [x] " 1 234.50 ", "$45", "45 USD" and "US$ 45" all read; nonsense still gets the same message
+- [x] No "USD" left in PDF or screen money text; the PDF tests are updated to "US$"
+- [x] Issuing a large total asks first; a test covers the fewer-than-five rule
+- [x] Typecheck and all tests pass
+
+## Comments
+
+- "Payment due after" sits on the Settings page with the Quotation valid days (now titled "Quotations and Invoices"); it takes 0 to 365 days, 0 meaning the issue date. A new database step (19) adds the column with default 7; other tickets adding steps need to renumber after merging.
+- The large-total check runs for Quotations as well as Invoices, comparing with the largest Issued Invoice; Cancelled Invoices are left out of both the count and the largest. The Issue sheet shows the warning, and issuing from it confirms.
+- On screen, an Overdue Invoice part paid shows "US$40.00 Applied" under its status in lists and after its status on its own screen.
+- The Receipt PDF's amount box keeps its label and number apart ("US$" then "120.00"); table headers read "(US$)".

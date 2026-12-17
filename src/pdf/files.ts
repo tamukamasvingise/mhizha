@@ -6,27 +6,44 @@ import * as Print from 'expo-print';
 import type { Db } from '../db';
 import { fileRecord, type BusinessDetails } from '../setup/store';
 import type { Signer } from '../setup/user';
+import { loadFontFiles } from './fonts';
 import { PAGE, type PrintAssets } from './invoice';
 
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
 
+// Kept pictures are never overwritten (a new picture is a new file record), so
+// each is read once, off the screen's thread, and kept here by its file ID.
+const pictures = new Map<string, Promise<string | null>>();
+
 /** A kept picture as a data: URI, or null when it is missing or cannot be read. */
-function pictureUri(db: Db, id: string | null): string | null {
-  if (!id) return null;
+function pictureUri(db: Db, id: string | null): Promise<string | null> {
+  if (!id) return Promise.resolve(null);
   const r = fileRecord(db, id);
-  if (!r) return null;
+  if (!r) return Promise.resolve(null);
   const mime = MIME[r.path.split('.').pop()!.toLowerCase()];
-  if (!mime) return null;
-  try {
-    return `data:${mime};base64,${new File(Paths.document, r.path).base64Sync()}`;
-  } catch {
-    return null;
+  if (!mime) return Promise.resolve(null);
+  let read = pictures.get(id);
+  if (!read) {
+    read = new File(Paths.document, r.path).base64().then(
+      (data) => `data:${mime};base64,${data}`,
+      () => {
+        pictures.delete(id); // try again next time: the file may come back with a Restore
+        return null;
+      },
+    );
+    pictures.set(id, read);
   }
+  return read;
 }
 
 /** The Business's logo, the signature it is signed with and the fonts a page needs, all inside the page. */
-export function printAssets(db: Db, p: { business: BusinessDetails; signedBy?: Signer | null }): PrintAssets {
-  return { logo: pictureUri(db, p.business.logoFileId), signature: pictureUri(db, p.signedBy?.signatureFileId ?? null), fonts: true };
+export async function printAssets(db: Db, p: { business: BusinessDetails; signedBy?: Signer | null }): Promise<PrintAssets> {
+  const [logo, signature, fonts] = await Promise.all([
+    pictureUri(db, p.business.logoFileId),
+    pictureUri(db, p.signedBy?.signatureFileId ?? null),
+    loadFontFiles(p.business.font),
+  ]);
+  return { logo, signature, fonts };
 }
 
 /** Turns the page into an A4 PDF in the cache folder; returns its address. */

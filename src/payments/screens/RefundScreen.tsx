@@ -17,6 +17,7 @@ import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { useSignatureFirst } from '../../setup/screens/SignatureAsk';
 import { refundStart } from '../shortcuts';
 import { usePayments, useReentry } from './PaymentScreen';
+import { useAskBeforeLeaving } from '../../ui/leave';
 import { refundAmountFrom } from '../form';
 
 // Paying back money held for a Customer (spec section 6): an unused Deposit
@@ -92,6 +93,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
   const [other, setOther] = useState('');
   const [reason, setReason] = useState('');
   const { problems, show: setProblems, attempt } = useProblems('Not issued');
+  const leave = useAskBeforeLeaving({ issueDate, from, typedAmount, date, method, other, reason }, nav.back);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const typed = refundAmountFrom(typedAmount);
@@ -135,7 +137,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
 
   return (
     <View style={styles.screen}>
-      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Refund'} onBack={nav.back} />
+      <SubTopBar title={again ? `Enter again ${again.printed}` : 'Refund'} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.head}>
@@ -227,9 +229,10 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
             </>
           )}
         </ScrollView>
-        {sources.length > 0 ? <StepFoot onBack={nav.back} next={{ label: `Issue Refund ${number}`, onPress: save }} /> : null}
+        {sources.length > 0 ? <StepFoot onBack={leave.back} next={{ label: `Issue Refund ${number}`, onPress: save }} /> : null}
       </KeyboardAvoidingView>
       {sign.sheet}
+      {leave.view}
     </View>
   );
 }

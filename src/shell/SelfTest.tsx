@@ -7,6 +7,7 @@ import { runDbSelfTest, type SelfTestResult } from './dbSelfTest';
 import { expoPlatform } from '../db/expo';
 import { describeTimings, runSpeedCheck, type Timing } from '../speed/timings';
 import { printWithRetries } from '../pdf/files';
+import { loadFontFiles } from '../pdf/fonts';
 import { scheduleTestReminder } from '../reminders/expo';
 import { invoiceHtml } from '../pdf/invoice';
 import { pdfFacts, sampleInvoice } from '../pdf/selfTest';
@@ -54,7 +55,7 @@ async function runPdfChecks(): Promise<PdfCheck[]> {
   for (const [font, n] of [['Inter', 40], ['Source Serif 4', 5]] as const) {
     const name = `${font}, ${n} lines`;
     try {
-      const { html, pages } = invoiceHtml(sampleInvoice(n, font), { logo: null, signature: null, fonts: true });
+      const { html, pages } = invoiceHtml(sampleInvoice(n, font), { logo: null, signature: null, fonts: await loadFontFiles(font) });
       const file = new File(await printWithRetries(html));
       const bytes = await file.bytes();
       file.delete();

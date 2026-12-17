@@ -6,6 +6,8 @@ import { InputError } from '../core';
 import { addPriceItem, readPriceItem } from '../prices/priceList';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { numbers } from '../numbers';
+import { payments } from '../payments';
+import { corrections } from '../corrections';
 import { setSignature, saveUser, theUser } from '../setup/user';
 import { freshDb, signedUser } from '../testing';
 import { documents, type Documents, type LineInput } from '.';
@@ -139,7 +141,7 @@ describe('issuing an Invoice', () => {
       issuedAt: '2026-11-27T12:00:00.000Z',
       timeZone: 'Africa/Harare',
       issueDate: '2026-11-27',
-      dueDate: '2026-11-27',
+      dueDate: '2026-12-04',
       taxStatus: 'not registered',
       subtotal: 11_488,
       discount: 0,
@@ -222,7 +224,24 @@ describe('issuing an Invoice', () => {
     expect(d.issue(late)).toBe('INV-0002');
   });
 
-  it('due date defaults to the issue date; a later one and an Order No. can be given', () => {
+  it('is due 7 days after issue when the Draft has no due date', () => {
+    const id = readyDraft();
+    d.issue(id);
+    expect(d.issued(id).dueDate).toBe('2026-12-04');
+  });
+
+  it('is due after the days set in Settings; Issued Invoices keep their due dates', () => {
+    const first = readyDraft();
+    d.issue(first);
+    saveBusinessDetails(db, { ...emptyBusiness(), name: 'Demo Building Services', phones: [{ number: '077 000 0000', tag: '' }], paymentDueDays: 30 }, '2026-11-27');
+    const second = readyDraft();
+    expect(d.printable(second).dueDate).toBe('2026-12-27');
+    d.issue(second);
+    expect(d.issued(second).dueDate).toBe('2026-12-27');
+    expect(d.issued(first).dueDate).toBe('2026-12-04');
+  });
+
+  it('a due date and an Order No. can be given', () => {
     const id = readyDraft();
     d.setDetails(id, { dueDate: '2026-12-11', orderNo: ' PO 778 ' });
     expect(d.draft(id)).toMatchObject({ dueDate: '2026-12-11', orderNo: 'PO 778' });
@@ -269,6 +288,44 @@ describe('issuing an Invoice', () => {
   });
 });
 
+describe('issuing an unusually large total', () => {
+  function draftOf(cents: number): string {
+    const id = d.newInvoice(tendai);
+    d.setJob(id, kitchen);
+    d.setLines(id, [{ ...labour, quantity: 1_000, unitPrice: cents }]);
+    return id;
+  }
+  const issueAll = (...cents: number[]) => cents.map((c) => (d.issue(draftOf(c)), c));
+
+  it('makes no check with fewer than five Issued Invoices', () => {
+    issueAll(1_000, 1_000, 1_000, 1_000);
+    const big = draftOf(1_000_000);
+    expect(d.largeTotal(big)).toBeNull();
+    expect(d.issue(big)).toBe('INV-0005');
+  });
+
+  it('asks first when the total is over ten times the largest Issued Invoice', () => {
+    issueAll(1_000, 2_000, 5_000, 1_000, 3_000);
+    expect(d.largeTotal(draftOf(50_000))).toBeNull();
+    const big = draftOf(50_001);
+    expect(d.largeTotal(big)).toEqual({ total: 50_001, largest: 5_000 });
+    expect(problems(() => d.issue(big))).toEqual({
+      total: 'The Total, US$500.01, is more than ten times your largest Invoice, US$50.00. Check it, then confirm to issue.',
+    });
+    expect(d.issue(big, { largeTotalConfirmed: true })).toBe('INV-0006');
+  });
+
+  it('leaves Cancelled Invoices out of the count and the largest', () => {
+    issueAll(1_000, 1_000, 1_000, 1_000);
+    const typo = draftOf(900_000);
+    d.issue(typo);
+    corrections(db, () => now).cancel(typo, 'Wrong amount');
+    expect(d.largeTotal(draftOf(900_000))).toBeNull();
+    issueAll(1_000);
+    expect(d.largeTotal(draftOf(900_000))).toEqual({ total: 900_000, largest: 1_000 });
+  });
+});
+
 describe('the Documents list', () => {
   it('shows Drafts first, then the newest Issued, same day higher number first', () => {
     const first = readyDraft();
@@ -299,8 +356,23 @@ describe('the Documents list', () => {
 
   it('shows an Invoice past its due date with money owing as Overdue', () => {
     d.issue(readyDraft());
+    now += hours(24 * 7);
+    expect(d.list()[0]!.status).toBe('unpaid');
     now += hours(24);
     expect(d.list()[0]!.status).toBe('overdue');
+  });
+
+  it('keeps an Overdue Invoice with a part payment Overdue, with the amount Applied', () => {
+    const id = readyDraft();
+    d.issue(id);
+    payments(db, () => now).record({
+      customerId: tendai, amount: 4_000, dateReceived: '2026-11-27', method: 'cash', otherDescription: '',
+      parts: [{ invoiceId: id, amount: 4_000 }], separate: false,
+    });
+    expect(d.list({ filter: 'invoices' })[0]).toMatchObject({ status: 'part-paid', applied: 4_000 });
+    now += hours(24 * 8);
+    expect(d.list({ filter: 'invoices' })[0]).toMatchObject({ status: 'overdue', applied: 4_000 });
+    expect(d.issued(id)).toMatchObject({ status: 'overdue', applied: 4_000 });
   });
 });
 
@@ -335,7 +407,7 @@ describe('what an Invoice prints', () => {
   it('prints a Draft as it stands now, with no number, dated today', () => {
     const id = readyDraft();
     const printed = d.printable(id);
-    expect(printed).toMatchObject({ number: null, issueDate: '2026-11-27', dueDate: '2026-11-27', customer: { name: 'Tendai Moyo' }, total: 11_488 });
+    expect(printed).toMatchObject({ number: null, issueDate: '2026-11-27', dueDate: '2026-12-04', customer: { name: 'Tendai Moyo' }, total: 11_488 });
     expect(printed.sumInWords).toBe('One hundred and fourteen US dollars and eighty-eight cents only');
   });
 });

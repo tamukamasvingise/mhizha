@@ -148,6 +148,7 @@ export function list(k: Rows) {
                     ? 'received'
                     : 'applied'
                   : invoiceStatus({ total, applied: Number(r.applied), writtenOff: Number(r.written_off), dueDate: String(r.due_date) }, today),
+          ...(type === 'INV' ? { applied: Number(r.applied) } : {}),
         };
       });
     },

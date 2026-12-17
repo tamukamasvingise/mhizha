@@ -64,6 +64,8 @@ export type Issued = {
   sumInWords: string;
   frozen: FrozenCopy;
   status: InvoiceStatus;
+  /** The money Applied to it: Payments, Deposits and Credit. */
+  applied: Cents;
   /** The PDF made at issue; null until it is made. */
   pdfFileId: string | null;
   revision: number;
@@ -139,4 +141,6 @@ export type ListItem = {
   total: Cents;
   /** Worked out: an Invoice's or Quotation's status; 'received' for a money Receipt, 'applied' for a "Deposit applied" or "Credit applied" one, 'refunded' for a Refund. */
   status: InvoiceStatus | QuotationStatus | 'draft' | 'received' | 'applied' | 'refunded' | 'lost';
+  /** An Issued Invoice's money Applied so far, shown with its status (an Overdue Invoice may be part paid). */
+  applied?: Cents;
 };

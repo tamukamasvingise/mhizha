@@ -3,11 +3,16 @@
 // nothing is stored. expo.ts hands the plan to Android.
 import type { Db } from '../db';
 import { addDays, longDate, todayAt, type PlainDate } from '../dates';
+import { open, selectTab, start, type Place } from '../navigation';
 
 export type ReminderKind = 'follow-up' | 'backup';
 
-/** One notification for Android to show at `at` (milliseconds, UTC). */
-export type PlannedReminder = { id: string; kind: ReminderKind; at: number; title: string; body: string };
+/**
+ * One notification for Android to show at `at` (milliseconds, UTC). `title`
+ * and `body` show on the lock screen, so they never name a Customer; a
+ * follow-up carries its Customer in `customerId`, and tapping it opens them.
+ */
+export type PlannedReminder = { id: string; kind: ReminderKind; at: number; title: string; body: string; customerId?: string };
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -25,7 +30,7 @@ const MOST_FOLLOW_UPS = 50;
 function followUps(db: Db, now: number): PlannedReminder[] {
   return db
     .all(
-      `SELECT c.id, c.name, f.due_date FROM follow_up f JOIN customer c ON c.id = f.customer_id
+      `SELECT c.id, f.due_date FROM follow_up f JOIN customer c ON c.id = f.customer_id
        WHERE f.done_at IS NULL AND f.due_date >= ? AND c.archived_at IS NULL ORDER BY f.due_date, c.name`,
       [todayAt(now)],
     )
@@ -33,11 +38,24 @@ function followUps(db: Db, now: number): PlannedReminder[] {
       id: `follow-up-${String(r.id)}-${String(r.due_date)}`,
       kind: 'follow-up',
       at: harareTime(String(r.due_date), FOLLOW_UP_HOUR),
-      title: `Follow up ${String(r.name)}`,
-      body: 'You set today to follow up. Open Mhizha to call or message them.',
+      title: 'Follow-up today',
+      body: 'You set today to follow up a Customer. Tap to see who, then call or message them.',
+      customerId: String(r.id),
     }))
     .filter((r) => r.at > now)
     .slice(0, MOST_FOLLOW_UPS);
+}
+
+/**
+ * Where a tapped reminder opens, from the data it was set with: a follow-up
+ * opens its Customer. Null (Mhizha opens as usual, on Home) for anything else,
+ * or for a Customer no longer in the records.
+ */
+export function placeForReminder(db: Db, data: unknown): Place | null {
+  const d = (data ?? {}) as { kind?: unknown; customerId?: unknown };
+  if (d.kind !== 'follow-up' || typeof d.customerId !== 'string') return null;
+  if (!db.get('SELECT 1 AS x FROM customer WHERE id = ?', [d.customerId])) return null;
+  return open(selectTab(start, 'customers'), { screen: 'customer', id: d.customerId });
 }
 
 // --- The weekly Backup reminder (spec section 11) ---
@@ -54,8 +72,16 @@ const WEEKS_AHEAD = 4;
 // by Mhizha when it opens after a period ends; the User's answers and the
 // adjustments are in other tables), and the Restore records (a Restore brings
 // back what the Backup holds; numbers issued after it move document_counter).
-// A change to them is no reason to back up.
-const NOT_RECORDS = new Set(['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period', 'restore', 'restore_missing']);
+// A change to them is no reason to back up, so it does not move the time of
+// the last change (src/db/steps.ts keeps that time; a new table of records
+// gets its triggers with movesLastChange).
+export const NOT_RECORDS: ReadonlySet<string> = new Set(['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period', 'restore', 'restore_missing']);
+
+/** When the User's records last changed (UTC, ISO 8601): one stored value. Null before any record. */
+export function lastRecordChange(db: Db): string | null {
+  const at = db.get('SELECT at FROM records_changed')?.at;
+  return at == null ? null : String(at);
+}
 
 type Since = { lastBackup: PlainDate | null; from: number; changed: boolean };
 
@@ -65,16 +91,8 @@ function sinceLastBackup(db: Db): Since {
   const from = saved
     ? Date.parse(String(saved.made_at))
     : Date.parse(String(db.get('SELECT first_opened_at FROM install ORDER BY rowid LIMIT 1')?.first_opened_at));
-  const after = new Date(from).toISOString();
-  const tables = db
-    .all(
-      `SELECT m.name FROM sqlite_master m WHERE m.type = 'table'
-       AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) c WHERE c.name = 'changed_at')`,
-    )
-    .map((r) => String(r.name))
-    .filter((t) => !NOT_RECORDS.has(t));
-  const changed = tables.some((t) => db.get(`SELECT 1 AS x FROM "${t}" WHERE changed_at > ? LIMIT 1`, [after]) !== undefined);
-  return { lastBackup: saved ? String(saved.backup_date) : null, from, changed };
+  const last = lastRecordChange(db);
+  return { lastBackup: saved ? String(saved.backup_date) : null, from, changed: last !== null && last > new Date(from).toISOString() };
 }
 
 /** `due`: records changed since the last Backup and it is more than 7 days old (Needs you shows it). `lastBackup`: its date, null before the first. */
@@ -103,6 +121,16 @@ function backups(db: Db, now: number): PlannedReminder[] {
     const date = addDays(day, i * BACKUP_DAYS);
     return { id: `backup-${date}`, kind: 'backup', at: harareTime(date, BACKUP_HOUR), title: 'Time to make a Backup', body };
   });
+}
+
+/**
+ * What the plan is worked out from, as one value: the time of the last change
+ * to the records and the last saved Backup. While it stays the same, the
+ * reminders already set are still right.
+ */
+export function remindersSetFrom(db: Db): string {
+  const backup = db.get('SELECT made_at FROM backup WHERE saved = 1 ORDER BY rowid DESC LIMIT 1')?.made_at;
+  return `${lastRecordChange(db) ?? ''}|${backup == null ? '' : String(backup)}`;
 }
 
 /** Every notification to set now, soonest first. */
