@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
+import type { InputNode, ViewNode } from './forms';
 import { StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Tappable, styles as parts } from './parts';
 import { useColours } from './theme';
@@ -17,10 +18,14 @@ type FieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText' | 'onC
   error?: string;
   /** A small control inside the field's right edge, such as the phone's Tag chip. */
   right?: ReactNode;
+  /** The text box itself, so the form can move focus to it (see `useFormFocus`). */
+  inputRef?: Ref<InputNode>;
+  /** The whole field with its label, so the form can scroll to it. */
+  boxRef?: Ref<ViewNode>;
 };
 
 /** A labelled text field: a ring border while typing; an error turns the border red and shows the message under it. */
-export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, right, ...rest }: FieldProps) {
+export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, right, inputRef, boxRef, ...rest }: FieldProps) {
   const c = useColours();
   const [focused, setFocused] = useState(false);
   const border = {
@@ -31,6 +36,7 @@ export function TextField({ label, hint, error, value, onChange, onFocus, onBlur
   const input = (
       <TextInput
         {...rest}
+        ref={inputRef}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -50,7 +56,7 @@ export function TextField({ label, hint, error, value, onChange, onFocus, onBlur
       />
   );
   return (
-    <View style={local.field}>
+    <View ref={boxRef} style={local.field}>
       <Text style={[local.fieldLabel, { color: c.fg }]}>{label}</Text>
       {hint ? <Text style={[parts.small, { color: c.label }]}>{hint}</Text> : null}
       {right ? (
@@ -79,6 +85,7 @@ export function Choice<T extends string | number>({
   value,
   onChange,
   error,
+  boxRef,
 }: {
   label: string;
   options: readonly ChoiceOption<T>[];
@@ -86,10 +93,12 @@ export function Choice<T extends string | number>({
   onChange: (value: T) => void;
   /** What is wrong, in plain words, shown under the pills with a "! " prefix. */
   error?: string;
+  /** The whole field, so the form can scroll to it. */
+  boxRef?: Ref<ViewNode>;
 }) {
   const c = useColours();
   return (
-    <View style={local.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View ref={boxRef} style={local.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[local.fieldLabel, { color: c.fg }]}>{label}</Text>
       <View style={local.pills}>
         {options.map((o) => {

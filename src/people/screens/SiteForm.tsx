@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import { useToast } from '../../ui/forms';
+import { KeyboardAvoidingView, Text } from 'react-native';
+import { FormScroll, useFormFocus, useToast } from '../../ui/forms';
 import { TextField } from '../../ui/fields';
 import { AddressFields } from './AddressFields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
@@ -43,11 +43,19 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
   const sheetError = (k: string) => more.problems[k] ?? problems[k];
 
   const save = () =>
-    attempt(() => {
-      if (id) p.updateSite(id, d);
-      else p.addSite(customerId, d);
-      nav.back();
-    });
+    attempt(
+      () => {
+        if (id) p.updateSite(id, d);
+        else p.addSite(customerId, d);
+        nav.back();
+      },
+      { refused: (wrong) => form.showFirst(wrong) },
+    );
+  const saveTapped = () => {
+    if (more.ready()) save();
+  };
+  const form = useFormFocus(['name', 'address.suburb', 'address.city'], saveTapped);
+  const sheet = useFormFocus(['address.lines', 'address.building', 'contactName', 'contactPhone'], () => more.done());
 
   const archive = () => {
     const refused = refusal(() => p.archiveSite(id!));
@@ -63,19 +71,17 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <SubTopBar title={id ? 'Change Site' : 'New Site'} onBack={leave.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+      <FormScroll form={form} contentContainerStyle={styles.main}>
         {archived ? <Text style={[parts.body, { color: c.label }]}>This Site is archived.</Text> : null}
-        <TextField label="Site name" hint='For example "House" or "Staff cottages"' value={d.name} onChange={set('name')} error={problems.name} />
-        <AddressFields value={d.address} onChange={set('address')} learned={places} parts={['suburb', 'city']} errors={problems} />
+        <TextField {...form.field('name')} label="Site name" hint='For example "House" or "Staff cottages"' value={d.name} onChange={set('name')} error={problems.name} />
+        <AddressFields value={d.address} onChange={set('address')} learned={places} parts={['suburb', 'city']} errors={problems} order={form.field} />
         <MoreDetailsRow more={more} />
         <Button
           primary
           label={id ? 'Save changes' : 'Add Site'}
-          onPress={() => {
-            if (more.ready()) save();
-          }}
+          onPress={saveTapped}
         />
         {id ? (
           archived ? (
@@ -91,7 +97,7 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
             <Button label="Archive Site" onPress={archive} />
           )
         ) : null}
-      </ScrollView>
+      </FormScroll>
       <MoreDetailsSheet more={more}>
         <AddressFields
           value={d.address}
@@ -100,9 +106,11 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
           parts={['lines', 'building']}
           errors={more.problems}
           focus={more.focus}
+          order={sheet.field}
         />
-        <TextField label="Contact person at the Site" value={d.contactName} onChange={set('contactName')} />
+        <TextField {...sheet.field('contactName')} label="Contact person at the Site" value={d.contactName} onChange={set('contactName')} />
         <TextField
+          {...sheet.field('contactPhone')}
           label="Their phone"
           keyboardType="phone-pad"
           value={d.contactPhone}
@@ -113,6 +121,6 @@ export function SiteForm({ customerId, id, nav }: { customerId: string; id?: str
       </MoreDetailsSheet>
       {leave.view}
       {toast.view}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

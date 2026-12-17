@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type TextInputProps } from 'react-native';
 import { PHONE_TAGS, tagChoice, tagFrom, untagged, type Phone, type TagChoice } from '../phones';
 import { Choice, TextField } from '../../ui/fields';
-import { SmallButton } from '../../ui/forms';
+import { SmallButton, type FieldFocus } from '../../ui/forms';
 import { IconButton, Sheet, Tappable } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
@@ -17,6 +17,11 @@ const CHOICES: { value: TagChoice; label: string }[] = [
   { value: 'Other', label: 'Other' },
 ];
 
+/** The keys of a phone list's fields in keyboard order: "phones.0", "phones.1"… (an empty list still shows one). */
+export function phoneKeys(phones: readonly Phone[]): string[] {
+  return Array.from({ length: Math.max(1, phones.length) }, (_, i) => `phones.${i}`);
+}
+
 /** `errors` are keyed "phones.0", "phones.1"…; `error` is about the list as a whole and shows under the first number. */
 export function PhoneList({
   phones,
@@ -24,12 +29,15 @@ export function PhoneList({
   errors = {},
   error,
   autoComplete,
+  focus,
 }: {
   phones: Phone[];
   onChange: (phones: Phone[]) => void;
   errors?: Record<string, string>;
   error?: string;
   autoComplete?: TextInputProps['autoComplete'];
+  /** Each number's place in the form's keyboard order (`useFormFocus`), keyed "phones.0" and so on. */
+  focus?: (key: string) => FieldFocus;
 }) {
   const list = phones.length > 0 ? phones : [untagged('')];
   const [tagging, setTagging] = useState<number | null>(null);
@@ -40,6 +48,7 @@ export function PhoneList({
     <View style={local.list}>
       {list.map((ph, i) => (
         <TextField
+              {...focus?.(`phones.${i}`)}
               key={i}
               label={label(i)}
               hint={i === 0 ? 'For example 077 123 4567' : undefined}

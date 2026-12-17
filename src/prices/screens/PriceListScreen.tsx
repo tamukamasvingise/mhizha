@@ -4,6 +4,7 @@ import { amountText, formatUsd } from '../../core';
 import { useDb } from '../../shell/Records';
 import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../../ui/parts';
 import { TextField } from '../../ui/fields';
+import { useFormFocus } from '../../ui/forms';
 import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
@@ -53,7 +54,10 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
   const save = () => {
     if (!editing) return;
     const r = editing.id ? editPriceItem(db, editing.id, editing.input) : addPriceItem(db, editing.input);
-    if (!r.ok) return setEditing({ ...editing, errors: r.errors });
+    if (!r.ok) {
+      setEditing({ ...editing, errors: r.errors });
+      return form.showFirst(r.errors);
+    }
     setEditing(null);
     reload();
     setNotice({ message: `Saved ${editing.input.name.trim()}` });
@@ -77,6 +81,9 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
     editing && setEditing({ ...editing, input: { ...editing.input, [field]: text } });
   // The Unit sits behind More details, a second page of the item's sheet.
   const more = useMoreDetails({ groups: unitDetails(editing?.input.unit ?? ''), check: () => editing?.errors ?? {} });
+  // Next goes from Name to Unit price, whose Done saves; the Unit's Done closes its page.
+  const form = useFormFocus(['name', 'unitPrice'], save);
+  const unitPage = useFormFocus(['unit'], () => more.done());
 
   return (
     <View style={local.root}>
@@ -131,16 +138,18 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
         {...(more.open ? moreDetailsPage(more) : { title: editing?.id ? 'Change item' : 'Add an item', onClose: () => setEditing(null) })}
       >
         {editing && more.open ? (
-          <TextField label="Unit" hint='For example "day", "m" or "bag"' value={editing.input.unit} onChange={set('unit')} autoFocus />
+          <TextField {...unitPage.field('unit')} label="Unit" hint='For example "day", "m" or "bag"' value={editing.input.unit} onChange={set('unit')} autoFocus />
         ) : editing ? (
           <View style={local.form}>
             <TextField
+              {...form.field('name')}
               label="Name"
               value={editing.input.name}
               onChange={set('name')}
               error={editing.errors.name}
             />
             <TextField
+              {...form.field('unitPrice')}
               label="Unit price (US$)"
               value={editing.input.unitPrice}
               onChange={set('unitPrice')}

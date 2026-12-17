@@ -9,7 +9,7 @@ import { usePeople } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { startDate } from '../../setup/store';
 import { Choice, TextField } from '../../ui/fields';
-import { DateField, List, Row, SmallButton } from '../../ui/forms';
+import { DateField, List, Row, SmallButton, useFormFocus, type FieldFocus } from '../../ui/forms';
 import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
@@ -157,7 +157,10 @@ export function AddOpeningSheet({
 
   const save = () => {
     const read = openingFrom({ kind, amount: amountText, oldNumber, oldDate, note, jobId }, who === NEW_CUSTOMER ? newCustomer : null);
-    if (!read.ok) return setProblems(read.problems);
+    if (!read.ok) {
+      setProblems(read.problems);
+      return form.showFirst(read.problems);
+    }
     const item = read.value;
     const saved = attempt(
       () =>
@@ -180,11 +183,17 @@ export function AddOpeningSheet({
     if (!saved) return;
     onSaved(`Opening balance of ${formatUsd(item.amount)} added.`);
   };
+  const saveTapped = () => {
+    if (more.ready()) save();
+  };
+  // Next goes down the open fields and the last one's Done saves; on the More details page, Done closes it.
+  const form = useFormFocus(['name', 'phones.0', 'amount', ...(kind === 'credit' ? ['note'] : [])], saveTapped);
+  const page = useFormFocus(['oldNumber', ...(kind === 'owed' ? ['note'] : [])], () => more.done());
 
   if (more.open)
     return (
       <Sheet visible={visible} {...moreDetailsPage(more)}>
-        <TextField label="Invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
+        <TextField {...page.field('oldNumber')} label="Invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
         <DateField
           label="Invoice date"
           value={oldDate}
@@ -198,7 +207,7 @@ export function AddOpeningSheet({
             <SmallButton label="No date" a11yLabel="Leave the invoice date empty" onPress={() => setOldDate('')} />
           </View>
         ) : null}
-        {kind === 'owed' ? <TextField label="Note" value={note} onChange={setNote} error={problems.note} autoFocus={more.focus === 'note'} /> : null}
+        {kind === 'owed' ? <TextField {...page.field('note')} label="Note" value={note} onChange={setNote} error={problems.note} autoFocus={more.focus === 'note'} /> : null}
         {jobs.length > 0 ? (
           <Choice<string>
             label="Job"
@@ -231,8 +240,9 @@ export function AddOpeningSheet({
           ) : null}
           {who === NEW_CUSTOMER ? (
             <>
-              <TextField label="Customer's name" value={newName} onChange={setNewName} error={problems.name} autoCapitalize="words" />
+              <TextField {...form.field('name')} label="Customer's name" value={newName} onChange={setNewName} error={problems.name} autoCapitalize="words" />
               <TextField
+                {...form.field('phones.0')}
                 label="Customer's phone"
                 hint="For example 077 123 4567"
                 keyboardType="phone-pad"
@@ -254,6 +264,7 @@ export function AddOpeningSheet({
         onChange={setKind}
       />
       <TextField
+        {...form.field('amount')}
         label={kind === 'owed' ? 'Amount still owed (US$)' : 'Amount you held (US$)'}
         value={amountText}
         onChange={setAmountText}
@@ -262,6 +273,7 @@ export function AddOpeningSheet({
       />
       {kind === 'credit' ? (
         <TextField
+          {...form.field('note')}
           label="What the money was for"
           hint='For example "Deposit for the roof"'
           value={note}
@@ -274,9 +286,7 @@ export function AddOpeningSheet({
       <Button
         primary
         label="Save"
-        onPress={() => {
-          if (more.ready()) save();
-        }}
+        onPress={saveTapped}
       />
     </Sheet>
   );
@@ -441,15 +451,19 @@ export function SalesBeforeStartForm({
   texts,
   onChange,
   problems,
+  focus,
 }: {
   texts: Readonly<Record<string, string>>;
   onChange: (month: string, text: string) => void;
   problems: Readonly<Record<string, string>>;
+  /** Each month's place in the page's keyboard order (`useFormFocus`), keyed by month. */
+  focus?: (month: string) => FieldFocus;
 }) {
   return (
     <View style={local.group}>
       {Object.keys(texts).map((month) => (
         <TextField
+          {...focus?.(month)}
           key={month}
           label={`${monthName(month)} (US$)`}
           value={texts[month]!}

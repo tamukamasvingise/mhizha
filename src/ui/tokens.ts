@@ -79,7 +79,7 @@ export const size = {
   icon: 20,
   iconS: 18,
   mark: 22,
-  touch: 44,
+  touch: 48,
   topBar: 56,
   tab: 60,
   tabPillW: 52,

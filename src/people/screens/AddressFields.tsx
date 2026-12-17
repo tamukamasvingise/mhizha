@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { editAddress, pickPlace, suggestPlaces, type Address, type Place } from '../address';
 import { TextField } from '../../ui/fields';
-import { List, Row } from '../../ui/forms';
+import { List, Row, type FieldFocus } from '../../ui/forms';
 import { space } from '../../ui/tokens';
 
 // The address fields (spec: Addresses), in this order: Street address,
@@ -22,6 +22,7 @@ export function AddressFields({
   parts = ALL,
   errors = {},
   focus,
+  order,
 }: {
   value: Address;
   onChange: (a: Address) => void;
@@ -33,6 +34,8 @@ export function AddressFields({
   errors?: Record<string, string>;
   /** The key of a field to focus, such as "address.city". */
   focus?: string | null;
+  /** Each field's place in the form's keyboard order (`useFormFocus`), keyed "address.city" and so on. */
+  order?: (key: string) => FieldFocus;
 }) {
   const [typingSuburb, setTypingSuburb] = useState(false);
   const set = (k: AddressPart) => (v: string) => {
@@ -43,7 +46,7 @@ export function AddressFields({
     ? suggestPlaces(value.suburb, learned).filter((p) => !(same(p.suburb, value.suburb) && same(p.city, value.city)))
     : [];
   const field = (k: AddressPart) => {
-    const common = { value: value[k], onChange: set(k), error: errors[`address.${k}`], autoFocus: focus === `address.${k}` };
+    const common = { ...order?.(`address.${k}`), value: value[k], onChange: set(k), error: errors[`address.${k}`], autoFocus: focus === `address.${k}` };
     if (k === 'lines') return <TextField key={k} label="Street address" hint="Such as 8 Cambridge Close, or Stand 4521" {...common} />;
     if (k === 'building') return <TextField key={k} label="Building or complex" hint="Such as Eastgate, or Unit 4" {...common} />;
     if (k === 'city') return <TextField key={k} label="Town or city" autoCapitalize="words" {...common} />;
