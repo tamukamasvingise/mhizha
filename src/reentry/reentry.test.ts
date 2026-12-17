@@ -167,7 +167,7 @@ describe('Enter again an Invoice', () => {
     expect(d.numberFor(id)).toBe('INV-0004');
     expect(d.issue(id)).toBe('INV-0004');
     const inv = d.issued(id);
-    expect([inv.number, inv.issueDate, inv.dueDate, inv.reenteredOn]).toEqual(['INV-0004', '2026-11-28', '2026-11-28', '2026-12-03']);
+    expect([inv.number, inv.issueDate, inv.dueDate, inv.reenteredOn]).toEqual(['INV-0004', '2026-11-28', '2026-12-05', '2026-12-03']);
     expect(counters()).toEqual(['QUO-0001', 'INV-0006', 'REC-0001', 'REF-0001']);
     expect(customerOwes(db, tendai)).toBe(37_500);
     expect(readJournal(db).find((e) => e.source.id === id)?.accountingDate).toBe('2026-11-28');

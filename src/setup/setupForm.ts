@@ -11,9 +11,9 @@ import { stepProblems } from './wizard';
 /** A number typed in whole digits; NaN for anything else, for the save to refuse. */
 const whole = (text: string): number => wholeNumber(text) ?? NaN;
 
-/** The Business details with how many days a new Quotation is valid for. */
-export function validityFrom(text: string, business: BusinessDetails): Read<BusinessDetails> {
-  const next = { ...business, quotationValidDays: whole(text) };
+/** The Business details with how many days a new Quotation is valid for, and how many days after issue a new Invoice is due. */
+export function validityFrom(texts: { validDays: string; dueDays: string }, business: BusinessDetails): Read<BusinessDetails> {
+  const next = { ...business, quotationValidDays: whole(texts.validDays), paymentDueDays: whole(texts.dueDays) };
   const problems = stepProblems('validity', next);
   return Object.keys(problems).length ? refused(problems) : done(next);
 }

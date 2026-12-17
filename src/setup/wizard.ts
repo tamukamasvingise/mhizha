@@ -11,7 +11,7 @@ const FIELDS: Partial<Record<StepId, readonly (keyof BusinessProblems)[]>> = {
   name: ['name'],
   contact: ['email'],
   look: ['brandColour'],
-  validity: ['quotationValidDays'],
+  validity: ['quotationValidDays', 'paymentDueDays'],
 };
 
 /** What must be fixed on this step before moving on. Empty when none. */

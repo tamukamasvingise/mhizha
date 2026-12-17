@@ -32,11 +32,16 @@ export type BusinessDetails = {
   mobileMoney: string;
   /** "Quotations are valid for" this many days. */
   quotationValidDays: number;
+  /** An Invoice with no due date of its own is due this many days after issue. */
+  paymentDueDays: number;
 };
 
 /** How many days a Quotation is valid for until the User changes it. */
 export const DEFAULT_VALID_DAYS = 30;
 export const MAX_VALID_DAYS = 365;
+/** How many days after issue an Invoice is due until the User changes it. */
+export const DEFAULT_DUE_DAYS = 7;
+export const MAX_DUE_DAYS = 365;
 
 export function emptyBusiness(): BusinessDetails {
   return {
@@ -57,10 +62,11 @@ export function emptyBusiness(): BusinessDetails {
     branch: '',
     mobileMoney: '',
     quotationValidDays: DEFAULT_VALID_DAYS,
+    paymentDueDays: DEFAULT_DUE_DAYS,
   };
 }
 
-export type BusinessProblems = Partial<Record<'name' | 'email' | 'brandColour' | 'quotationValidDays', string>>;
+export type BusinessProblems = Partial<Record<'name' | 'email' | 'brandColour' | 'quotationValidDays' | 'paymentDueDays', string>>;
 
 /** What must be fixed before the details can be saved, by field. Empty when none. */
 export function problemsWith(d: BusinessDetails): BusinessProblems {
@@ -71,6 +77,8 @@ export function problemsWith(d: BusinessDetails): BusinessProblems {
   if (!parseColour(d.brandColour)) p.brandColour = 'Enter a colour like #C2410C, or pick one above.';
   if (!Number.isInteger(d.quotationValidDays) || d.quotationValidDays < 1 || d.quotationValidDays > MAX_VALID_DAYS)
     p.quotationValidDays = `Enter a number of days from 1 to ${MAX_VALID_DAYS}.`;
+  if (!Number.isInteger(d.paymentDueDays) || d.paymentDueDays < 0 || d.paymentDueDays > MAX_DUE_DAYS)
+    p.paymentDueDays = `Enter a number of days from 0 to ${MAX_DUE_DAYS}.`;
   return p;
 }
 
@@ -138,6 +146,7 @@ const toRow = (d: BusinessDetails) => ({
   branch: d.branch.trim(),
   mobile_money: d.mobileMoney.trim(),
   quotation_valid_days: d.quotationValidDays,
+  payment_due_days: d.paymentDueDays,
 });
 
 const fromRow = (r: Row): BusinessDetails => ({
@@ -165,6 +174,7 @@ const fromRow = (r: Row): BusinessDetails => ({
   branch: String(r.branch),
   mobileMoney: String(r.mobile_money),
   quotationValidDays: Number(r.quotation_valid_days),
+  paymentDueDays: Number(r.payment_due_days),
 });
 
 /**
@@ -191,6 +201,11 @@ export function businessDetails(db: Db, on?: PlainDate): BusinessDetails | null 
 /** How many days a new Quotation is valid for: the Business's choice, or 30 before it is saved. */
 export function quotationValidDays(db: Db): number {
   return businessDetails(db)?.quotationValidDays ?? DEFAULT_VALID_DAYS;
+}
+
+/** How many days after issue a new Invoice is due: the Business's choice, or 7 before it is saved. */
+export function paymentDueDays(db: Db): number {
+  return businessDetails(db)?.paymentDueDays ?? DEFAULT_DUE_DAYS;
 }
 
 // --- Files ---

@@ -34,6 +34,27 @@ describe("reading a typed amount", () => {
     }
   });
 
+  it("reads spaces between thousands, and $, US$ or USD before or after the number", () => {
+    expect(parseUsd(" 1 234.50 ")).toEqual({ ok: true, cents: 123450 });
+    expect(parseUsd("1 000 000")).toEqual({ ok: true, cents: 100000000 });
+    expect(parseUsd("$45")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("45 USD")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("US$ 45")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("USD 12.50")).toEqual({ ok: true, cents: 1250 });
+    expect(parseUsd("45$")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("45 US$")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("usd 45")).toEqual({ ok: true, cents: 4500 });
+    expect(parseUsd("$ 1,234.56")).toEqual({ ok: true, cents: 123456 });
+  });
+
+  it("still refuses nonsense around the currency with the same message", () => {
+    for (const text of ["$", "USD", "US$", "$45$", "USD 45 USD", "45 ZWL", "1 23", "12 34.5", "1  234", "$-5"]) {
+      const r = parseUsd(text);
+      expect(r.ok, text).toBe(false);
+      if (!r.ok) expect(r.message).toBe("Enter an amount in US dollars, like 45 or 12.50.");
+    }
+  });
+
   it("refuses amounts too big to keep exactly", () => {
     const r = parseUsd("100000000000000");
     expect(r.ok).toBe(false);

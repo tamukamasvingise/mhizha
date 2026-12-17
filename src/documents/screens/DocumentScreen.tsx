@@ -19,7 +19,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
 import type { Issued } from '..';
 import { invoiceSteps } from '../../navigation';
-import { isBad, STATUS_WORDS, useDocuments } from './common';
+import { appliedWords, isBad, STATUS_WORDS, useDocuments } from './common';
 import { QuotationScreen } from './QuotationScreen';
 
 // One Issued Invoice: its number and status, what it printed (from its frozen
@@ -77,7 +77,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
               { color: isBad(inv.status) ? c.bad : c.fg },
             ]}
           >
-            {`${STATUS_WORDS[inv.status]} · ${formatUsd(inv.total)}`}
+            {[STATUS_WORDS[inv.status], formatUsd(inv.total), appliedWords(inv.status, inv.applied)].filter(Boolean).join(' · ')}
           </Text>
           <Text style={[parts.body, { color: c.label }]}>{`${f.customer.name} · ${f.job.title}`}</Text>
         </View>

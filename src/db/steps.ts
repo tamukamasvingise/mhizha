@@ -1030,4 +1030,16 @@ ${tables.map(movesLastChange).join('\n')}
 `);
     },
   },
+  {
+    to: 20,
+    name: 'Payment terms',
+    run(ctx) {
+      // The Business sets how many days after issue an Invoice is due when the
+      // Draft gives no due date. Issued Invoices keep the due dates they have.
+      ctx.exec(`
+ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAULT 7
+  CHECK (payment_due_days BETWEEN 0 AND 365);
+`);
+    },
+  },
 ];
