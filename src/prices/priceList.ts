@@ -28,6 +28,11 @@ export function priceItems(db: Db): PriceItem[] {
     .map(toItem);
 }
 
+/** How many items are not deleted, for Settings: counted, not read. */
+export function priceItemCount(db: Db): number {
+  return Number(db.get(`SELECT count(*) AS n FROM ${TABLE} WHERE deleted_at IS NULL`)?.n ?? 0);
+}
+
 /** One item, unless it is deleted or was never there. */
 export function readPriceItem(db: Db, id: string): PriceItem | undefined {
   const r = db.get(`SELECT ${COLUMNS} FROM ${TABLE} WHERE id = ? AND deleted_at IS NULL`, [id]);

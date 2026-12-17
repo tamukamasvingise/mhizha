@@ -14,7 +14,9 @@ import { autoCheck, autoCheckOn, checkNow, dismissUpdate, lastChecked, setAutoCh
 // The update check on screen: the Home banner, which also runs the automatic
 // check once when the app opens, and the Updates section in Settings.
 
-const current = Constants.expoConfig?.version ?? '0.0.0';
+/** This app's version. */
+export const appVersion = Constants.expoConfig?.version ?? '0.0.0';
+const current = appVersion;
 const TIMEOUT_MS = 15000;
 
 /** Asks for the address alone, giving up after 15 s. */
@@ -34,11 +36,11 @@ const download = () => Linking.openURL(SITE_URL).catch(() => undefined);
 
 let checkedThisOpen = false;
 
-/** On Home while a newer version waits, until the User updates or dismisses it. */
-export function UpdateBanner() {
+/** On Home while a newer version waits, until the User updates or dismisses it. `version` is the one Home last read. */
+export function UpdateBanner({ version: shown }: { version: string | null }) {
   const c = useColours();
   const db = useDb();
-  const [version, setVersion] = useState(() => updateBanner(db, current));
+  const [version, setVersion] = useState(shown);
 
   useEffect(() => {
     if (checkedThisOpen) return;

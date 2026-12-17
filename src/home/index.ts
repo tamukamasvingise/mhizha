@@ -1,14 +1,62 @@
-// Home's "Needs you" list (spec section 3): what the User should act on now,
-// each opening the Customer or Document to act on. Worked out from the
-// records every time; nothing is stored. The Backup reminder (spec section 11)
-// comes last, opening the Back up screen.
-import { formatUsd } from '../core';
+// Home (spec section 3): the "Customers owe you" figure, the notices and the
+// "Needs you" list: what the User should act on now, each opening the Customer
+// or Document to act on. Worked out from the records, and kept between visits
+// until the records change or the day moves on. The Backup reminder (spec
+// section 11) comes last, opening the Back up screen.
+import { formatUsd, type Cents } from '../core';
 import type { Db } from '../db';
 import { shortDate, todayAt } from '../dates';
 import { documents } from '../documents';
+import { totalOwed } from '../ledger';
 import { appliedTo } from '../ledger/allocations';
 import { writtenOff } from '../ledger/corrections';
+import { money, type VatThreshold } from '../money';
 import { backupReminder } from '../reminders';
+import { review, type ReviewCard } from '../review';
+import { setupCard, type CardItem } from '../setup/finishing';
+import { updateBanner } from '../updates/updates';
+
+/** Everything Home shows that comes from the records. */
+export type HomeView = {
+  /** "Customers owe you". */
+  owed: Cents;
+  needsYou: NeedsYouItem[];
+  /** Whether there is any Document yet; until there is, Home says what to do first. */
+  anyDocument: boolean;
+  setupCard: { show: boolean; items: CardItem[] };
+  vat: VatThreshold;
+  /** The Open review card, or null. */
+  review: ReviewCard | null;
+  /** A newer version to offer, or null. */
+  update: string | null;
+};
+
+const kept = new WeakMap<Db, { key: string; view: HomeView }>();
+
+/**
+ * What Home shows. Coming back to Home reads nothing again until the records
+ * change or the day moves on. Each fresh read also finishes the Review once
+ * nothing is left and posts the hidden adjustments due. `current` is this
+ * app's version, for the update banner.
+ */
+export function homeView(db: Db, clock: () => number, current: string): HomeView {
+  const today = todayAt(clock());
+  const was = kept.get(db);
+  if (was && was.key === `${db.changeMark()}|${today}`) return was.view;
+  // The sweep may save, so the mark is read after it.
+  const card = review(db, clock).sweep();
+  const view: HomeView = {
+    owed: totalOwed(db),
+    needsYou: needsYou(db, clock),
+    anyDocument: documents(db, clock).list().length > 0,
+    setupCard: setupCard(db),
+    vat: money(db, clock).vat(),
+    review: card,
+    update: updateBanner(db, current),
+  };
+  kept.set(db, { key: `${db.changeMark()}|${today}`, view });
+  return view;
+}
 
 export type NeedsYouItem = {
   /** Stable for the same thing, for list keys. */

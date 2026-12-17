@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDatabase, type Db } from "../db";
 import { nodePlatform } from "../db/node";
-import { addPriceItem, deletePriceItem, editPriceItem, priceItems, readPriceItem, undeletePriceItem } from "./priceList";
+import { addPriceItem, deletePriceItem, editPriceItem, priceItemCount, priceItems, readPriceItem, undeletePriceItem } from "./priceList";
 
 let n = 0;
 const random = (size: number) => {
@@ -91,5 +91,16 @@ describe("Price list", () => {
     });
     undeletePriceItem(db, a.id);
     expect(priceItems(db).map((i) => i.name)).toEqual(["Double socket outlet", "Labour"]);
+  });
+});
+
+describe("Price list count, for Settings", () => {
+  it("counts the items not deleted", () => {
+    expect(priceItemCount(db)).toBe(0);
+    const a = addPriceItem(db, labour);
+    addPriceItem(db, { name: "Geyser 150L", unit: "", unitPrice: "285" });
+    expect(priceItemCount(db)).toBe(2);
+    if (a.ok) deletePriceItem(db, a.id);
+    expect(priceItemCount(db)).toBe(1);
   });
 });

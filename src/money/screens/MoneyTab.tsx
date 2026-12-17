@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { HowThisWorks } from '../../help/HowThisWorks';
@@ -10,6 +10,7 @@ import { tabs } from '../../navigation';
 import { Choice } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
 import { Button, EmptyState, styles as parts } from '../../ui/parts';
+import { TabList } from '../../ui/TabList';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { money, rangeFor, rangeProblem, type Money, type RangeChoice, type VatThreshold } from '..';
@@ -35,7 +36,7 @@ const CHOICES: { value: Pick; label: string }[] = [
 ];
 
 /** `onReview` opens the Review, which can be opened here at any time. */
-export function MoneyTab({ onReview }: { onReview: () => void }) {
+export function MoneyTab({ onReview, top }: { onReview: () => void; top?: ReactNode }) {
   const c = useColours();
   const db = useDb();
   const m = useMoney();
@@ -46,11 +47,16 @@ export function MoneyTab({ onReview }: { onReview: () => void }) {
   if (lastRecordedAt(db) === null) {
     const t = tabs.find((x) => x.id === 'money')!;
     return (
-      <View style={styles.group}>
-        <EmptyState title={t.empty.title} body={t.empty.body} />
-        <VatLimit vat={m.vat()} />
-        <ReviewLink onOpen={onReview} />
-      </View>
+      <TabList
+        top={top}
+        header={
+          <>
+            <EmptyState title={t.empty.title} body={t.empty.body} />
+            <VatLimit vat={m.vat()} />
+            <ReviewLink onOpen={onReview} />
+          </>
+        }
+      />
     );
   }
 
@@ -65,68 +71,74 @@ export function MoneyTab({ onReview }: { onReview: () => void }) {
       ].filter(Boolean)
     : [];
 
+  // The Money tab is one page of figures, not rows: all of it is the list's header.
   return (
-    <View style={styles.group}>
-      <Choice label="Dates" options={CHOICES} value={pick} onChange={setPick} />
-      {pick === 'choose' ? (
-        <View style={styles.group}>
-          <DateField label="From" value={chosen.from} max={today} onChange={(from) => setChosen((r) => ({ ...r, from }))} />
-          <DateField
-            label="To"
-            value={chosen.to}
-            max={today}
-            error={problem ?? undefined}
-            onChange={(to) => setChosen((r) => ({ ...r, to }))}
-          />
-        </View>
-      ) : null}
-      {f ? (
+    <TabList
+      top={top}
+      header={
         <>
-          <View
-            accessible
-            accessibilityLabel={`Money received, ${dates}, ${formatUsd(f.received)}`}
-            style={[styles.panel, { backgroundColor: c.surface, borderColor: c.line }]}
-          >
-            <Text style={[parts.body, parts.strong, { color: c.label }]}>{`Money received, ${dates}`}</Text>
-            <Text style={[styles.big, { color: c.fg }]}>{formatUsd(f.received)}</Text>
-            <Text style={[parts.small, { color: c.label }]}>
-              {f.byMethod.length > 0 ? f.byMethod.map((x) => `${x.name} ${formatUsd(x.amount)}`).join(' · ') : 'No Payments in these dates.'}
-            </Text>
-            {takenOff.length > 0 ? (
-              <Text style={[parts.small, { color: c.label }]}>{[`Payments ${formatUsd(f.payments)}`, ...takenOff].join(' · ')}</Text>
-            ) : null}
-            <Text style={[parts.small, { color: c.label }]}>
-              After Refunds, without Deposits or Credit used on Invoices.
-            </Text>
-          </View>
-          <List>
-            <Row
-              first
-              title="Invoiced sales in these dates"
-              subtitle={
-                f.sales.cancelled > 0
-                  ? `${formatUsd(f.sales.issued)} issued, less ${formatUsd(f.sales.cancelled)} Cancelled in these dates`
-                  : undefined
-              }
-              right={<Amount cents={f.sales.net} />}
-            />
-          </List>
-          <Section title={`On ${shortDate(f.on.date)}`}>
-            <List>
-              <Row first title="Customers owe you" right={<Amount cents={f.on.owed} />} />
-              <Row title="Deposits you hold" right={<Amount cents={f.on.deposits} />} />
-              <Row title="Credit you hold" right={<Amount cents={f.on.credit} />} />
-            </List>
-            <Text style={[parts.small, { color: c.label }]}>
-              Your Customers' money until used, so not counted as earned.
-            </Text>
-            <HowThisWorks topic="deposit-credit" />
-          </Section>
+          <Choice label="Dates" options={CHOICES} value={pick} onChange={setPick} />
+          {pick === 'choose' ? (
+            <View style={styles.group}>
+              <DateField label="From" value={chosen.from} max={today} onChange={(from) => setChosen((r) => ({ ...r, from }))} />
+              <DateField
+                label="To"
+                value={chosen.to}
+                max={today}
+                error={problem ?? undefined}
+                onChange={(to) => setChosen((r) => ({ ...r, to }))}
+              />
+            </View>
+          ) : null}
+          {f ? (
+            <>
+              <View
+                accessible
+                accessibilityLabel={`Money received, ${dates}, ${formatUsd(f.received)}`}
+                style={[styles.panel, { backgroundColor: c.surface, borderColor: c.line }]}
+              >
+                <Text style={[parts.body, parts.strong, { color: c.label }]}>{`Money received, ${dates}`}</Text>
+                <Text style={[styles.big, { color: c.fg }]}>{formatUsd(f.received)}</Text>
+                <Text style={[parts.small, { color: c.label }]}>
+                  {f.byMethod.length > 0 ? f.byMethod.map((x) => `${x.name} ${formatUsd(x.amount)}`).join(' · ') : 'No Payments in these dates.'}
+                </Text>
+                {takenOff.length > 0 ? (
+                  <Text style={[parts.small, { color: c.label }]}>{[`Payments ${formatUsd(f.payments)}`, ...takenOff].join(' · ')}</Text>
+                ) : null}
+                <Text style={[parts.small, { color: c.label }]}>
+                  After Refunds, without Deposits or Credit used on Invoices.
+                </Text>
+              </View>
+              <List>
+                <Row
+                  first
+                  title="Invoiced sales in these dates"
+                  subtitle={
+                    f.sales.cancelled > 0
+                      ? `${formatUsd(f.sales.issued)} issued, less ${formatUsd(f.sales.cancelled)} Cancelled in these dates`
+                      : undefined
+                  }
+                  right={<Amount cents={f.sales.net} />}
+                />
+              </List>
+              <Section title={`On ${shortDate(f.on.date)}`}>
+                <List>
+                  <Row first title="Customers owe you" right={<Amount cents={f.on.owed} />} />
+                  <Row title="Deposits you hold" right={<Amount cents={f.on.deposits} />} />
+                  <Row title="Credit you hold" right={<Amount cents={f.on.credit} />} />
+                </List>
+                <Text style={[parts.small, { color: c.label }]}>
+                  Your Customers' money until used, so not counted as earned.
+                </Text>
+                <HowThisWorks topic="deposit-credit" />
+              </Section>
+            </>
+          ) : null}
+          <VatLimit vat={m.vat()} />
+          <ReviewLink onOpen={onReview} />
         </>
-      ) : null}
-      <VatLimit vat={m.vat()} />
-      <ReviewLink onOpen={onReview} />
-    </View>
+      }
+    />
   );
 }
 

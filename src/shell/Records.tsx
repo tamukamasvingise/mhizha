@@ -1,9 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Db, OpenProblem, OpenResult } from '../db';
 import { checkOnOpen, type CheckRun } from '../health/checks';
 import { ProblemScreen } from './Problem';
 
-// Hands the open records to every screen, and runs the checks on open once.
+// Hands the open records to every screen, and runs the checks on open once,
+// just after the first screen shows, so they never hold it up.
 // If the records could not be opened or updated, the problem screen says so in
 // plain words instead.
 
@@ -64,7 +65,19 @@ export function Records({ opened, children, failCheckForTest, onReplaced, checke
 }
 
 function OpenRecords({ db, checked, children, failCheckForTest }: { db: Db; checked: CheckRun | null; children: ReactNode; failCheckForTest?: boolean }) {
-  const [failed] = useState(() => (checked ?? checkOnOpen(db)).failed);
+  const [failed, setFailed] = useState(checked?.failed ?? false);
+  useEffect(() => {
+    if (checked) return;
+    // The next frame is the first screen drawn; the checks run straight after it.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setFailed(checkOnOpen(db).failed), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [db, checked]);
   return (
     <RecordsContext.Provider value={db}>
       <CheckContext.Provider value={failed || failCheckForTest === true}>{children}</CheckContext.Provider>

@@ -6,7 +6,7 @@ import { payments, type Payments } from '../payments';
 import { emptyBusiness, saveBusinessDetails, startNew } from '../setup/store';
 import { freshDb, signedUser } from '../testing';
 import { recordBackupAnswer } from '../backup';
-import { needsYou } from '.';
+import { homeView, needsYou } from '.';
 
 // Home's "Needs you" (spec section 3): what to act on, each opening the
 // Customer or Document to act on.
@@ -116,5 +116,54 @@ describe('Needs you', () => {
     expect(items()).toEqual([
       { key: 'backup', title: 'Make a Backup', detail: 'Your records changed since your last Backup on 10 Nov 2026', opens: { screen: 'backup' }, overdue: false },
     ]);
+  });
+});
+
+describe('Home between visits', () => {
+  /** The records, counting every read and save Home makes through them. */
+  function counted() {
+    const seen = { queries: 0 };
+    const wrapped: Db = {
+      ...db,
+      get: (sql, params) => (seen.queries++, db.get(sql, params)),
+      all: (sql, params) => (seen.queries++, db.all(sql, params)),
+      run: (sql, params) => (seen.queries++, db.run(sql, params)),
+      changeMark: () => db.changeMark(),
+      transaction: (fn) => db.transaction(fn),
+      insert: (t, v) => db.insert(t, v),
+      update: (t, id, v) => db.update(t, id, v),
+    };
+    return { db: wrapped, seen };
+  }
+  const visit = (on: Db) => homeView(on, () => now, '1.0.0');
+
+  it('shows what is owed, what needs the User, and whether there is any Document', () => {
+    expect(visit(db)).toMatchObject({ owed: 0, needsYou: [], anyDocument: false, review: null, update: null });
+    issue('INV', 10_000, { due: '2026-11-10' });
+    expect(visit(db)).toMatchObject({ owed: 10_000, needsYou: [], anyDocument: true });
+  });
+
+  it('reads nothing again when the User comes back to Home and nothing changed', () => {
+    issue('INV', 10_000, { due: '2026-11-10' });
+    const home = counted();
+    const first = visit(home.db);
+    expect(home.seen.queries).toBeGreaterThan(0);
+    home.seen.queries = 0;
+    expect(visit(home.db)).toEqual(first);
+    expect(home.seen.queries).toBe(0);
+  });
+
+  it('reads again after a change to the records', () => {
+    const a = issue('INV', 10_000, { due: '2026-11-10' });
+    expect(visit(db).owed).toBe(10_000);
+    pay.record({ customerId: tendai, amount: 4_000, dateReceived: todayText(), method: 'cash', otherDescription: '', parts: [{ invoiceId: a, amount: 4_000 }], separate: false });
+    expect(visit(db).owed).toBe(6_000);
+  });
+
+  it('reads again on a new day, when Invoices fall overdue', () => {
+    const a = issue('INV', 10_000, { due: '2026-11-03' });
+    expect(visit(db).needsYou).toEqual([]);
+    now = day('2026-11-04');
+    expect(visit(db).needsYou.map((x) => x.key)).toEqual([`overdue-${a}`]);
   });
 });
