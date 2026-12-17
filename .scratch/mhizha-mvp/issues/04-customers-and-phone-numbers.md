@@ -21,7 +21,7 @@
 - [x] Adding a Customer with a matching name or phone warns and can still be saved
 - [x] Search runs once after typing pauses, as one query
 - [ ] The app no longer asks for contacts permission; picking a contact still fills the form
-- [ ] Typecheck and all tests pass
+- [x] Typecheck and all tests pass
 
 ## Comments
 
