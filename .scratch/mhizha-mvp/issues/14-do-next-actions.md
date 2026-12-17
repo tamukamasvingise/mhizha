@@ -8,7 +8,7 @@
 
 **Branch:** build/mvp-14-do-next-actions
 
-**Status:** open
+**Status:** done
 
 - [x] Each kind of Do next row shows one action, which does the same as the action on the record's own screen
 - [x] Rows still open their record when tapped outside the action
