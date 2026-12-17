@@ -10,7 +10,7 @@
 
 **Branch:** build/mvp-15-feel-and-polish
 
-**Status:** open
+**Status:** done
 
 - [ ] At the largest system text size, no tab name or title is cut off (screenshot)
 - [x] The copy change has a list of the words changed, in the notes
