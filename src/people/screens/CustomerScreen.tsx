@@ -15,7 +15,7 @@ import { TextField } from '../../ui/fields';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, space, type } from '../../ui/tokens';
-import { addressLine, phoneText, type Customer, type Note } from '..';
+import { addressLine, phoneText, type Customer, type Note, type People } from '..';
 import { callLink, whatsappFor, whatsappLink } from '../contact';
 import { openLink, styles, usePeople, type Nav } from './common';
 import { jobStatusWord } from './JobScreen';
@@ -67,19 +67,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
     toast.show(`Follow-up set for ${longDate(date)}.`);
     reminders.remindersChanged();
   };
-  const followUpDone = () => {
-    const was = followUp!.dueDate;
-    p.followUpDone(id);
-    refresh();
-    const undo = {
-      label: 'Undo',
-      onPress: () => {
-        p.setFollowUp(id, was);
-        refresh();
-      },
-    };
-    toast.show('Follow-up marked done.', was >= today() ? undo : undefined);
-  };
+  const followUpDone = () => markFollowUpDone(p, id, toast, refresh);
   const archive = () => {
     p.archiveCustomer(id);
     refresh();
@@ -350,6 +338,24 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
       {toast.view}
     </View>
   );
+}
+
+/**
+ * Marks a Customer's follow-up done and says so, with Undo while its date has
+ * not passed. `changed` runs after each change, for the screen and the phone's reminders.
+ */
+export function markFollowUpDone(p: People, id: string, toast: { show: ReturnType<typeof useToast>['show'] }, changed: () => void) {
+  const was = p.followUp(id)!.dueDate;
+  p.followUpDone(id);
+  changed();
+  const undo = {
+    label: 'Undo',
+    onPress: () => {
+      p.setFollowUp(id, was);
+      changed();
+    },
+  };
+  toast.show('Follow-up marked done.', was >= today() ? undo : undefined);
 }
 
 function details(x: Customer): [string, string][] {
