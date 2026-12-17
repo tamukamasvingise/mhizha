@@ -8,6 +8,7 @@ import * as Sharing from 'expo-sharing';
 import type { Db } from '../db';
 import { expoPlatform } from '../db/expo';
 import { backupFailure, backupFileName, backupKey, makeBackup, type Aes, type BackupKey } from '.';
+import { copyDue, copyIfDue, copyState, folderNameOf, type BackupFolder, type CopyResult } from './copies';
 
 export const expoAes: Aes = {
   async seal(key, nonce, plain, aad) {
@@ -119,5 +120,88 @@ export function deleteBackupFile(db: Db): void {
     if (dir.exists) dir.delete();
   } catch (e) {
     db.logError('backup: delete the temporary file', e);
+  }
+}
+
+// --- Copies to a folder the User picked (copies.ts) ---
+
+/** Android's folder picker. Null if the User cancels. */
+export async function pickCopyFolder(): Promise<{ address: string; name: string } | null> {
+  try {
+    const dir = await Directory.pickDirectoryAsync();
+    return { address: dir.uri, name: folderNameOf(dir.uri) };
+  } catch (e) {
+    if (/cancel/i.test(e instanceof Error ? e.message : String(e))) return null;
+    throw e;
+  }
+}
+
+const COPY_TEMP = 'backup-copy';
+
+/**
+ * The picked folder, through Android's storage access. Each copy is made in a
+ * temporary file first and then written into the folder whole.
+ */
+function expoFolder(address: string): BackupFolder {
+  const dir = new Directory(address);
+  const named = (name: string) => dir.list().find((f) => f.name === name);
+  return {
+    exists: () => dir.exists,
+    list: () => dir.list().map((f) => f.name),
+    async write(name, fill) {
+      const temp = new Directory(Paths.cache, COPY_TEMP);
+      try {
+        if (temp.exists) temp.delete();
+        temp.create({ intermediates: true });
+        const file = new File(temp, name);
+        file.create();
+        const handle = file.open();
+        try {
+          await fill({ write: (b) => handle.writeBytes(b) });
+        } finally {
+          handle.close();
+        }
+        const target = dir.createFile(name, 'application/octet-stream');
+        await target.write(await file.bytes());
+      } finally {
+        if (temp.exists) temp.delete();
+      }
+    },
+    remove(name) {
+      named(name)?.delete();
+    },
+  };
+}
+
+let copying = false;
+
+/** Writes a copy of the latest Backup to the picked folder if one is due. Never throws. */
+export async function copyBackupIfDue(db: Db): Promise<CopyResult> {
+  const folder = copyState(db).folder;
+  if (copying || !folder || !copyDue(db, Date.now())) return 'not-due';
+  copying = true;
+  try {
+    return await copyIfDue({
+      db,
+      folder: expoFolder(folder),
+      backUp: async (sink) =>
+        makeBackup({
+          db,
+          platform: expoPlatform(),
+          readDatabaseFile: (path) => new File(`file://${path}`).bytes(),
+          readFile: (path) => new File(Paths.document, path).bytes(),
+          key: await storedKey(),
+          aes: expoAes,
+          random: getRandomBytes,
+          sink,
+          clock: Date.now,
+        }),
+      clock: Date.now,
+    });
+  } catch (e) {
+    db.logError('backup: copy to the folder', e);
+    return 'failed';
+  } finally {
+    copying = false;
   }
 }

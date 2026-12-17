@@ -15,7 +15,7 @@ import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, s
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
-import { BackupRows, BackupScreen } from '../backup/screens/BackupScreen';
+import { BackupRows, BackupScreen, useKeepBackupsCopied } from '../backup/screens/BackupScreen';
 import { RestoreScreen } from '../backup/screens/RestoreScreen';
 import { SettingsGroups, SettingsPageScreen } from '../setup/screens/SettingsPages';
 import { openLink } from '../people/screens/common';
@@ -58,6 +58,7 @@ export function Shell() {
   // Behind the App lock: the phone's back button is left to the phone.
   const covered = useContext(Covered);
   useKeepRemindersSet();
+  useKeepBackupsCopied();
   const db = useDb();
 
   // A tapped reminder opens what it is about (a follow-up opens its Customer).

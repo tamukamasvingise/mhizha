@@ -20,6 +20,7 @@ import type { SqlPlatform } from '../db/sql';
 import { longDate, todayAt, type PlainDate } from '../dates';
 import { FORMAT, writeBackupFile, type Aes, type BackupKey, type RandomBytes, type Sink } from './format';
 import { utf8 } from './kdf';
+import type { CopyState } from './copies';
 
 export { BackupError, backupKey, openBackupFile, writeBackupFile, FORMAT, ITERATIONS } from './format';
 export type { Aes, BackupEntry, BackupFile, BackupHeader, BackupKey, BackupProblem, Sink, Source } from './format';
@@ -169,9 +170,9 @@ export function backupStatus(db: Db): BackupStatus {
   return { lastBackup: yes ? String(yes.backup_date) : null, saved: last ? last.saved === 1 : null };
 }
 
-/** What the Back up row in Settings says under its title. */
-export function backupLine(s: BackupStatus): string {
+/** What the Back up row in Settings says under its title. A folder for copies that is gone is said too. */
+export function backupLine(s: BackupStatus, copies?: CopyState): string {
   const last = s.lastBackup ? `Last backup ${longDate(s.lastBackup)}` : null;
-  if (s.saved === false) return last ? `Not backed up. ${last}` : 'Not backed up';
-  return last ?? 'Not backed up yet';
+  const line = s.saved === false ? (last ? `Not backed up. ${last}` : 'Not backed up') : (last ?? 'Not backed up yet');
+  return copies?.folder && copies.problem === 'gone' ? `${line}. Mhizha can't find the folder for copies.` : line;
 }

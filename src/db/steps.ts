@@ -1069,4 +1069,29 @@ END;
 `);
     },
   },
+  {
+    to: 22,
+    name: 'this phone, and copies of backups to a folder',
+    run(ctx) {
+      // `this_phone` belongs to the phone, not to the records: a Restore keeps
+      // this phone's row in place of the Backup's. Its ID tells the phones
+      // that use the same records apart. The folder the User picked for copies
+      // of backups (an Android folder address), when the last copy was
+      // written there, and why the last try failed ('gone': the folder can't
+      // be found; 'failed': anything else). `restore.from_phone` is the phone
+      // a restored Backup was made on.
+      ctx.exec(`
+CREATE TABLE this_phone (
+  one_row INTEGER PRIMARY KEY CHECK (one_row = 1),
+  id TEXT NOT NULL CHECK (length(id) = 36),
+  backup_folder TEXT,
+  backup_folder_name TEXT,
+  copy_made_at TEXT,
+  copy_problem TEXT CHECK (copy_problem IN ('gone', 'failed'))
+) STRICT;
+ALTER TABLE restore ADD COLUMN from_phone TEXT;
+`);
+      ctx.run('INSERT INTO this_phone (one_row, id) VALUES (1, ?)', [ctx.newId()]);
+    },
+  },
 ];

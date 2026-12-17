@@ -13,17 +13,21 @@ import { formatNumber, numbers } from '../numbers';
 import { countingBytes, signedUser } from '../testing';
 import { backupReminder } from '../reminders';
 import { sampleFor } from '../release/samples';
+import { todayAt } from '../dates';
 import { backupStatus, makeBackup, type BackupInfo } from '.';
 import { BackupError, backupKey, openBackupFile, writeBackupFile } from './format';
 import { utf8 } from './kdf';
 import { memorySink, memorySource, nodeAes, nodeStagedFiles } from './node';
 import {
   BEFORE_RESTORE,
+  RESTORE_FAILED,
   STAGED_DATABASE,
+  changedOnBothPhones,
   discardUnpacked,
   finishRestore,
   lastIssuedAfter,
   missingNumbers,
+  thisPhone,
   unpackBackup,
   type RestoreIo,
   type Unpacked,
@@ -314,5 +318,113 @@ describe('Restore from Settings: replaces everything', () => {
     expect(copy.get('SELECT name FROM business_details')!.name).toBe('Records Here Now');
     copy.close();
     expect(existsSync(join(used.dbDir, DATABASE_NAME))).toBe(true);
+  });
+});
+
+describe('Restore on a full phone', () => {
+  it('a copy that fails for want of space leaves the records here as they were', async () => {
+    const bytes = await backUp(old, oldDb);
+    const used = phone();
+    const current = open(used);
+    startNew(current, '2026-12-01');
+    saveBusinessDetails(current, { ...emptyBusiness(), name: 'Records Here Now' }, '2026-12-01');
+    const unpacked = await unpack(bytes, used);
+    // The safety copy fits; after that the phone is full and no new file can be written.
+    let copies = 0;
+    const fullAfterOneCopy = (sql: string) => {
+      if (sql.startsWith('VACUUM INTO') && ++copies > 1) throw new Error('database or disk is full');
+    };
+    const full: SqlPlatform = {
+      ...used.platform,
+      open(name) {
+        const conn = used.platform.open(name);
+        return {
+          ...conn,
+          exec: (sql) => (fullAfterOneCopy(sql), conn.exec(sql)),
+          run: (sql, params) => (fullAfterOneCopy(sql), conn.run(sql, params)),
+        };
+      },
+    };
+    // The staged records were opened on the real platform: their copy fails the same way.
+    const stagedRun = unpacked.db.run;
+    unpacked.db.run = (sql, params) => (fullAfterOneCopy(sql), stagedRun(sql, params));
+    const currentRun = current.run;
+    current.run = (sql, params) => (fullAfterOneCopy(sql), currentRun(sql, params));
+
+    const done = await finishRestore({ unpacked, lastIssued: {}, current, io: { ...io(used), platform: full } });
+    expect(done.ok).toBe(false);
+    if (done.ok) return;
+    expect(done.message).toBe(RESTORE_FAILED);
+    // The records here are still here, whichever way the app opens them next.
+    expect(done.db?.get('SELECT name FROM business_details')?.name).toBe('Records Here Now');
+    done.db?.close();
+    expect(open(used).get('SELECT name FROM business_details')?.name).toBe('Records Here Now');
+  });
+});
+
+describe('Restore: the phone the records came from', () => {
+  it('records the phone the Backup was made on, and this phone stays itself', async () => {
+    const bytes = await backUp(old, oldDb);
+    const other = phone();
+    const current = open(other);
+    const here = thisPhone(current);
+    clock = RESTORED;
+    const done = await finishRestore({ unpacked: await unpack(bytes, other), lastIssued: {}, current, io: io(other) });
+    if (!done.ok) throw new Error(done.message);
+    expect(thisPhone(done.db)).toBe(here);
+    expect(here).not.toBe(thisPhone(oldDb));
+    expect(done.db.get('SELECT from_phone FROM restore')!.from_phone).toBe(thisPhone(oldDb));
+  });
+
+  describe('two phones with the same records', () => {
+    let other: Phone;
+    let otherDb: Db;
+    beforeEach(async () => {
+      // The other phone restores the old phone's Backup; both carry on working.
+      const bytes = await backUp(old, oldDb);
+      other = phone();
+      clock = RESTORED;
+      const done = await finishRestore({ unpacked: await unpack(bytes, other), lastIssued: {}, current: open(other), io: io(other) });
+      if (!done.ok) throw new Error(done.message);
+      otherDb = done.db;
+    });
+    const change = (db: Db, name: string) => {
+      clock += DAY;
+      saveBusinessDetails(db, { ...emptyBusiness(), name }, todayAt(clock));
+    };
+
+    it('warns when both have changed since, either way round', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      // The other phone opens a newer Backup from the old phone.
+      expect(changedOnBothPhones(otherDb, await unpack(await backUp(old, oldDb), phone()))).toEqual({ since: '2026-12-03' });
+      // The old phone opens a Backup from the other phone.
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(other, otherDb), phone()))).toEqual({ since: '2026-11-26' });
+    });
+
+    it('does not warn when only one has changed', async () => {
+      change(oldDb, 'Changed on the old phone');
+      expect(changedOnBothPhones(otherDb, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(other, otherDb), phone()))).toBeNull();
+    });
+
+    it('does not warn for a Backup from this phone, or for other records', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+      const elsewhere = phone();
+      const elsewhereDb = open(elsewhere);
+      startNew(elsewhereDb, '2026-12-01');
+      change(elsewhereDb, 'Other records');
+      expect(changedOnBothPhones(oldDb, await unpack(await backUp(elsewhere, elsewhereDb), phone()))).toBeNull();
+    });
+
+    it('a Restore after the warning starts the count again', async () => {
+      change(oldDb, 'Changed on the old phone');
+      change(otherDb, 'Changed on the other phone');
+      const done = await finishRestore({ unpacked: await unpack(await backUp(old, oldDb), other), lastIssued: {}, current: otherDb, io: io(other) });
+      if (!done.ok) throw new Error(done.message);
+      expect(changedOnBothPhones(done.db, await unpack(await backUp(old, oldDb), phone()))).toBeNull();
+    });
   });
 });
