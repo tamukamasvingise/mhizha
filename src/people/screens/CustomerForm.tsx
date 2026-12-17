@@ -1,15 +1,15 @@
-import { Contact, ContactField, requestPermissionsAsync } from 'expo-contacts';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SmallButton, useToast } from '../../ui/forms';
 import { FieldGroup, TextField, Toggle } from '../../ui/fields';
 import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails } from '../../ui/MoreDetails';
-import { Button, SubTopBar, styles as parts } from '../../ui/parts';
+import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { customerProblems, noAddress, untagged, type CustomerDetails } from '..';
 import { InputError } from '../../core';
 import { customerMoreDetails } from '../customerMore';
 import { fromContact } from '../fromContact';
+import { pickContact } from '../pickContact';
 import { AddressFields } from './AddressFields';
 import { PhoneList } from './PhoneList';
 import { styles, usePlaces, usePeople, type Nav } from './common';
@@ -18,7 +18,9 @@ import { useAskBeforeLeaving } from '../../ui/leave';
 
 // Adding a Customer (with their first Site and an optional note), or changing
 // one. Name and phone are open; the rest sits behind More details. A new
-// Customer can be filled in from the phone's contacts. Phone is needed.
+// Customer can be filled in from one contact picked from the phone. A phone is
+// optional. A name or phone that matches another Customer gets a warning the
+// User can pass with Save anyway.
 
 const blank: CustomerDetails = { kind: 'person', name: '', phones: [untagged('')], whatsapp: '', email: '', address: noAddress, taxNumber: '' };
 
@@ -40,34 +42,30 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
 
   const fillFromContacts = async () => {
     try {
-      const allowed = await requestPermissionsAsync();
-      if (!allowed.granted) {
-        toast.show('Contacts are blocked. Allow them in phone settings, or type the details.');
-        return;
-      }
-      const picked = await Contact.presentPicker();
+      const picked = await pickContact();
       if (!picked) return;
-      const details = await picked.getDetails([
-        ContactField.FULL_NAME,
-        ContactField.GIVEN_NAME,
-        ContactField.FAMILY_NAME,
-        ContactField.COMPANY,
-        ContactField.PHONES,
-        ContactField.EMAILS,
-        ContactField.ADDRESSES,
-      ]);
-      const fill = fromContact(details);
-      setD((old) => ({ ...old, ...fill, phones: fill.phones.length > 0 ? fill.phones : [untagged('')] }));
+      setD((old) => ({ ...old, ...fromContact(picked) }));
       toast.show('Filled in from your contacts. Check the details, then save.');
     } catch {
       toast.show('The contact could not be read. Type the details instead.');
     }
   };
 
-  const save = () => {
+  // Customers these details may repeat, once the User has been warned; null while no warning shows.
+  const [same, setSame] = useState<{ id: string; name: string }[] | null>(null);
+
+  const save = (anyway = false) => {
     attempt(() => {
       const wrong = customerProblems(d);
       if (Object.keys(wrong).length > 0) throw new InputError(wrong);
+      if (!anyway) {
+        const found = p.likelySame(d, id);
+        if (found.length > 0) {
+          setSame(found);
+          return;
+        }
+      }
+      setSame(null);
       if (id) {
         p.updateCustomer(id, d);
         nav.back();
@@ -154,6 +152,12 @@ export function CustomerForm({ id, nav }: { id?: string; nav: Nav }) {
         )}
       </MoreDetailsSheet>
       {leave.view}
+      <Sheet visible={same !== null} title="Already a Customer?" onClose={() => setSame(null)}>
+        <Text style={[parts.body, { color: c.fg }]}>
+          {`You already have a Customer with this name or phone number: ${(same ?? []).map((x) => x.name).join(', ')}.`}
+        </Text>
+        <Button primary label="Save anyway" onPress={() => save(true)} />
+      </Sheet>
       {toast.view}
     </View>
   );

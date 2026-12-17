@@ -63,6 +63,7 @@ export function useSetupForm(db: Db) {
     () => theUser(db) ?? { name: '', phones: [untagged('')], position: '', signatureFileId: null },
   );
   const [validDays, setValidDays] = useState(() => String(business.quotationValidDays));
+  const [dueDays, setDueDays] = useState(() => String(business.paymentDueDays));
   // The open form's More details, so Save can open it at a field left wrong.
   const moreRef = useRef<MoreDetails | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -106,7 +107,7 @@ export function useSetupForm(db: Db) {
       return !problem;
     }
     if (step === 'validity') {
-      const read = validityFrom(validDays, business);
+      const read = validityFrom({ validDays, dueDays }, business);
       if (!read.ok) {
         setErrors(read.problems);
         return false;
@@ -157,7 +158,7 @@ export function useSetupForm(db: Db) {
   };
 
   return {
-    db, moreRef, business, edit, user, editUser, validDays, setValidDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit,
+    db, moreRef, business, edit, user, editUser, validDays, setValidDays, dueDays, setDueDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit,
   };
 }
 
@@ -284,21 +285,34 @@ export function YouForm({ form }: { form: SetupForm }) {
   );
 }
 
-/** Settings › Documents: how many days a new Quotation is valid for. */
+/** Settings › Documents: how many days a new Quotation is valid for, and how many days after issue a new Invoice is due. */
 export function ValidityForm({ form }: { form: SetupForm }) {
-  const { validDays, setValidDays, errors, setErrors } = form;
+  const { validDays, setValidDays, dueDays, setDueDays, errors, setErrors } = form;
   return (
-    <TextField
-      label="Quotations are valid for"
-      hint="Days from the issue date"
-      value={validDays}
-      onChange={(t) => {
-        setValidDays(t);
-        setErrors({});
-      }}
-      error={errors.quotationValidDays}
-      keyboardType="number-pad"
-    />
+    <>
+      <TextField
+        label="Quotations are valid for"
+        hint="Days from the issue date"
+        value={validDays}
+        onChange={(t) => {
+          setValidDays(t);
+          setErrors({});
+        }}
+        error={errors.quotationValidDays}
+        keyboardType="number-pad"
+      />
+      <TextField
+        label="Payment due after"
+        hint="Days after issue; 0 means the same day"
+        value={dueDays}
+        onChange={(t) => {
+          setDueDays(t);
+          setErrors({});
+        }}
+        error={errors.paymentDueDays}
+        keyboardType="number-pad"
+      />
+    </>
   );
 }
 

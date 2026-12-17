@@ -1030,4 +1030,43 @@ ${tables.map(movesLastChange).join('\n')}
 `);
     },
   },
+  {
+    to: 20,
+    name: 'Payment terms',
+    run(ctx) {
+      // The Business sets how many days after issue an Invoice is due when the
+      // Draft gives no due date. Issued Invoices keep the due dates they have.
+      ctx.exec(`
+ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAULT 7
+  CHECK (payment_due_days BETWEEN 0 AND 365);
+`);
+    },
+  },
+  {
+    to: 21,
+    name: 'running figures for the ledger',
+    run(ctx) {
+      // Running figures (debits less credits) per account and Customer, so a
+      // money save checks its balances without re-reading the whole journal.
+      // A trigger keeps them in step with every journal line, inside the same
+      // save: a save that fails leaves them unchanged. '' stands for no Customer.
+      ctx.exec(`
+CREATE TABLE ledger_balance (
+  account_code TEXT NOT NULL REFERENCES account (code),
+  customer_key TEXT NOT NULL,
+  balance INTEGER NOT NULL,
+  PRIMARY KEY (account_code, customer_key)
+) STRICT;
+INSERT INTO ledger_balance (account_code, customer_key, balance)
+  SELECT account_code, coalesce(customer_id, ''), sum(debit) - sum(credit) FROM journal_line
+  GROUP BY account_code, coalesce(customer_id, '');
+CREATE TRIGGER journal_line_running_figures AFTER INSERT ON journal_line
+BEGIN
+  INSERT INTO ledger_balance (account_code, customer_key, balance)
+    VALUES (NEW.account_code, coalesce(NEW.customer_id, ''), NEW.debit - NEW.credit)
+    ON CONFLICT (account_code, customer_key) DO UPDATE SET balance = balance + excluded.balance;
+END;
+`);
+    },
+  },
 ];

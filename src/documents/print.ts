@@ -4,7 +4,7 @@ import { signerFor, type FrozenCopy } from '../pdf/frozen';
 import { addressLine, noAddress, phoneText } from '../people';
 import type { CancelledMark, InvoicePrint, QuotationTerms } from '../pdf/invoice';
 import { addDays, daysBetween, shortDate, todayAt } from '../dates';
-import { businessDetails, emptyBusiness, quotationValidDays } from '../setup/store';
+import { businessDetails, emptyBusiness, paymentDueDays, quotationValidDays } from '../setup/store';
 import { signer } from '../setup/user';
 import { depositsAppliedTo } from './deposits';
 import type { Rows } from './rows';
@@ -48,7 +48,7 @@ export function print(k: Rows, drafts: Drafts, issuing: Issuing) {
       revisionLine: before ? `Revision ${r.revision} · replaces Rev ${Number(before.revision)} of ${shortDate(String(before.issue_date))}` : '',
       validity: `${span} ${span === 1 ? 'day' : 'days'}, until ${shortDate(r.validUntil)}`,
       validUntil: r.validUntil,
-      deposit: r.depositAsked ? `${formatUsd(r.depositAsked).replace('US$', '')} USD on acceptance` : '',
+      deposit: r.depositAsked ? `${formatUsd(r.depositAsked)} on acceptance` : '',
       leadTime: r.leadTime,
     };
   }
@@ -112,7 +112,7 @@ export function print(k: Rows, drafts: Drafts, issuing: Issuing) {
       return printOf(frozen, {
         number: null,
         issueDate: today,
-        dueDate: draft.dueDate ?? today,
+        dueDate: draft.dueDate ?? addDays(today, paymentDueDays(db)),
         orderNo: draft.orderNo,
         lines: draft.lines,
         subtotal: draft.totals.subtotal,

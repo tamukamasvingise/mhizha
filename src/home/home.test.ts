@@ -82,7 +82,7 @@ describe('Needs you', () => {
     expect(items()).toEqual([]);
     now = day('2026-11-11');
     expect(items()).toEqual([
-      { key: `overdue-${b}`, title: 'INV-0002 is overdue', detail: 'Tendai Moyo owes US$50.00. Due 2 Nov 2026', opens: { screen: 'document', id: b }, overdue: true },
+      { key: `overdue-${b}`, title: 'INV-0002 is overdue', detail: 'Tendai Moyo owes US$50.00. Due 9 Nov 2026', opens: { screen: 'document', id: b }, overdue: true },
       { key: `overdue-${a}`, title: 'INV-0001 is overdue', detail: 'Tendai Moyo owes US$80.00. Due 10 Nov 2026', opens: { screen: 'document', id: a }, overdue: true },
     ]);
   });

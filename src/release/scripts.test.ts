@@ -30,6 +30,15 @@ describe('scripts/site.mjs', () => {
     expect(existsSync(join(out, '.nojekyll'))).toBe(true);
   });
 
+  it('links the APK for older phones when its checksum is given', () => {
+    const out = temp();
+    const r = node('site.mjs', out, '1.1.0', CHECKSUM, 'c'.repeat(64));
+    expect(r.code, r.err).toBe(0);
+    const page = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(page).toContain('mhizha-older-phones.apk');
+    expect(page).toContain('c'.repeat(64));
+  });
+
   it('before the first release, builds the site with no version file', () => {
     const out = temp();
     expect(node('site.mjs', out).code).toBe(0);
@@ -39,6 +48,7 @@ describe('scripts/site.mjs', () => {
 
   it('refuses a checksum that is not a SHA-256', () => {
     expect(node('site.mjs', temp(), '1.0.0', 'not-a-checksum').code).not.toBe(0);
+    expect(node('site.mjs', temp(), '1.0.0', CHECKSUM, 'not-a-checksum').code).not.toBe(0);
   });
 });
 
@@ -50,6 +60,13 @@ describe('scripts/release.mjs', () => {
     expect(r.out).toContain('- The first version of Mhizha.');
     expect(r.out).toContain(CHECKSUM);
     expect(r.out).toContain('- [ ] **App lock**');
+  });
+
+  it('gives the checksum of the APK for older phones when it is passed', () => {
+    const r = node('release.mjs', 'notes', '1.0.0', CHECKSUM, 'c'.repeat(64));
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain(`SHA-256 of mhizha-older-phones.apk: \`${'c'.repeat(64)}\``);
+    expect(node('release.mjs', 'notes', '1.0.0', CHECKSUM, 'nope').code).not.toBe(0);
   });
 
   it('refuses notes for a version with no entry in what changed', () => {

@@ -284,7 +284,7 @@ describe('a Quotation as printed', () => {
       revisionLine: '',
       validity: '30 days, until 27 Dec 2026',
       validUntil: '2026-12-27',
-      deposit: '150.00 USD on acceptance',
+      deposit: 'US$150.00 on acceptance',
       leadTime: '5 working days',
     });
     now += days(1);

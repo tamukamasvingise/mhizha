@@ -35,3 +35,4 @@ Most of the first-visit time is the Documents list working out each row's status
 - The open checks now run just after the first frame (`Records.tsx`); the failed-check banner appears when they finish. There are no screen tests yet (ticket 16), so this, and the tab lists, need the launch check.
 - Left unticked: the launch check and smoke run need the emulator in CI.
 - The Documents tab also lists its Documents in a `FlatList` now; ticket 08 changes the same component (`DocumentsTab` in `Tabs.tsx`), so whichever merges second keeps both.
+- Outside this ticket: on ticket 08's large sample, `needsYou` alone takes about 1.5 s on a first visit, since it reads each overdue Invoice's and Quotation's dates and amounts one by one (`docs.issued`, `appliedTo`, `writtenOff` per row). Going back to Home no longer runs it; making the first visit quicker needs those reads joined into the list query, a later ticket.

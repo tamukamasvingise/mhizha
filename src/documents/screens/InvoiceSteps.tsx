@@ -33,7 +33,7 @@ import { jobStepChoice } from '../jobStep';
 import { applyFrom, discountFrom, discountText, lineFrom, lineTexts, lostTotalFrom, shareFrom, termsFrom, workFrom } from '../stepsForm';
 import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { AddPaymentLink } from '../../setup/screens/SetupCard';
-import { quotationValidDays } from '../../setup/store';
+import { paymentDueDays, quotationValidDays } from '../../setup/store';
 import { DOCUMENT_TYPES } from '../../numbers';
 import { SIGN_TITLE, SignatureAsk } from '../../setup/screens/SignatureAsk';
 import { signer } from '../../setup/user';
@@ -702,6 +702,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
   const db = useDb();
   const validDays = quotationValidDays(db);
   const validUntil = draft.validUntil ?? addDays(issueDay, validDays);
+  const dueDays = paymentDueDays(db);
+  const dueAfter = dueDays === 0 ? 'the issue date' : `${dueDays} ${dueDays === 1 ? 'day' : 'days'} after issue`;
   // An Invoice from a Quotation applies the Deposit held on it, up to its Total; the User may apply less.
   const from = d.fromQuotation(draft.id);
   const [depositText, setDepositText] = useState<string | null>(null);
@@ -752,6 +754,8 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
     d.setDetails(draft.id, { dueDate: draft.dueDate, orderNo, ...next });
     onChange();
   };
+  // An unusually large Total is shown in the Issue sheet, and issuing from there confirms it.
+  const large = sheet === 'issue' || sheet === 'sign' ? d.largeTotal(draft.id) : null;
   const issue = () => {
     if (toApply === null || creditToApply === null) {
       setSheet(null);
@@ -765,6 +769,7 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
           ...(creditToApply > 0 ? { credit: creditToApply } : {}),
           ...(needsDepositReceipt && wholeNumber(depositReceiptText) !== undefined ? { depositReceipt: wholeNumber(depositReceiptText) } : {}),
           ...(needsCreditReceipt && wholeNumber(creditReceiptText) !== undefined ? { creditReceipt: wholeNumber(creditReceiptText) } : {}),
+          ...(large ? { largeTotalConfirmed: true } : {}),
         }),
       {
         refused: (found) => {
@@ -966,6 +971,9 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
                 ? `${formatUsd(draft.totals.total)} for ${customer.name}, valid until ${longDate(validUntil)}. It can't be changed or deleted after this.`
                 : `${customer.name} will owe you ${formatUsd(draft.totals.total)} from ${owedFrom}. It can't be changed or deleted after this.`}
             </Text>
+            {large ? (
+              <ProblemText text={`This Total is more than ten times your largest Invoice, ${formatUsd(large.largest)}. Check the amounts before you issue.`} />
+            ) : null}
             {!quotation && toApply ? (
               <Text style={[parts.body, { color: c.fg }]}>
                 {`Uses ${formatUsd(toApply)} of the Deposit, leaving ${formatUsd(draft.totals.total - toApply)} to pay.${
@@ -1057,14 +1065,14 @@ function CheckStep({ draft, nav, onChange }: { draft: Draft; nav: Nav; onChange:
               label="Due date"
               hint="The day the Customer should pay by"
               value={draft.dueDate ?? ''}
-              empty="The issue date"
+              empty={dueDays === 0 ? 'The issue date' : `${dueAfter}, ${longDate(addDays(issueDay, dueDays))}`}
               min={issueDay}
               onChange={(dueDate) => details({ dueDate })}
               error={problems.dueDate}
             />
             {draft.dueDate ? (
               <View style={styles.buttons}>
-                <SmallButton label="Due on the issue date" onPress={() => details({ dueDate: null })} />
+                <SmallButton label={`Due ${dueAfter}`} onPress={() => details({ dueDate: null })} />
               </View>
             ) : null}
             <TextField

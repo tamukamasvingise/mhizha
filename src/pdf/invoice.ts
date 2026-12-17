@@ -20,7 +20,7 @@ export type QuotationTerms = {
   /** "30 days, until 27 Dec 2026". */
   validity: string;
   validUntil: string;
-  /** "150.00 USD on acceptance", or ''. */
+  /** "US$150.00 on acceptance", or ''. */
   deposit: string;
   leadTime: string;
 };
@@ -220,7 +220,7 @@ function parties(p: InvoicePrint): Block {
 
 const TABLE_TOP =
   `<table class="lines"><thead><tr style="height:${TABLE_HEAD}pt"><th class="n">#</th><th>Description</th>` +
-  `<th class="q">Qty</th><th class="m">Unit price (USD)</th><th class="m">Amount (USD)</th></tr></thead><tbody>`;
+  `<th class="q">Qty</th><th class="m">Unit price (US$)</th><th class="m">Amount (US$)</th></tr></thead><tbody>`;
 
 function lineRow(p: InvoicePrint, i: number): Block {
   const l = p.lines[i]!;
@@ -256,16 +256,16 @@ function afterTable(p: InvoicePrint): Block {
         ],
   );
   const left = pay.length ? 15 + kvHeight(pay, AFTER_LEFT - PAY_LABEL, f) : 0;
-  const rows: [string, string, string?][] = [['Subtotal', `${usd(p.subtotal)} USD`]];
-  if (p.discount > 0 && p.discountKind) rows.push([discountLabel(p.discountKind), `−${usd(p.discount)} USD`]);
+  const rows: [string, string, string?][] = [['Subtotal', formatUsd(p.subtotal)]];
+  if (p.discount > 0 && p.discountKind) rows.push([discountLabel(p.discountKind), formatUsd(-p.discount)]);
   // Version 1 charges no VAT: an Invoice prints the row blank, never 0.00; a Quotation has none.
   if (!q) rows.push(['VAT', '', 'vat']);
   const applied = q ? [] : (p.depositsApplied ?? []);
-  rows.push(['Total', `${usd(p.total)} USD`, applied.length ? undefined : 'big']);
+  rows.push(['Total', formatUsd(p.total), applied.length ? undefined : 'big']);
   if (applied.length) {
-    for (const x of applied) rows.push([x.label, `${usd(x.amount)} USD`]);
+    for (const x of applied) rows.push([x.label, formatUsd(x.amount)]);
     const due = p.total - applied.reduce((n, x) => n + x.amount, 0);
-    rows.push(['Balance due', `${usd(due)} USD`, 'big']);
+    rows.push(['Balance due', formatUsd(due), 'big']);
   }
   const words = `Total: ${p.sumInWords}`;
   const wordLines = lineCount(words, AFTER_RIGHT, style(f, 9));

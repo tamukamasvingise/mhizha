@@ -39,6 +39,10 @@ export const STATUS_WORDS: Record<ListItem['status'], string> = {
   lost: '! Lost',
 };
 
+/** "US$40.00 Applied" for an Overdue Invoice part paid, so the part payment is not hidden; else ''. */
+export const appliedWords = (status: ListItem['status'], applied: number | undefined): string =>
+  status === 'overdue' && applied ? `${formatUsd(applied)} Applied` : '';
+
 /** Whether a status is shown in red. */
 export const isBad = (status: ListItem['status']) => STATUS_WORDS[status].startsWith('! ');
 
@@ -49,15 +53,17 @@ export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { 
   else nav.open({ screen: 'document', id: item.id });
 }
 
-/** An amount at the right of a row: tabular figures, weight 600; the status in words under it. */
-export function AmountAndStatus({ cents, status }: { cents: number; status: ListItem['status'] }) {
+/** An amount at the right of a row: tabular figures, weight 600; the status in words under it, and the money Applied to an Overdue Invoice. */
+export function AmountAndStatus({ cents, status, applied }: { cents: number; status: ListItem['status']; applied?: number }) {
   const c = useColours();
+  const note = appliedWords(status, applied);
   return (
     <View style={styles.right}>
       <Text style={[parts.amount, { color: c.fg }]}>{formatUsd(cents)}</Text>
       <Text style={[styles.status, { color: isBad(status) ? c.bad : c.label, fontWeight: isBad(status) ? '700' : '400' }]}>
         {STATUS_WORDS[status]}
       </Text>
+      {note ? <Text style={[styles.status, { color: c.label }]}>{note}</Text> : null}
     </View>
   );
 }
@@ -76,13 +82,14 @@ export function DocumentList({ items, nav, showCustomer = true }: { items: reado
 /** One Document's row, for `DocumentList` and the Documents tab. */
 export function DocumentRow({ item: d, nav, first, showCustomer = true }: { item: ListItem; nav: Nav; first: boolean; showCustomer?: boolean }) {
   const subtitle = [showCustomer ? d.customerName : '', d.jobTitle, shortDate(d.date)].filter(Boolean).join(' · ');
+  const note = appliedWords(d.status, d.applied);
   return (
     <Row
       first={first}
       title={d.title}
       subtitle={subtitle}
-      label={`${d.title}, ${subtitle}, ${formatUsd(d.total)}, ${STATUS_WORDS[d.status].replace(/^[!✓] /, '')}`}
-      right={<AmountAndStatus cents={d.total} status={d.status} />}
+      label={[d.title, subtitle, formatUsd(d.total), STATUS_WORDS[d.status].replace(/^[!✓] /, ''), note].filter(Boolean).join(', ')}
+      right={<AmountAndStatus cents={d.total} status={d.status} applied={d.applied} />}
       onPress={() => openDocument(nav, d)}
     />
   );

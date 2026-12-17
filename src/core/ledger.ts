@@ -52,18 +52,30 @@ export function reverse(
 ): Journal {
   const original = journal.find((e) => e.id === entryId);
   if (!original) throw new LedgerError(`Entry ${entryId} can't be reversed: there is no such entry.`);
+  const entry = reversalOf(original, isReversed(journal, entryId), correction);
+  refuseUnlessValid(entry, fromJournal(journal));
+  return [...journal, entry];
+}
+
+/**
+ * The exact reverse of `original`, dated the day of the correction. Refused for a reversing entry
+ * or one already reversed. The caller still checks it against the balances (`checkEntry`).
+ */
+export function reversalOf(
+  original: Entry,
+  alreadyReversed: boolean,
+  correction: { id: string; accountingDate: string; recordedAt: string },
+): Entry {
   if (original.reverses !== undefined) {
-    throw new LedgerError(`Entry ${entryId} can't be reversed: it is itself a reversal.`);
+    throw new LedgerError(`Entry ${original.id} can't be reversed: it is itself a reversal.`);
   }
-  if (journal.some((e) => e.reverses === entryId)) {
-    throw new LedgerError(`Entry ${entryId} can't be reversed: it is already reversed.`);
-  }
-  return append(journal, {
+  if (alreadyReversed) throw new LedgerError(`Entry ${original.id} can't be reversed: it is already reversed.`);
+  return {
     ...correction,
     source: original.source,
-    reverses: entryId,
+    reverses: original.id,
     lines: original.lines.map((l) => ({ ...l, side: l.side === "debit" ? "credit" : "debit" })),
-  });
+  };
 }
 
 /** True when the entry has been reversed. */
@@ -72,8 +84,30 @@ export function isReversed(journal: Journal, entryId: string): boolean {
 }
 
 function append(journal: Journal, entry: Entry): Journal {
-  refuseUnlessValid(journal, entry);
+  refuseUnlessValid(entry, fromJournal(journal));
   return [...journal, entry];
+}
+
+/**
+ * What the check needs to know about the entries already posted: whether an id is used, and the
+ * balance of a per-Customer account on its normal side. Kept as running figures in the records,
+ * so a save need not re-read the whole journal.
+ */
+export interface PostedSoFar {
+  idUsed(id: string): boolean;
+  balance(account: AccountCode, customerId: string): Cents;
+}
+
+function fromJournal(journal: Journal): PostedSoFar {
+  return {
+    idUsed: (id) => journal.some((e) => e.id === id),
+    balance: (account, customerId) => accountBalance(journal, account, { customerId }),
+  };
+}
+
+/** Throws LedgerError if the entry can't be posted after what is posted so far. */
+export function checkEntry(entry: Entry, sofar: PostedSoFar): void {
+  refuseUnlessValid(entry, sofar);
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -87,12 +121,12 @@ export function isAccountingDate(value: string): boolean {
   return d.toISOString().slice(0, 10) === value;
 }
 
-function refuseUnlessValid(journal: Journal, entry: Entry): void {
+function refuseUnlessValid(entry: Entry, sofar: PostedSoFar): void {
   const refuse = (why: string): never => {
     throw new LedgerError(`Entry ${entry.id} refused: ${why}.`);
   };
   if (!entry.id) refuse("it has no id");
-  if (journal.some((e) => e.id === entry.id)) refuse("the id is already used");
+  if (sofar.idUsed(entry.id)) refuse("the id is already used");
   if (!isAccountingDate(entry.accountingDate)) refuse("the accounting date is not a real YYYY-MM-DD day");
   if (!TIME.test(entry.recordedAt) || Number.isNaN(Date.parse(entry.recordedAt))) {
     refuse("the recorded time is not an ISO 8601 time with an offset");
@@ -118,13 +152,16 @@ function refuseUnlessValid(journal: Journal, entry: Entry): void {
 
   // Nothing applied beyond a balance: a Customer never owes less than nothing, and the Business
   // never holds less than nothing for a Customer.
-  const touched = new Set(
-    entry.lines.filter((l) => l.customerId !== undefined).map((l) => `${l.account}|${l.customerId}`),
-  );
-  const after = [...journal, entry];
-  for (const key of touched) {
+  const change = new Map<string, Cents>();
+  for (const l of entry.lines) {
+    if (l.customerId === undefined) continue;
+    const key = `${l.account}|${l.customerId}`;
+    const normal = ACCOUNTS[l.account].normal;
+    change.set(key, (change.get(key) ?? 0) + (l.side === normal ? l.amount : -l.amount));
+  }
+  for (const [key, by] of change) {
     const [account, customerId] = key.split("|") as [AccountCode, string];
-    if (accountBalance(after, account, { customerId }) < 0) {
+    if (sofar.balance(account, customerId) + by < 0) {
       refuse(`${ACCOUNTS[account].name} for Customer ${customerId} would go below nothing`);
     }
   }

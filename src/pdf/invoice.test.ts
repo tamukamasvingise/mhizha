@@ -80,10 +80,11 @@ describe('the Invoice page', () => {
     expect(text).toContain('Job Electric fence and sliding gate motor');
     expect(text).toContain('2 Labour: installation, earthing and testing 3 day 135.00 405.00');
     expect(text).toContain('2.5 100m roll 41.99 104.98');
-    expect(text).toContain('Subtotal 794.98 USD');
-    expect(text).toContain('Discount (10%) −79.50 USD');
-    expect(text).toContain('Total 715.48 USD');
+    expect(text).toContain('Subtotal US$794.98');
+    expect(text).toContain('Discount (10%) −US$79.50');
+    expect(text).toContain('Total US$715.48');
     expect(text).toContain('Total: Seven hundred and fifteen US dollars and forty-eight cents only');
+    expect(html).not.toContain('USD');
     expect(text).toContain('Page 1 of 1');
   });
 
@@ -91,7 +92,7 @@ describe('the Invoice page', () => {
     const { html } = invoiceHtml(invoice, noAssets);
     expect(html).toMatch(/<tr class="vat"[^>]*><td>VAT<\/td><td><\/td><\/tr>/);
     const [text] = pageTexts(html);
-    expect(text).toContain('VAT Total 715.48 USD');
+    expect(text).toContain('VAT Total US$715.48');
     expect(text!.match(/VAT/g)).toHaveLength(1);
   });
 
@@ -126,7 +127,7 @@ describe('the Invoice page', () => {
     const amount = pageTexts(
       invoiceHtml({ ...invoice, discount: 2_500, discountKind: { kind: 'amount', cents: 2_500 }, total: 76_998 }, noAssets).html,
     )[0];
-    expect(amount).toContain('Discount −25.00 USD');
+    expect(amount).toContain('Discount −US$25.00');
   });
 
   it('carries the letterhead: trading-as line, name, phones with their tags, address on one line; the footer: what we do, number, page', () => {
@@ -176,7 +177,7 @@ describe('a long Invoice', () => {
       expect(t).not.toContain('Authorised signature');
     });
     const last = texts.at(-1)!;
-    expect(last).toContain('Subtotal 2,220.00 USD');
+    expect(last).toContain('Subtotal US$2,220.00');
     expect(last).toMatch(/fence post 60,.*Subtotal.*Authorised signature/);
   });
 
@@ -238,7 +239,7 @@ describe('a Draft', () => {
     const empty = { ...draft, lines: [], subtotal: 0, discount: 0, discountKind: null, total: 0, sumInWords: 'Zero US dollars only' };
     const { html, pages } = invoiceHtml(empty, noAssets);
     expect(pages).toBe(1);
-    expect(pageTexts(html)[0]).toContain('# Description Qty Unit price (USD) Amount (USD) Payment details');
+    expect(pageTexts(html)[0]).toContain('# Description Qty Unit price (US$) Amount (US$) Payment details');
   });
 });
 
@@ -319,7 +320,7 @@ describe('the Quotation page', () => {
       revisionLine: 'Revision 2 · replaces Rev 1 of 20 Nov 2026',
       validity: '30 days, until 26 Dec 2026',
       validUntil: '2026-12-26',
-      deposit: '150.00 USD on acceptance',
+      deposit: 'US$150.00 on acceptance',
       leadTime: '5 working days after the Deposit',
     },
   };
@@ -330,7 +331,7 @@ describe('the Quotation page', () => {
     expect(text).toContain('Quotation No. QUO-0012 Rev 2 Date 26 Nov 2026 Valid until 26 Dec 2026');
     expect(text).toContain('Quotation for Name Tendai Moyo');
     expect(text).toContain('Site / Job');
-    expect(text).toContain('Terms Validity 30 days, until 26 Dec 2026 Deposit 150.00 USD on acceptance Lead time 5 working days after the Deposit');
+    expect(text).toContain('Terms Validity 30 days, until 26 Dec 2026 Deposit US$150.00 on acceptance Lead time 5 working days after the Deposit');
     expect(text).not.toContain('Payment details');
     expect(text).not.toContain('Due date');
     expect(text).toContain('Prepared by');
@@ -340,7 +341,7 @@ describe('the Quotation page', () => {
   it('has no VAT row', () => {
     const { html } = invoiceHtml(quotation, noAssets);
     expect(pageTexts(html)[0]).not.toContain('VAT');
-    expect(pageTexts(html)[0]).toContain('Discount (10%) −79.50 USD Total 715.48 USD');
+    expect(pageTexts(html)[0]).toContain('Discount (10%) −US$79.50 Total US$715.48');
   });
 
   it('leaves off terms not given, and prints a first version with no Revision line', () => {
@@ -365,7 +366,7 @@ describe('the Quotation page', () => {
 describe('an Invoice with a Deposit applied', () => {
   it('prints "Deposit applied (REC-…)" after the Total, then Balance due', () => {
     const [text] = pageTexts(invoiceHtml({ ...invoice, depositsApplied: [{ label: 'Deposit applied (REC-0023)', amount: 50_000 }] }, noAssets).html);
-    expect(text).toContain('VAT Total 715.48 USD Deposit applied (REC-0023) 500.00 USD Balance due 215.48 USD');
+    expect(text).toContain('VAT Total US$715.48 Deposit applied (REC-0023) US$500.00 Balance due US$215.48');
   });
 
   it('prints no Balance due when no Deposit was applied', () => {
