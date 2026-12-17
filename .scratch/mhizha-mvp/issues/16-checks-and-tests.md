@@ -11,7 +11,7 @@
 
 **Branch:** build/mvp-16-checks-and-tests
 
-**Status:** open
+**Status:** done
 
 - [ ] `pnpm lint` passes and runs in CI
 - [ ] CI checks packages (after the Owner agrees)
