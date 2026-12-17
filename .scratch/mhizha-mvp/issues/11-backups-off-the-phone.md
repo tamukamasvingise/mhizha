@@ -19,6 +19,7 @@
 ## Comments
 
 - Last box: typecheck and all tests pass; the launch check and smoke run need the emulators, so it stays open. Worth checking there: Android's folder picker keeps its permission after a restart, a copy lands in a memory-card and a cloud folder, and the new `replace` (rename) in `src/db/expo.ts` works in the launch check's Restore.
+- The speed test now finds the index step by its number (22), not as the latest step.
 - Also fixed (found by ticket 01): `src/backup/restore.ts` no longer deletes the records before the restored ones are written. It writes them beside the records and checks them, then renames them into place, which needs no free space. A test on a full phone keeps the records.
-- Upgrade step 22 adds `this_phone` (this phone's ID, the folder for copies, the last copy) and `restore.from_phone`. A Restore keeps this phone's row.
+- Upgrade step 23 adds `this_phone` (this phone's ID, the folder for copies, the last copy) and `restore.from_phone`. A Restore keeps this phone's row.
 - A copy in the folder counts as a saved Backup, so the weekly Backup reminder counts from it.

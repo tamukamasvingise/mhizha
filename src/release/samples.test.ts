@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { steps } from '../db';
-import { makeSample, sampleFor, savedSamples, upgradeSaved } from './samples';
+import { makeLargeSample, makeSample, sampleFor, savedSamples, upgradeSaved } from './samples';
 
 const latest = steps.at(-1)!.to;
 const temp = () => mkdtempSync(join(tmpdir(), 'mhizha-sample-'));
@@ -67,4 +67,14 @@ describe.runIf(saving)('saving the sample for a release', () => {
     makeSample(file, saving!);
     expect(upgradeCopy(file)).toMatchObject({ from: latest, missing: [], failedChecks: [] });
   });
+});
+
+// `pnpm sample-db --large <file>` sets MHIZHA_LARGE_SAMPLE to the file to make.
+const large = process.env.MHIZHA_LARGE_SAMPLE;
+describe.runIf(large)('making the large sample', () => {
+  it(`makes ${large} and times the busy screens over it`, () => {
+    const times = makeLargeSample(large!);
+    process.stdout.write(['', ...times, ''].join('\n'));
+    expect(upgradeSaved(large!)).toMatchObject({ missing: [], failedChecks: [] });
+  }, 600_000);
 });

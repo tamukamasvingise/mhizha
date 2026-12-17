@@ -30,6 +30,38 @@ export function totalsOf(lines: readonly LineInput[], discount: Discount | null)
   }
 }
 
+export function lineOf(r: Row): Line {
+  return {
+    id: String(r.id),
+    priceListItemId: r.price_list_item_id == null ? null : String(r.price_list_item_id),
+    description: String(r.description),
+    unit: String(r.unit),
+    quantity: Number(r.quantity),
+    unitPrice: Number(r.unit_price),
+    amount: Number(r.amount),
+  };
+}
+
+/** SQL for the kind of the latest thing recorded about the Quotation `d`. */
+export const LAST_EVENT_KIND_SQL = '(SELECT e.kind FROM quotation_event e WHERE e.document_id = d.id ORDER BY e.rowid DESC LIMIT 1)';
+
+/** SQL: 1 when an Issued Revision replaced the Quotation `d`. */
+export const SUPERSEDED_SQL =
+  "EXISTS (SELECT 1 FROM document l WHERE l.type = 'QUO' AND l.number = d.number AND l.revision > d.revision AND l.deleted_at IS NULL)";
+
+/** A Quotation's status from its latest event's kind, whether a Revision replaced it, and its Valid until. */
+export function quotationStatusFrom(kind: string | null, superseded: boolean, validUntil: string, today: string): QuotationStatus {
+  return quotationStatus(
+    {
+      answer: kind === 'accepted' || kind === 'declined' ? kind : null,
+      cancelled: kind === 'cancelled',
+      superseded,
+      validUntil,
+    },
+    today,
+  );
+}
+
 export function rows(db: Db, clock: () => number) {
   const p = people(db, () => todayAt(clock()));
 
@@ -46,17 +78,7 @@ export function rows(db: Db, clock: () => number) {
   }
 
   const lines = (id: string): Line[] =>
-    db
-      .all('SELECT * FROM document_line WHERE document_id = ? AND deleted_at IS NULL ORDER BY position', [id])
-      .map((r) => ({
-        id: String(r.id),
-        priceListItemId: r.price_list_item_id == null ? null : String(r.price_list_item_id),
-        description: String(r.description),
-        unit: String(r.unit),
-        quantity: Number(r.quantity),
-        unitPrice: Number(r.unit_price),
-        amount: Number(r.amount),
-      }));
+    db.all('SELECT * FROM document_line WHERE document_id = ? AND deleted_at IS NULL ORDER BY position', [id]).map(lineOf);
 
   const touch = (id: string, values: Record<string, string | number | null> = {}) => db.update('document', id, values);
 
@@ -99,16 +121,7 @@ export function rows(db: Db, clock: () => number) {
 
   function statusOf(r: Row, today: string): QuotationStatus {
     const e = lastEvent(String(r.id));
-    const kind = e ? String(e.kind) : null;
-    return quotationStatus(
-      {
-        answer: kind === 'accepted' || kind === 'declined' ? kind : null,
-        cancelled: kind === 'cancelled',
-        superseded: laterRevision(r) !== undefined,
-        validUntil: String(r.valid_until),
-      },
-      today,
-    );
+    return quotationStatusFrom(e ? String(e.kind) : null, laterRevision(r) !== undefined, String(r.valid_until), today);
   }
 
   /** Issued Invoices from a Quotation that are not Cancelled, oldest first. */
