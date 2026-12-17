@@ -13,7 +13,7 @@
 
 **Branch:** build/mvp-04-customers-and-phone-numbers
 
-**Status:** open
+**Status:** done
 
 - [x] Searching "0772 123 456", "+263772123456" or "772123456" finds the same Customer
 - [x] Too short or too long numbers for the country are refused with a plain message
