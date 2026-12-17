@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-
+import { KeyboardAvoidingView } from 'react-native';
+import { FormScroll, useFormFocus } from '../../ui/forms';
 import { Button, SubTopBar } from '../../ui/parts';
 import { Choice, TextField } from '../../ui/fields';
 import type { JobDetails } from '..';
@@ -25,18 +25,23 @@ export function JobForm({ customerId, id, nav }: { customerId: string; id?: stri
   const options = [...sites, ...current].map((s) => ({ value: s.id, label: s.archived ? `${s.name} (archived)` : s.name }));
 
   const save = () =>
-    attempt(() => {
-      if (id) {
-        p.updateJob(id, d);
-        nav.back();
-      } else nav.replace({ screen: 'job', id: p.addJob(customerId, d) });
-    });
+    attempt(
+      () => {
+        if (id) {
+          p.updateJob(id, d);
+          nav.back();
+        } else nav.replace({ screen: 'job', id: p.addJob(customerId, d) });
+      },
+      { refused: (wrong) => form.showFirst(wrong) },
+    );
+  const form = useFormFocus(['title', 'siteId'], save, ['siteId']);
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <SubTopBar title={id ? 'Change Job' : 'New Job'} onBack={leave.back} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+      <FormScroll form={form} contentContainerStyle={styles.main}>
         <TextField
+          {...form.field('title')}
           label="What is the work?"
           hint='For example "Borehole pump wiring"'
           value={d.title}
@@ -44,10 +49,10 @@ export function JobForm({ customerId, id, nav }: { customerId: string; id?: stri
           error={problems.title}
           autoFocus={!id}
         />
-        <Choice label="At which Site?" options={options} value={d.siteId} onChange={(siteId) => setD({ ...d, siteId })} error={problems.siteId} />
+        <Choice boxRef={form.place('siteId')} label="At which Site?" options={options} value={d.siteId} onChange={(siteId) => setD({ ...d, siteId })} error={problems.siteId} />
         <Button primary label={id ? 'Save changes' : 'Add Job'} onPress={save} />
-      </ScrollView>
+      </FormScroll>
       {leave.view}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

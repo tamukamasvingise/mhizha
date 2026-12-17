@@ -43,7 +43,7 @@ Colour rules:
 - Space: `s05` 2, `s1` 4, `s2` 8, `s3` 12, `s4` 16, `s6` 24, `s8` 32 (dp).
 - Type (sp): `s` 14, `m` 16 (body), `l` 24 (step question), `xl` 32 (the big figure, weight 700). Line height 1.4 times. At most three sizes on a screen. System font (Roboto); PDF fonts are separate.
 - Icons: 20 (`icon`), 18 in buttons and rows (`iconS`); Lucide-style outline, stroke 2, round caps and joins. The mark is 22.
-- Touch: every target at least 44x44 (`touch`). Amounts: tabular figures, weight 600, right-aligned.
+- Touch: every target at least 48x48 (`touch`). Amounts: tabular figures, weight 600, right-aligned.
 
 ## Shell (App shell)
 
@@ -71,12 +71,14 @@ Colour rules:
 - Settings pages (Your business, Document numbers, Start date, Accounting period): sub screen with back, a `label` line, the same fields as in setup, then Save and a "✓ Saved" line read out to screen readers.
 - Brand colour swatches show the Business's own colours (its data, not tokens), each a 36dp circle with an `input` border inside a 48dp target, the chosen one ringed in `fg`. A signature is shown on white, as on paper.
 - Settings: sections with a 14/600 `label` heading over a list. A row that opens a sub screen ends in a `label` chevron.
-- Text field: a 14/600 label above, an optional 14 `label` hint, then the input: min 44, radius 8, 1px `input` border, 3px `ring` border while typing. An error shows under it in `bad` with "! " and the border turns `bad`.
+- Text field: a 14/600 label above, an optional 14 `label` hint, then the input: min 48, radius 8, 1px `input` border, 3px `ring` border while typing. An error shows under it in `bad` with "! " and the border turns `bad`.
+- Keyboard order (`useFormFocus` and `FormScroll` in `src/ui/forms.tsx`): each field's keyboard key says Next and goes to the field below; the last field's Done saves the form, or closes More details on its page. Where Save makes something that can't be undone (Issue, Refund, Cancel, Write off), Done only checks or puts the keyboard away. A Save with problems scrolls to the first field with one and focuses it. The focused field stays above the keyboard.
 - Toast: `toast` on the page's bottom, radius 8, 16 text in `toastFg`, an optional action such as Undo at the right; read out by screen readers; gone after 5 s.
+- Add from Price list (the lines step): a search field over the items, matching every word typed; the items on the most lines in the last 90 days first, then the rest by name.
 - Price list (Settings > Documents and money): rows of name (16/600) with the price at the right (16/600, tabular) and "per day" under it; tap a row to change or delete it in a sheet; "Add an item" (primary) under the list.
 - Section: a 14/600 `label` heading with an optional small button at its right, then its list or a `label` line saying what goes there.
-- Small button: min 44, radius 8, 1px `input` border, `surface`, optional 18 icon, 16/600 text. For actions beside a heading (Add Job) and Call / WhatsApp.
-- Choice: pills min 44, radius 999; the chosen one `sel` with a `brand` border, `selFg` bold text and a "✓ " prefix; read out as radio buttons.
+- Small button: min 48, radius 8, 1px `input` border, `surface`, optional 18 icon, 16/600 text. For actions beside a heading (Add Job) and Call / WhatsApp.
+- Choice: pills min 48, radius 999; the chosen one `sel` with a `brand` border, `selFg` bold text and a "✓ " prefix; read out as radio buttons.
 - Date field: looks like a text field, shows the long date ("27 November 2026") or "Not set" in `label`, with a calendar icon; opens the phone's calendar.
 - Customers tab: a search field (name or phone), then the Customers by name with their first Site and "Follow up due". "Show archived" appears once one is archived.
 - Customer screen (sub screen): kind, the name at 24/700, Call and WhatsApp; then Follow up on, Jobs, Notes, Sites, Documents, Contact details, and Change details / Archive at the end.
@@ -96,7 +98,7 @@ A hard rule for every line the User reads. A `${…}` value counts as one word. 
 - Hints with numbers (Deposit to apply, Credit to apply, Discount share, Amount from this Payment): only the fact and its numbers ("US$200 Deposit held on QUO-0004."). The explanation goes to Help.
 - Messages (empty states, toasts, sheet bodies): at most 12 words. Errors end "Try again, or send a problem report."
 - Loss warnings: lines that stop records or money being lost (the backup password can't be recovered, Restore replaces what is on the phone, Cancel can't be undone). Up to two short sentences, at most 20 words, always on screen, never moved to Help. The Issue confirm lines of Quotations, Invoices and Refunds are loss warnings.
-- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation. The link (`src/help/HowThisWorks.tsx`) is 14/600 underlined `fg`, 44dp tall; its topic opens over the screen, which keeps its typing, and the screen's sheets hide until Back.
+- How this works: a screen whose explanation moved to Help gets one small "How this works" link to its Help topic, instead of the explanation. The link (`src/help/HowThisWorks.tsx`) is 14/600 underlined `fg`, 48dp tall; its topic opens over the screen, which keeps its typing, and the screen's sheets hide until Back.
 
 ## Rule changes
 

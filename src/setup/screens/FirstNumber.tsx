@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useDb } from '../../shell/Records';
 import { TextField } from '../../ui/fields';
-import { SmallButton } from '../../ui/forms';
+import { SmallButton, useFormFocus } from '../../ui/forms';
 import { Button, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { space } from '../../ui/tokens';
@@ -20,6 +20,7 @@ export function FirstNumber({ type, onChanged }: { type: DocumentType; onChanged
   const [text, setText] = useState('');
   const { message: error, attempt, clear } = useProblems();
   const number = numbers(db).firstIssued(type);
+  const form = useFormFocus(['number'], () => save());
   if (!number) return null;
 
   const save = () => {
@@ -35,6 +36,7 @@ export function FirstNumber({ type, onChanged }: { type: DocumentType; onChanged
     return (
       <View style={local.group}>
         <TextField
+          {...form.field('number')}
           label={`First ${DOCUMENT_TYPES[type].name} number`}
           hint="Carry on from your old numbers"
           keyboardType="number-pad"

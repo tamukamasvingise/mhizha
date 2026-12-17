@@ -11,7 +11,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { openPickedBackup, pickBackupFile, restoreIo } from '../expoRestore';
 import { BackupError, type BackupFile } from '../format';
-import { discardUnpacked, finishRestore, lastIssuedAfter, RESTORE_FAILED, RestoreFailure, unpackBackup, type Unpacked } from '../restore';
+import { changedOnBothPhones, discardUnpacked, finishRestore, lastIssuedAfter, RESTORE_FAILED, RestoreFailure, unpackBackup, type BothChanged, type Unpacked } from '../restore';
 
 // Restore (spec section 11). From the first screen of a new install, or from
 // Settings, where it replaces everything: the User types RESTORE first, and
@@ -26,7 +26,7 @@ type Phase =
   | { kind: 'pick' }
   | { kind: 'password'; name: string }
   | { kind: 'working'; what: string }
-  | { kind: 'preview'; unpacked: Unpacked };
+  | { kind: 'preview'; unpacked: Unpacked; both: BothChanged | null };
 
 const announce = (text: string) => AccessibilityInfo.announceForAccessibility(text);
 const pause = () => new Promise((r) => setTimeout(r, 50));
@@ -109,8 +109,10 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
       unpacked.current = u;
       setTyped({});
       setProblems({});
-      setPhase({ kind: 'preview', unpacked: u });
+      const both = changedOnBothPhones(db, u);
+      setPhase({ kind: 'preview', unpacked: u, both });
       announce(`Backup of ${u.preview.business || 'your business'} from ${longDate(u.preview.backupDate)}`);
+      if (both) announce(bothChangedText(both));
     } catch (e) {
       fail(e, 'read the backup');
       setPhase({ kind: 'pick' });
@@ -229,6 +231,7 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
           {phase.kind === 'preview' ? (
             <Preview
               unpacked={phase.unpacked}
+              both={phase.both}
               replacing={replacing}
               typed={typed}
               problems={problems}
@@ -243,8 +246,14 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
   );
 }
 
+/** The warning when this phone and the Backup's phone have both changed the same records. */
+export function bothChangedText(b: BothChanged): string {
+  return `This backup is from another phone with the same records. Both have changed since ${longDate(b.since)}. Restoring loses this phone's changes since then.`;
+}
+
 function Preview({
   unpacked: { preview: p },
+  both,
   replacing,
   typed,
   problems,
@@ -253,6 +262,7 @@ function Preview({
   onStop,
 }: {
   unpacked: Unpacked;
+  both: BothChanged | null;
   replacing: boolean;
   typed: Partial<Record<DocumentType, string>>;
   problems: Partial<Record<DocumentType, string>>;
@@ -269,6 +279,14 @@ function Preview({
         </Text>
         <Text style={[parts.body, { color: c.label }]}>{`Backup made ${longDateTime(p.madeAt)}`}</Text>
       </View>
+      {both ? (
+        <View accessible style={[local.card, { backgroundColor: c.surface, borderColor: c.bad }]}>
+          <Text accessibilityRole="header" style={[parts.body, { color: c.bad, fontWeight: '700' }]}>
+            ! Changed on two phones
+          </Text>
+          <Text style={[parts.body, { color: c.fg }]}>{bothChangedText(both)}</Text>
+        </View>
+      ) : null}
       <Section title="In the backup">
         <List>
           <Row first title="Customers" right={<Count n={p.customers} />} />

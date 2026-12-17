@@ -7,7 +7,7 @@ import { useProblems } from '../../ui/problems';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { longDate, longDateTime, todayAt } from '../../dates';
 import { Choice, TextField } from '../../ui/fields';
-import { DateField, List, Row } from '../../ui/forms';
+import { DateField, FormScroll, List, Row, useFormFocus } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { StepFoot } from '../../ui/steps';
 import { useColours } from '../../ui/theme';
@@ -121,15 +121,24 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
 
   // The first Refund with no signature drawn asks for it, then issues.
   const sign = useSignatureFirst();
-  const save = () => {
+  /** True if the Refund can be issued as it stands; otherwise shows what to fix and lands on the first. */
+  const ready = () => {
     const found = { ...pay.checkRefund(input).problems, ...typed.problems };
-    if (Object.keys(found).length > 0) {
-      setProblems(found);
-      AccessibilityInfo.announceForAccessibility(`Not issued. ${Object.values(found).join(' ')}`);
-      return;
-    }
-    sign.issue(issue);
+    if (Object.keys(found).length === 0) return true;
+    setProblems(found);
+    AccessibilityInfo.announceForAccessibility(`Not issued. ${Object.values(found).join(' ')}`);
+    form.showFirst(found);
+    return false;
   };
+  const save = () => {
+    if (ready()) sign.issue(issue);
+  };
+  // The last field's Done checks the Refund but leaves issuing, which can't be undone, to its button.
+  const form = useFormFocus(
+    ['from', 'amount', 'issueDate', 'date', 'method', 'other', 'reason'],
+    () => void ready(),
+    ['from', 'issueDate', 'date', 'method'],
+  );
   const issue = () => {
     let id = '';
     if (attempt(() => (id = pay.refund(input)))) nav.replace({ screen: 'document', id });
@@ -139,7 +148,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
     <View style={styles.screen}>
       <SubTopBar title={again ? `Enter again ${again.printed}` : 'Refund'} onBack={leave.back} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
+        <FormScroll form={form} contentContainerStyle={styles.main}>
           <View style={styles.head}>
             <Text style={[parts.small, { color: c.label }]}>Pay back to</Text>
             <Text accessibilityRole="header" style={[styles.question, { color: c.fg }]}>
@@ -162,6 +171,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
                 </View>
               ) : (
                 <Choice<string>
+                  boxRef={form.place('from')}
                   label="What you pay back"
                   options={sources.map((s) => ({ value: keyOf(s), label: `${s.title} (${formatUsd(s.held)})` }))}
                   value={from}
@@ -170,6 +180,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
                 />
               )}
               <TextField
+                {...form.field('amount')}
                 label="Amount paid back (US$)"
                 hint={source ? `Up to ${formatUsd(source.held)}, all of what is held.` : undefined}
                 value={typedAmount}
@@ -182,6 +193,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               />
               {again ? (
                 <DateField
+                  boxRef={form.place('issueDate')}
                   label={`Date ${again.printed} was issued`}
                   hint={`The date on their copy, ${longDate(again.from)} to ${longDate(again.to)}`}
                   value={issueDate}
@@ -196,6 +208,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
                 />
               ) : null}
               <DateField
+                boxRef={form.place('date')}
                 label="Date paid back"
                 hint="Today or an earlier day"
                 value={date}
@@ -204,6 +217,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
                 error={problems.date}
               />
               <Choice<PaymentMethod>
+                boxRef={form.place('method')}
                 label="How you paid it back"
                 options={shownMethods.map((m) => ({ value: m.code, label: m.name }))}
                 value={method}
@@ -211,9 +225,10 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
                 error={problems.method}
               />
               {method === 'other' ? (
-                <TextField label="Describe how you paid it back" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
+                <TextField {...form.field('other')} label="Describe how you paid it back" hint='For example "Cheque"' value={other} onChange={setOther} error={problems.other} />
               ) : null}
               <TextField
+                {...form.field('reason')}
                 label="Reason"
                 hint="For example “Job dropped before work started”"
                 value={reason}
@@ -228,7 +243,7 @@ function RefundForm({ customerId, quotationId, reentry, nav }: { customerId: str
               {again ? null : <FirstNumber type="REF" onChanged={refresh} />}
             </>
           )}
-        </ScrollView>
+        </FormScroll>
         {sources.length > 0 ? <StepFoot onBack={leave.back} next={{ label: `Issue Refund ${number}`, onPress: save }} /> : null}
       </KeyboardAvoidingView>
       {sign.sheet}

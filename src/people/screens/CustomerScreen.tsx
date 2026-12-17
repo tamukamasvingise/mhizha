@@ -10,7 +10,7 @@ import type { OpeningItem } from '../../opening';
 import { AddOpeningSheet, OpeningItemSheet, OpeningList, useOpenings } from '../../opening/screens/OpeningParts';
 import { HeldForCustomer } from '../../payments/screens/CreditParts';
 import { useDb } from '../../shell/Records';
-import { DateField, List, Row, Section, SmallButton, useToast } from '../../ui/forms';
+import { DateField, List, Row, Section, SmallButton, useFormFocus, useToast } from '../../ui/forms';
 import { TextField } from '../../ui/fields';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
@@ -395,9 +395,10 @@ function NoteSheet({
       else if (note) p.updateNote(note.id, text);
       onSaved(note === 'new' ? 'Note added.' : 'Note changed.');
     });
+  const form = useFormFocus(['note'], save);
   return (
     <Sheet visible={note !== null} title={note === 'new' ? 'Add a note' : 'Change the note'} onClose={onClose}>
-      <TextField label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
+      <TextField {...form.field('note')} label="Note" value={text} onChange={setText} error={problems.note} autoFocus />
       <Button primary label="Save note" onPress={save} />
     </Sheet>
   );
