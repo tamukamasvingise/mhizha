@@ -30,6 +30,9 @@ import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
 import { useKeepRemindersSet } from '../reminders/screens/Reminders';
 import { onReminderTapped } from '../reminders/expo';
+import { expoPictures } from '../setup/expoPictures';
+import { shrinkLargeLogo } from '../setup/files';
+import { todayAt } from '../dates';
 import { placeForReminder } from '../reminders';
 import {
   back,
@@ -60,6 +63,15 @@ export function Shell() {
   useKeepRemindersSet();
   useKeepBackupsCopied();
   const db = useDb();
+
+  // A logo kept large before logos were shrunk is shrunk once, a little after opening.
+  useEffect(() => {
+    const soon = setTimeout(
+      () => void shrinkLargeLogo(db, expoPictures, todayAt(Date.now())).catch((e: unknown) => db.logError('logo: shrink', e)),
+      3000,
+    );
+    return () => clearTimeout(soon);
+  }, [db]);
 
   // The phone's back button asks the screen on top first (a changed form asks
   // before it is discarded), then goes back.

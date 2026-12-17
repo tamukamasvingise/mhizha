@@ -27,3 +27,4 @@
 - Customer, Site and Job now sit in a `KeyboardAvoidingView`, like the other forms. Behaviour on a phone (Next, Done, scrolling above the keyboard) still needs checking on an emulator build.
 - Left unticked: the touch token is 48 (DESIGN-SYSTEM.md updated), but the 720p screenshots need an emulator.
 - Price list order: an item's uses are its Document lines added in the last 90 days that are still on their Document; search matches every word typed, in any order.
+- 2026-12-17: The Owner keeps the last Done from running actions that can't be undone.

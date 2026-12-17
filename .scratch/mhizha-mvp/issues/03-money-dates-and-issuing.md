@@ -29,3 +29,4 @@
 - The large-total check runs for Quotations as well as Invoices, comparing with the largest Issued Invoice; Cancelled Invoices are left out of both the count and the largest. The Issue sheet shows the warning, and issuing from it confirms.
 - On screen, an Overdue Invoice part paid shows "US$40.00 Applied" under its status in lists and after its status on its own screen.
 - The Receipt PDF's amount box keeps its label and number apart ("US$" then "120.00"); table headers read "(US$)".
+- 2026-12-17: The Owner decided the large-total check stays on Quotations too. No change.

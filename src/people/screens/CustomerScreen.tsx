@@ -328,7 +328,7 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
       />
       <Sheet visible={removing} title="Remove personal details?" onClose={() => setRemoving(false)}>
         <Text style={[parts.body, { color: c.fg }]}>
-          Their phone numbers, WhatsApp, email and addresses are removed, on their Sites too.
+          Their phone numbers, WhatsApp, email and addresses, Sites included, are removed.
         </Text>
         <Text style={[parts.body, { color: c.fg }]}>Their name and Issued Documents stay, as records must be kept.</Text>
         <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`This can't be undone.`}</Text>

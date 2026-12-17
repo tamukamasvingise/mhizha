@@ -18,4 +18,4 @@
 ## Comments
 
 - Recent-apps check left unticked: it needs a phone or emulator. The App lock now sets Android's FLAG_SECURE through a new local module, modules/secure-screen (set on start in Start.tsx and when the Settings switch changes).
-- Outside scope, for the Owner: a Customer's Sites keep their own address and contact phone; the first Site is made at the Customer's address. Remove personal details leaves Sites as they are, per this ticket. The tax number also stays.
+- Remove personal details also blanks each of the Customer's Sites' address and contact phone, archived Sites included (the Owner, 2026-12-17). The tax number stays, for the Documents.
