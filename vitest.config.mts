@@ -22,7 +22,7 @@ export default defineConfig({
             { find: /^expo$/, replacement: fake('expo.ts') },
             { find: /^expo-constants$/, replacement: fake('expoConstants.ts') },
             { find: /^expo-crypto$/, replacement: fake('expoCrypto.ts') },
-            { find: /^expo-(file-system|print|sharing)$/, replacement: fileURLToPath(new URL('./src/fakeExpo.ts', import.meta.url)) },
+            { find: /^expo-(file-system|print|sharing)$/, replacement: fileURLToPath(new URL('./src/fakes/expoFiles.ts', import.meta.url)) },
           ],
         },
         test: {

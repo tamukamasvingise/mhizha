@@ -11,7 +11,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { openPickedBackup, pickBackupFile, restoreIo } from '../expoRestore';
 import { BackupError, type BackupFile } from '../format';
-import { changedOnBothPhones, discardUnpacked, finishRestore, lastIssuedAfter, RESTORE_FAILED, RestoreFailure, unpackBackup, type BothChanged, type Unpacked } from '../restore';
+import { bothChangedText, changedOnBothPhones, discardUnpacked, finishRestore, lastIssuedAfter, RESTORE_FAILED, RestoreFailure, unpackBackup, type BothChanged, type Unpacked } from '../restore';
 
 // Restore (spec section 11). From the first screen of a new install, or from
 // Settings, where it replaces everything: the User types RESTORE first, and
@@ -246,11 +246,6 @@ export function RestoreScreen({ replacing, onBack }: { replacing: boolean; onBac
   );
 }
 
-/** The warning when this phone and the Backup's phone have both changed the same records. */
-export function bothChangedText(b: BothChanged): string {
-  return `This backup is from another phone with the same records. Both have changed since ${longDate(b.since)}. Restoring loses this phone's changes since then.`;
-}
-
 function Preview({
   unpacked: { preview: p },
   both,
@@ -280,9 +275,9 @@ function Preview({
         <Text style={[parts.body, { color: c.label }]}>{`Backup made ${longDateTime(p.madeAt)}`}</Text>
       </View>
       {both ? (
-        <View accessible style={[local.card, { backgroundColor: c.surface, borderColor: c.bad }]}>
-          <Text accessibilityRole="header" style={[parts.body, { color: c.bad, fontWeight: '700' }]}>
-            ! Changed on two phones
+        <View accessible style={[local.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Text accessibilityRole="header" style={[parts.body, { color: c.fg, fontWeight: '700' }]}>
+            Changed on two phones
           </Text>
           <Text style={[parts.body, { color: c.fg }]}>{bothChangedText(both)}</Text>
         </View>

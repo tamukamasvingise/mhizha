@@ -30,6 +30,9 @@ import { changesIn } from '../release/changes';
 import { useCheckFailed, useDb } from './Records';
 import { useKeepRemindersSet } from '../reminders/screens/Reminders';
 import { onReminderTapped } from '../reminders/expo';
+import { expoPictures } from '../setup/expoPictures';
+import { shrinkLargeLogo } from '../setup/files';
+import { todayAt } from '../dates';
 import { placeForReminder } from '../reminders';
 import {
   back,
@@ -61,19 +64,32 @@ export function Shell() {
   useKeepBackupsCopied();
   const db = useDb();
 
-  // A tapped reminder opens what it is about (a follow-up opens its Customer).
-  useEffect(
-    () =>
-      onReminderTapped((data) => {
-        const to = placeForReminder(db, data);
-        if (to) setPlace(to);
-      }),
-    [db],
-  );
+  // A logo kept large before logos were shrunk is shrunk once, a little after opening.
+  useEffect(() => {
+    const soon = setTimeout(
+      () => void shrinkLargeLogo(db, expoPictures, todayAt(Date.now())).catch((e: unknown) => db.logError('logo: shrink', e)),
+      3000,
+    );
+    return () => clearTimeout(soon);
+  }, [db]);
 
   // The phone's back button asks the screen on top first (a changed form asks
   // before it is discarded), then goes back.
   const topGuard = useRef<BackGuard | null>(null);
+
+  // A tapped reminder opens what it is about (a follow-up opens its Customer),
+  // after a changed form on top has asked "Discard your changes?".
+  useEffect(
+    () =>
+      onReminderTapped((data) => {
+        const to = placeForReminder(db, data);
+        if (!to) return;
+        const go = () => setPlace(to);
+        if (!topGuard.current?.current?.(go)) go();
+      }),
+    [db],
+  );
+
   const now = useRef({ place, covered });
   now.current = { place, covered };
   useEffect(() => {

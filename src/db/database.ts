@@ -70,12 +70,10 @@ export const DATABASE_NAME = 'mhizha.db';
 export const ERROR_LOG_KEEP = 500;
 
 export const messages: Record<OpenProblem, string> = {
-  'too-new': 'These records were made by a newer Mhizha. Install the latest Mhizha, then open it again.',
-  'copy-failed':
-    'Mhizha could not make a safety copy of your records, so it did not update them. Make sure the phone has free space, then restart.',
-  'rolled-back':
-    'Mhizha could not update your records, so it kept them as they were. Nothing was lost. Make sure the phone has free space, then restart. If this happens again, please send a problem report.',
-  failed: 'Mhizha could not set up its records. Restart to try again.',
+  'too-new': 'Install the latest Mhizha, then open it again.',
+  'copy-failed': 'Free some space on the phone, then restart Mhizha.',
+  'rolled-back': 'Free some space on the phone, then restart Mhizha.',
+  failed: 'Restart to try again, or send a problem report.',
 };
 
 export function openDatabase(o: OpenOptions): OpenResult {

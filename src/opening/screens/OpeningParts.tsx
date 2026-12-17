@@ -14,6 +14,7 @@ import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDe
 import { Button, Sheet, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
+import { useAskBeforeClosing } from '../../ui/leave';
 import { lineHeight, space, type } from '../../ui/tokens';
 import {
   monthName,
@@ -189,9 +190,11 @@ export function AddOpeningSheet({
   // Next goes down the open fields and the last one's Done saves; on the More details page, Done closes it.
   const form = useFormFocus(['name', 'phones.0', 'amount', ...(kind === 'credit' ? ['note'] : [])], saveTapped);
   const page = useFormFocus(['oldNumber', ...(kind === 'owed' ? ['note'] : [])], () => more.done());
+  const leave = useAskBeforeClosing(visible, { who, newName, newPhone, kind, oldNumber, oldDate, amountText, note, jobId }, onClose);
 
   if (more.open)
     return (
+      <>
       <Sheet visible={visible} {...moreDetailsPage(more)}>
         <TextField {...page.field('oldNumber')} label="Invoice number" value={oldNumber} onChange={setOldNumber} autoFocus={more.focus === null} />
         <DateField
@@ -218,10 +221,13 @@ export function AddOpeningSheet({
           />
         ) : null}
       </Sheet>
+      {leave.view}
+      </>
     );
 
   return (
-    <Sheet visible={visible} title="Add opening balance" onClose={onClose}>
+    <>
+    <Sheet visible={visible} title="Add opening balance" onClose={leave.close}>
       <Text style={[parts.body, { color: c.label }]}>
         {`Money customers owed you, or you held for them, on ${longDate(start)}.`}
       </Text>
@@ -289,6 +295,8 @@ export function AddOpeningSheet({
         onPress={saveTapped}
       />
     </Sheet>
+    {leave.view}
+    </>
   );
 }
 

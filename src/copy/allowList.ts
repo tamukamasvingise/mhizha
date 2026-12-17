@@ -13,7 +13,7 @@ export const lossWarnings: readonly string[] = [
   'It stays in your records marked Cancelled, dated today, and its number is never used again.',
   '${…} is owed again, dated today. Undo it before you record money they pay.',
   // documents/screens/InvoiceSteps.tsx
-  'No copy survives? Enter the real total. It becomes one line, "Details lost after a restore".',
+  'No copy survives? Enter the real total. It becomes one line, "Details lost after a Restore".',
   "${…} for ${…}, valid until ${…}. It can't be changed or deleted after this.",
   "${…} will owe you ${…} from ${…}. It can't be changed or deleted after this.",
   // documents/screens/QuotationScreen.tsx

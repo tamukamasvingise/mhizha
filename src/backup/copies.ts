@@ -152,7 +152,7 @@ function folderThere(folder: BackupFolder): boolean {
 export function copyLine(s: CopyState): string {
   const last = s.lastCopy ? `Last copy ${longDateTime(s.lastCopy)}` : null;
   if (s.problem === 'gone')
-    return "Mhizha can't find the folder. It may be on a memory card that was taken out, or it was deleted. Pick the folder again.";
-  if (s.problem === 'failed') return ['The last copy could not be made. Mhizha tries again later.', last].filter(Boolean).join(' ');
+    return "Can't find the folder for copies. Pick it again.";
+  if (s.problem === 'failed') return ['The last copy could not be made. Try again, or send a problem report.', last].filter(Boolean).join(' ');
   return last ?? 'No copy yet.';
 }

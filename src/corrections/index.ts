@@ -25,10 +25,10 @@
 // A Write-off closes the remainder of an Invoice or Opening balance item owed
 // with a reason: Bad debts / Customers owe. It can be undone, must be undone
 // before later money is applied, and is reversed if its Invoice is Cancelled.
-import { formatUsd, InputError, LedgerError, postings, reverse, type Cents } from '../core';
+import { formatUsd, InputError, LedgerError, postings, type Cents } from '../core';
 import type { Db, Row } from '../db';
 import { documents } from '../documents';
-import { lastRecordedAt, postEntry, readJournal, reverseEntry } from '../ledger';
+import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
 import { receiptName } from '../documents/receipts';
 import { appliedTo } from '../ledger/allocations';
 import { creditHeld } from '../documents/credit';
@@ -116,18 +116,18 @@ export function corrections(db: Db, clock: () => number) {
     const done = new Map<string, string>();
     let rest = [...ids];
     while (rest.length > 0) {
-      const journal = readJournal(db);
-      const next = rest.find((id) => {
+      // reverseEntry checks only the balances it touches, and saves nothing when the ledger refuses it.
+      let next: string | undefined;
+      for (const id of rest) {
         try {
-          reverse(journal, id, { id: '-', accountingDate: today(), recordedAt: new Date(clock()).toISOString() });
-          return true;
+          done.set(id, reverseEntry(db, id, correction(reason)));
+          next = id;
+          break;
         } catch (e) {
-          if (e instanceof LedgerError) return false;
-          throw e;
+          if (!(e instanceof LedgerError)) throw e;
         }
-      });
+      }
       if (next === undefined) throw new InputError({ reason: 'This money has been used since. Undo that first.' });
-      done.set(next, reverseEntry(db, next, correction(reason)));
       rest = rest.filter((x) => x !== next);
     }
     return done;

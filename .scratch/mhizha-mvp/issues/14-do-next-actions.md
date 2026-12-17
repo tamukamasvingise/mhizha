@@ -18,3 +18,4 @@
 
 - Actions chosen: follow-up Mark follow-up done (with Undo, as on the Customer); overdue Invoice Record Payment; Quotation waiting for an answer Share PDF (there is no "sent" record, so this resends it); expired Quotation Make a Revision (or Go on with the Draft Revision), since Mark Accepted needs its date sheet. Backup's action, Back up, opens the Back up screen like the row does, because a Backup needs its password and the "saved somewhere safe?" question there. The Owner may want different picks for the Quotation rows.
 - Last box unticked: the action is a Small button at `size.touch` (48 since ticket 13) and follows DESIGN-SYSTEM.md, but the launch check and smoke run need the emulators.
+- 2026-12-17: The Owner keeps Share PDF on a Quotation waiting for an answer, and Make a Revision on an expired one.

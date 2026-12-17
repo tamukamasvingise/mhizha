@@ -17,7 +17,7 @@
 - [x] A test deletes a PDF file, then shares it, and gets the same PDF
 - [x] The shared file name has the Business, type, number and Customer
 - [x] Fonts aren't loaded at app start
-- [ ] A picked 4,000 px logo is stored at the PDF size; PDFs look the same
+- [x] A picked 4,000 px logo is stored at the PDF size; PDFs look the same
 - [x] Typecheck and all tests pass
 
 ## Comments
@@ -25,4 +25,5 @@
 - 2P-4 (shrink the logo when picked) is not built: shrinking a picture on the phone needs an image module, and none is in the app. It needs a new dependency (Expo's own `expo-image-manipulator` is the likely one), which is not named in the ticket or spec, so the Owner is asked first. The box for it stays open.
 - Sharing sends a copy of the kept PDF, under its full name, from the app's cache folder; the kept file keeps its plain name and place, so Backups and file records are unchanged.
 - A re-made PDF keeps its file record's ID and gets the new checksum and size: the frozen copy prints the same pages, but the PDF's own bytes (its creation time) can differ.
-- Open: 2P-4 logo shrinking waits on the Owner's yes to expo-image-manipulator.
+- 2P-4 is built (see below).
+- 2026-12-17: The Owner said yes to expo-image-manipulator (installed with `expo install`, ~58.0.16). A picked logo is kept with its longest side at most 680 px (the faint logo behind the page is 340 pt, at 2 px a point); `keepPicture` and `shrinkLargeLogo` in `src/setup/files.ts`, tested in `src/setup/logo.test.ts`. A logo kept large before is shrunk once, a few seconds after opening: the Business details get the smaller copy from that day, and the old file stays for earlier details. No database step was needed. The PDF draws the logo at most 135 by 45 pt (and the faint one at 340 pt), so at 680 px it prints the same.

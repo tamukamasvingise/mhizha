@@ -120,7 +120,7 @@ describe('Copies of backups to a folder', () => {
     rmSync(dir, { recursive: true });
     expect(await copy()).toBe('gone');
     expect(copyState(db).problem).toBe('gone');
-    expect(copyLine(copyState(db))).toBe("Mhizha can't find the folder. It may be on a memory card that was taken out, or it was deleted. Pick the folder again.");
+    expect(copyLine(copyState(db))).toBe("Can't find the folder for copies. Pick it again.");
     expect(backupLine(backupStatus(db), copyState(db))).toBe("Not backed up yet. Mhizha can't find the folder for copies.");
 
     dir = mkdtempSync(join(tmpdir(), 'mhizha-folder-'));
@@ -147,7 +147,7 @@ describe('Copies of backups to a folder', () => {
     expect(await copy(failing)).toBe('failed');
     expect(copies()).toEqual([backupFileName(harare('2026-12-01'))]);
     expect(copyState(db).problem).toBe('failed');
-    expect(copyLine(copyState(db))).toBe('The last copy could not be made. Mhizha tries again later. Last copy 1 December 2026, 12:00');
+    expect(copyLine(copyState(db))).toBe('The last copy could not be made. Try again, or send a problem report. Last copy 1 December 2026, 12:00');
     expect(db.errorLog().at(-1)?.place).toBe('backup: copy to the folder');
     expect(await copy()).toBe('made');
     expect(copyState(db).problem).toBeNull();

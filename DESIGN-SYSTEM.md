@@ -102,7 +102,7 @@ A hard rule for every line the User reads. A `${…}` value counts as one word. 
 
 ## Rule changes
 
-None.
+- Titles shrink, then wrap (approved by the Owner, 2026-12-17, ticket R2-2): top bar titles and tab names use `shrinkThenWrap` (`src/ui/parts.tsx`). At large system text sizes they shrink to 80% of their size, which may fall below the type scale, then wrap to a second line, so they are never cut off.
 
 Notes against the Should rules:
 

@@ -14,6 +14,7 @@ import { signer } from '../../setup/user';
 import { useDb } from '../../shell/Records';
 import { usePayments } from './PaymentScreen';
 import { creditFrom } from '../form';
+import { useAskBeforeClosing } from '../../ui/leave';
 
 // Credit on the screens (spec section 6): Deposits and Credit are the
 // Customer's money, shown apart from what they owe and never taken off it
@@ -31,6 +32,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
   const [text, setText] = useState('');
   const { message: error, attempt, show, clear } = useProblems('Not applied');
   const { held, most } = pay.creditFor(invoiceId);
+  const leave = useAskBeforeClosing(open && !signing, text, () => setOpen(false));
   if (most <= 0) return null;
   const start = () => {
     setText(amountText(most));
@@ -53,7 +55,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
       <Text style={[parts.body, parts.strong, { color: c.fg }]}>{`${customerName} has ${formatUsd(held)} Credit with you`}</Text>
       <Text style={[parts.small, { color: c.label }]}>Their money: use it only if they agree.</Text>
       <Button label={`Apply ${formatUsd(most)} Credit`} onPress={start} />
-      <Sheet visible={open} title={signing ? SIGN_TITLE : 'Apply Credit'} onClose={() => setOpen(false)}>
+      <Sheet visible={open} title={signing ? SIGN_TITLE : 'Apply Credit'} onClose={signing ? () => setOpen(false) : leave.close}>
         {signing ? (
           <SignatureAsk onSigned={apply} />
         ) : (
@@ -74,6 +76,7 @@ export function CreditOffer({ invoiceId, customerName, nav }: { invoiceId: strin
           </>
         )}
       </Sheet>
+      {leave.view}
     </View>
   );
 }

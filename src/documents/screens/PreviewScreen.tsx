@@ -17,6 +17,7 @@ import { useDocuments } from './common';
 
 export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
   const c = useColours();
+  const spinner = <ActivityIndicator color={c.label} accessibilityLabel="Making the preview" />;
   const db = useDb();
   const d = useDocuments();
   const { width } = useWindowDimensions();
@@ -61,14 +62,14 @@ export function PreviewScreen({ id, nav }: { id: string; nav: Nav }) {
           startInLoadingState
           renderLoading={() => (
             <View style={[styles.loading, { backgroundColor: c.page }]}>
-              <ActivityIndicator color={c.primary} accessibilityLabel="Making the preview" />
+              {spinner}
             </View>
           )}
           accessibilityLabel={`The Draft ${name}'s pages`}
         />
       ) : page === undefined ? (
         <View style={[styles.screen, styles.making, { backgroundColor: c.page }]}>
-          <ActivityIndicator color={c.primary} accessibilityLabel="Making the preview" />
+          {spinner}
         </View>
       ) : null}
     </View>

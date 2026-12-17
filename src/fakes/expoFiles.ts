@@ -1,6 +1,6 @@
 // A phone for tests: in-memory stand-ins for expo-file-system, expo-print and
 // expo-sharing, with only what the app uses. Not used by the app. A test file
-// takes them with vi.mock('expo-file-system', () => import('../fakeExpo')).
+// takes them with vi.mock('expo-file-system', () => import('../fakes/expoFiles')).
 import { createHash } from 'node:crypto';
 
 /** Every file on the fake phone, by address, and every folder. */

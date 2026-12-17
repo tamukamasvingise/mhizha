@@ -310,7 +310,7 @@ describe('issuing an unusually large total', () => {
     const big = draftOf(50_001);
     expect(d.largeTotal(big)).toEqual({ total: 50_001, largest: 5_000 });
     expect(problems(() => d.issue(big))).toEqual({
-      total: 'The total, US$500.01, is more than ten times your largest Invoice, US$50.00. Check it, then confirm to issue.',
+      total: 'This total is over ten times your largest Invoice, US$50.00.',
     });
     expect(d.issue(big, { largeTotalConfirmed: true })).toBe('INV-0006');
   });

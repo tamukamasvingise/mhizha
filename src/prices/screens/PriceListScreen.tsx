@@ -5,6 +5,7 @@ import { useDb } from '../../shell/Records';
 import { Button, EmptyState, Sheet, SubTopBar, Tappable, Toast, styles as parts } from '../../ui/parts';
 import { TextField } from '../../ui/fields';
 import { useFormFocus } from '../../ui/forms';
+import { useAskBeforeClosing } from '../../ui/leave';
 import { MoreDetailsRow, moreDetailsPage, useMoreDetails } from '../../ui/MoreDetails';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
@@ -84,6 +85,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
   // Next goes from Name to Unit price, whose Done saves; the Unit's Done closes its page.
   const form = useFormFocus(['name', 'unitPrice'], save);
   const unitPage = useFormFocus(['unit'], () => more.done());
+  const leave = useAskBeforeClosing(editing !== null, editing?.input, () => setEditing(null));
 
   return (
     <View style={local.root}>
@@ -135,7 +137,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
       ) : null}
       <Sheet
         visible={editing !== null}
-        {...(more.open ? moreDetailsPage(more) : { title: editing?.id ? 'Change item' : 'Add an item', onClose: () => setEditing(null) })}
+        {...(more.open ? moreDetailsPage(more) : { title: editing?.id ? 'Change item' : 'Add an item', onClose: leave.close })}
       >
         {editing && more.open ? (
           <TextField {...unitPage.field('unit')} label="Unit" hint='For example "day", "m" or "bag"' value={editing.input.unit} onChange={set('unit')} autoFocus />
@@ -162,6 +164,7 @@ export function PriceListScreen({ onBack }: { onBack: () => void }) {
           </View>
         ) : null}
       </Sheet>
+      {leave.view}
     </View>
   );
 }

@@ -240,7 +240,7 @@ function CopiesSection({ onCopied }: { onCopied: () => void }) {
       picked = await pickCopyFolder();
     } catch (e) {
       db.logError('backup: pick a folder', e);
-      setNote('Mhizha could not open that folder. Pick another, or try again.');
+      setNote('Could not open that folder. Try again, or send a problem report.');
       return;
     }
     if (!picked) return;

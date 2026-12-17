@@ -10,6 +10,7 @@ import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
 import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from '../colour';
 import { longDate, MONTHS, todayAt, type PlainDate } from '../../dates';
+import { expoPictures } from '../expoPictures';
 import { fileText, fileUri, keepSignature, pickPicture } from '../files';
 import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from '../period';
 import { SalesBeforeStartForm } from '../../opening/screens/OpeningParts';
@@ -367,7 +368,7 @@ export function LogoPicker({ form }: { form: SetupForm }) {
     let problem: string | null;
     try {
       // The pick settles first; reading it then throws its refusal, if any, for notSaved to give back.
-      const picked = await pickPicture(db, 'logo').then(
+      const picked = await pickPicture(db, 'logo', expoPictures).then(
         (x) => () => x,
         (e: unknown) => () => {
           throw e;
