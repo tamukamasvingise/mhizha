@@ -380,7 +380,7 @@ for mode in light dark; do
   capture "$mode-invoice-check-more"
   has "$mode-invoice-check-more" 'content-desc="More details. Due date, order No., Discount"' &&
     pass "$mode: Due date, Order No. and Discount are behind More details" || fail "$mode: Due date, Order No. and Discount are behind More details"
-  open_more 'More details[^"]*' 'content-desc="Discount"' || fail "$mode: open the Invoice's More details"
+  open_more 'More details[^"]*' 'content-desc="Order No."' || fail "$mode: open the Invoice's More details"
   found=1
   for _ in 1 2 3; do tap_once '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
