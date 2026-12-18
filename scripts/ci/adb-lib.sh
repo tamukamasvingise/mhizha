@@ -95,6 +95,18 @@ tap() {
   done
 }
 
+# open_more <row> <page>: tap the More details row whose label matches $1 (as
+# tap), then wait until its page shows $2 (a grep pattern for a node only that
+# page has). A busy emulator now and then drops the tap, and typing before the
+# page is in front goes nowhere, so when the page has not opened, tap once more.
+open_more() {
+  local _try
+  for _try in 1 2; do
+    tap "$1" && wait_for "$2" && return 0
+  done
+  return 1
+}
+
 # Tap the text field whose label is exactly $1, a grep -E pattern: escape ( ) ? as \( \) \?.
 # Returns only once the field has focus, tapping again for up to 20 s: text typed
 # while a sheet is still sliding in, or after a dropped tap, goes nowhere.
@@ -125,11 +137,18 @@ field_node() {
 # type_into <label> <text>: tap the field labelled $1 (as tap_field), type $2 (adb
 # input text: %s for a space), then read the field back. When the text is not
 # there, as a busy emulator can drop typing even into a focused field (seen on
-# API 36), clear what the field holds and type it again, up to 3 times. A
-# password field shows only dots, so it is typed once and not read back.
+# API 36), keep what the screen shows (typing_lost), close the keyboard, let
+# the screen settle, then clear what the field holds and type it again, up to
+# 3 times. A password field shows only dots, so it is typed once and not read back.
 type_into() {
   local want="${2//%s/ }" node have _try
   for _try in 1 2 3; do
+    if [ "$_try" -gt 1 ]; then
+      # A fresh tap after the keyboard has closed starts a new connection to
+      # it, rather than typing again into the one the text was lost in.
+      hide_keyboard
+      sleep 2
+    fi
     tap_field "$1" || continue
     if [ "$_try" -gt 1 ]; then
       have=$(field_node "$1" | sed -n 's/.* text="\([^"]*\)".*/\1/p')
@@ -145,8 +164,25 @@ type_into() {
     have=$(echo "$node" | sed -n 's/.* text="\([^"]*\)".*/\1/p')
     [ "$have" = "$want" ] && return 0
     note "- (typing into $1 gave \"$have\", not \"$want\": typing it again)"
+    typing_lost "$_try"
   done
   return 1
+}
+
+# typing_lost <try>: keep what a lost typing leaves behind in $OUT (a screenshot,
+# the screen's tree, and which window and field hold the keyboard), so the cause
+# can be read from the run's results rather than guessed.
+LOST=0
+typing_lost() {
+  LOST=$((LOST + 1))
+  local name="typing-lost-$LOST-try-$1"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/$name.xml" >/dev/null 2>&1
+  adb exec-out screencap -p > "$OUT/$name.png"
+  {
+    adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'
+    adb shell dumpsys input_method 2>/dev/null | grep -E 'mInputShown|mServedView|mCurFocusedWindow|mCurClient'
+  } > "$OUT/$name.txt"
 }
 
 # sign_at_first_issue <name>: the first Issue asks "Draw your signature"; draw

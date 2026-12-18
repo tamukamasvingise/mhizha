@@ -17,7 +17,7 @@
 - [x] Every form can be filled from the keyboard alone, from the first field to Save
 - [x] Save with problems lands on the first one
 - [x] The focused field stays visible on the Customer, Site and Job forms
-- [ ] The touch-target token is 48, and screenshots at 720p show no clipping
+- [x] The touch-target token is 48, and screenshots at 720p show no clipping
 - [x] Price list search and the most-used order are tested at the module that gives the list
 
 ## Comments
@@ -28,3 +28,4 @@
 - Left unticked: the touch token is 48 (DESIGN-SYSTEM.md updated), but the 720p screenshots need an emulator.
 - Price list order: an item's uses are its Document lines added in the last 90 days that are still on their Document; search matches every word typed, in any order.
 - 2026-12-17: The Owner keeps the last Done from running actions that can't be undone.
+- 2026-12-18: The 720p screenshots from CI run 50125631609 (Android 10, 2 GB, 720p; 262 screens in light and dark) show no clipping. A scan of every screen's layout flagged 16 text boxes; each is a row half-scrolled under the top bar or behind the bottom bar, or the signature line of the PDF preview. Spot-checked by eye: Home, New Customer, Check and issue, Money, the Invoice preview. The touch token is 48 (`src/ui/tokens.ts`), so the box is ticked.
