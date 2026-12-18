@@ -138,6 +138,13 @@ export function Button({ label, onPress, primary, danger }: { label: string; onP
 export const Covered = createContext(false);
 
 /**
+ * False while the sheet a field sits in is not yet on screen. A field that focuses
+ * itself waits for it: focusing before the sheet's window is ready can leave the
+ * keyboard typing into nothing (seen on Android 16). Outside a sheet it is true.
+ */
+export const SheetShown = createContext(true);
+
+/**
  * A bottom sheet over a scrim: a bold title, its content, then Close. Fades when the phone asks for reduced motion.
  * With `action` (such as Done) that is the button at the bottom and a ✕ beside the title closes it instead;
  * with `onBack` a back arrow stands before the title (a second page of the same sheet).
@@ -164,9 +171,15 @@ export function Sheet({
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
   }, []);
+  const open = visible && !covered;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!open) setShown(false);
+  }, [open]);
   return (
     <Modal
-      visible={visible && !covered}
+      visible={open}
+      onShow={() => setShown(true)}
       transparent
       statusBarTranslucent
       navigationBarTranslucent
@@ -193,7 +206,7 @@ export function Sheet({
                 {title}
               </Text>
             )}
-            {children}
+            <SheetShown.Provider value={shown}>{children}</SheetShown.Provider>
             {action ? <Button primary label={action.label} onPress={action.onPress} /> : <Button label="Close" onPress={onClose} />}
           </ScrollView>
         </View>

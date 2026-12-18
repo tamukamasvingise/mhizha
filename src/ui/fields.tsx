@@ -1,7 +1,7 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { InputNode, ViewNode } from './forms';
 import { StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { Tappable, styles as parts } from './parts';
+import { SheetShown, Tappable, styles as parts } from './parts';
 import { useColours } from './theme';
 import { lineHeight, radius, size, space, type } from './tokens';
 
@@ -24,10 +24,32 @@ type FieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText' | 'onC
   boxRef?: Ref<ViewNode>;
 };
 
+/** How long a field that focuses itself waits once it can: a few frames, too short to notice. */
+const FOCUS_DELAY_MS = 150;
+
 /** A labelled text field: a ring border while typing; an error turns the border red and shows the message under it. */
-export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, right, inputRef, boxRef, ...rest }: FieldProps) {
+export function TextField({ label, hint, error, value, onChange, onFocus, onBlur, right, inputRef, boxRef, autoFocus, ...rest }: FieldProps) {
   const c = useColours();
   const [focused, setFocused] = useState(false);
+  // autoFocus focuses the field once its sheet is on screen and the field before
+  // it has let the keyboard go, never in the same instant it appears: on Android 16
+  // the keyboard could then take the letters while the field stayed empty.
+  const own = useRef<InputNode | null>(null);
+  const setRef = (node: InputNode | null) => {
+    own.current = node;
+    if (typeof inputRef === 'function') inputRef(node);
+    else if (inputRef) inputRef.current = node;
+  };
+  const shown = useContext(SheetShown);
+  const wantsFocus = useRef(autoFocus === true);
+  useEffect(() => {
+    if (!wantsFocus.current || !shown) return;
+    const timer = setTimeout(() => {
+      wantsFocus.current = false;
+      own.current?.focus();
+    }, FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [shown]);
   const border = {
     backgroundColor: c.surface,
     borderColor: error ? c.bad : focused ? c.ring : c.input,
@@ -36,7 +58,7 @@ export function TextField({ label, hint, error, value, onChange, onFocus, onBlur
   const input = (
       <TextInput
         {...rest}
-        ref={inputRef}
+        ref={setRef}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
