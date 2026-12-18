@@ -194,7 +194,7 @@ From [Data model](issues/12-data-model.md), which holds the full table list.
 - **Facts, not states:** what happened is stored; statuses and balances are always worked out.
 - **Integrity:** each action that touches several records saves as one unit. Foreign keys are enforced. The database refuses zero or negative amounts.
 - **Files:** logos, signatures and PDFs are files with an ID and a checksum, and are never overwritten. Business details, the Accounting period and Payment methods are kept with the date each took effect.
-- **Database upgrades:** numbered, forward-only steps tracked by `PRAGMA user_version`, each in its own transaction, logged in `upgrade_log`. Before upgrading, a safety copy is made with SQLite `VACUUM INTO` and opened to check it. If a step fails, the app returns to the copy and says so. Restoring an older Backup runs the same steps. ([Install and update proof](issues/13-install-and-update-proof.md))
+- **Database upgrades:** numbered, forward-only steps tracked by `PRAGMA user_version`, logged in `upgrade_log`. Before upgrading, a safety copy is made with SQLite `VACUUM INTO` and opened to check it. All the steps of one upgrade run in one transaction, so if a step fails the whole upgrade rolls back in place and the records stay at their old version; nothing is deleted and copied back. The app then asks the User to free some space and restart, and keeps the safety copy for a problem report. Restoring an older Backup runs the same steps. (Changed by MVP ticket 01, [Saves and start-up](../mhizha-mvp/issues/01-saves-and-start-up.md).) ([Install and update proof](issues/13-install-and-update-proof.md))
 
 ## 13. Noticing problems and support
 
