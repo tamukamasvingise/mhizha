@@ -221,9 +221,7 @@ for mode in light dark; do
   type_into 'Unit price \(US\$\)' '45' || fail "$mode: type the item's price"
   hide_keyboard
   # The Unit sits behind More details, a second page of the item's sheet.
-  # A busy emulator now and then drops this tap: tap again if the Unit field is not there.
-  { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } ||
-    { tap 'More details[^"]*' && wait_for 'content-desc="Unit"'; } || fail "$mode: open the item's More details"
+  open_more 'More details[^"]*' 'content-desc="Unit"' || fail "$mode: open the item's More details"
   type_into 'Unit' 'day' || fail "$mode: type the item's unit"
   hide_keyboard
   tap Done || fail "$mode: back from the item's More details"
@@ -382,7 +380,7 @@ for mode in light dark; do
   capture "$mode-invoice-check-more"
   has "$mode-invoice-check-more" 'content-desc="More details. Due date, order No., Discount"' &&
     pass "$mode: Due date, Order No. and Discount are behind More details" || fail "$mode: Due date, Order No. and Discount are behind More details"
-  tap 'More details[^"]*' || fail "$mode: open the Invoice's More details"
+  open_more 'More details[^"]*' 'content-desc="Discount"' || fail "$mode: open the Invoice's More details"
   found=1
   for _ in 1 2 3; do tap_once '%' && { found=0; break; }; adb shell input swipe 360 1000 360 700 300; sleep 1; done
   [ $found -eq 0 ] || fail "$mode: pick a % Discount"
@@ -491,7 +489,8 @@ for mode in light dark; do
   tap Next || fail "$mode: tap Next to check the Quotation"
   wait_for 'Check and issue' && to_end || fail "$mode: the Quotation's check step opens"
   # Valid until, Deposit asked, Lead time and Discount are behind More details.
-  tap 'More details. Valid until[^"]*' && capture "$mode-quotation-check" || fail "$mode: the Quotation's More details offer Valid until"
+  open_more 'More details. Valid until[^"]*' 'text="Valid until"' && capture "$mode-quotation-check" ||
+    fail "$mode: the Quotation's More details offer Valid until"
   has "$mode-quotation-check" '30 days after issue' && pass "$mode: a Quotation is valid for 30 days unless changed" || fail "$mode: a Quotation is valid for 30 days unless changed"
   tap Done || fail "$mode: back from the Quotation's More details"
   to_end
@@ -597,7 +596,7 @@ for mode in light dark; do
   hide_keyboard
   to_end
   # The invoice number is on the sheet's second page, behind More details.
-  tap 'More details[^"]*' || fail "$mode: open the Opening balance's More details"
+  open_more 'More details[^"]*' 'content-desc="Invoice number"' || fail "$mode: open the Opening balance's More details"
   type_into 'Invoice number' '1234' || fail "$mode: type the invoice number"
   hide_keyboard
   tap Done || fail "$mode: back from the Opening balance's More details"
