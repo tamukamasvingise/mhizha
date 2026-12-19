@@ -37,3 +37,4 @@ SPD-9: the dead branch was in the New sheet in `src/shell/Shell.tsx` (`newChoice
 - The large-text screenshot needs an emulator at the largest system text size; left for the Owner's emulator run.
 - The launch check and smoke run need the emulators/CI; typecheck and all tests pass here, so the last box stays unticked until CI runs them.
 - CI run 50106625177 (commit 0013006): typecheck, all tests, the launch check and smoke run pass. The largest-text box stays open: the launch check does not change the system text size, so it needs a screenshot by hand.
+- 2026-12-19: The Owner checked the test build of 052c36d at the largest text and display size. Titles and screen text are fine, but the tabs are not: the icons stay small while "Customers" and "Documents" wrap onto two lines inside their tab. The box stays open; the fix is in [17: New button and tabs](17-new-button-and-tabs.md), after the 1.1.0 release.

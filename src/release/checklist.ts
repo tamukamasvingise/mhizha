@@ -20,6 +20,11 @@ export const releaseChecklist: readonly CheckItem[] = [
     check: 'Make a Backup, save it to Google Drive from the Share menu, and see the file there. Answer Yes, and Settings shows today as the last Backup.',
   },
   {
+    title: 'Copies to a folder',
+    check:
+      'On the Backup screen, under Copies to a folder, tap Pick a folder, make a change, and see a copy appear in that folder. Restart the phone, make another change the next day, and a new copy appears without picking the folder again.',
+  },
+  {
     title: 'Reminders',
     check:
       'A follow-up reminder and the weekly Backup reminder arrive with the app closed for days, after a restart, and with battery saver on. Delivery is best effort and may be late.',

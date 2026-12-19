@@ -39,10 +39,10 @@ describe('the release notes', () => {
   });
 
   it('carry the S22 checklist, unticked until the owner checks each line on the phone', () => {
-    for (const title of ['Install over the previous version', 'App lock', 'Backup through the Share menu', 'Reminders']) {
+    for (const title of ['Install over the previous version', 'App lock', 'Backup through the Share menu', 'Copies to a folder', 'Reminders']) {
       expect(notes).toMatch(new RegExp(`^- \\[ \\] \\*\\*${title}\\*\\*`, 'm'));
     }
-    expect(uncheckedItems(notes, releaseChecklist)).toEqual(['Install over the previous version', 'App lock', 'Backup through the Share menu', 'Reminders']);
+    expect(uncheckedItems(notes, releaseChecklist)).toEqual(['Install over the previous version', 'App lock', 'Backup through the Share menu', 'Copies to a folder', 'Reminders']);
   });
 
   it('count as ticked only when every checklist box is ticked', () => {
