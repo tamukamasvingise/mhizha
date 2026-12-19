@@ -20,7 +20,7 @@
 - [x] A Customer saves with no phone
 - [x] Adding a Customer with a matching name or phone warns and can still be saved
 - [x] Search runs once after typing pauses, as one query
-- [ ] Picking a contact fills the name and number with no permission, then asks for the contacts permission and, if allowed, fills email and address (box reworded after the Owner's decision of 2026-12-17; the first wording was "The app no longer asks for contacts permission")
+- [x] Picking a contact fills the name and number with no permission, then asks for the contacts permission and, if allowed, fills email and address (box reworded after the Owner's decision of 2026-12-17; the first wording was "The app no longer asks for contacts permission")
 - [x] Typecheck and all tests pass
 
 ## Comments
@@ -33,3 +33,4 @@
 - 2026-12-17, Owner decision: ask for the contacts permission so the pick fills email and address again. Built on build/mvp-contacts: the system picker still gives the name and number with no permission; after the pick the module asks for READ_CONTACTS and, if allowed, reads that contact's email and first address. Refused or "don't ask again": name and number only, no error. READ_CONTACTS is declared in `modules/phone-contact` and no longer blocked; WRITE_CONTACTS stays blocked. The box "The app no longer asks for contacts permission" no longer applies as written and stays unticked; the permission prompt needs checking on an emulator build.
 - 2026-12-17: The launch check no longer expects "Enter a phone number" when a Customer is saved empty, since a phone is now optional; it checks that only the name is asked for. The emulator run also found that a new Customer was missing from the Customers list after saving (the tab kept its old list underneath the opened screens). Fixed in `CustomersTab.tsx`, with a screen test.
 - 2026-12-18: The first box is reworded to match the Owner's decision to ask for the contacts permission after the pick. It stays unticked: the system contact picker can't be driven on the CI emulators, so it needs a check on a phone.
+- 2026-12-19: The Owner checked the test build of 052c36d on a phone: the picker fills the name and number, then asks for the contacts permission and fills email and address once allowed. First box ticked.
