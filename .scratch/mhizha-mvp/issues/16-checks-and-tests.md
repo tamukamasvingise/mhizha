@@ -28,3 +28,4 @@
 - Outside scope: on the Payment form with an Invoice ticked and no amount typed, Check Payment shows "Tick the Invoices this Payment is for." under "Enter the amount received", although the Invoice is ticked.
 - 2026-12-17: The Owner agreed to `pnpm audit`, the CI package check, ESLint and React Native Testing Library; `test-renderer` came with RNTL 14. The Payment form now shows only the amount problem when no amount is typed.
 - 2026-12-17: CI run 50091249791 passed the `checks` job (`pnpm lint` and `pnpm audit`), so both boxes are ticked. The fixed-versions box stays unticked: cross-spawn is fixed, but minimatch and css-what can't move until Expo moves past SDK 58 (see above).
+- 2026-12-22: Still waiting. Expo SDK 59 is out only as a pre-release (`expo@next` 59.0.6); the stable release is 58.1.4. The fixed-versions box stays unticked until SDK 59 is stable and Mhizha moves to it.
