@@ -10,11 +10,13 @@
 
 **Branch:** build/mvp-18-site-check-per-release
 
-**Status:** backlog
+**Status:** done
 
-- [ ] A published release whose notes have every box of their own checklist ticked passes the Site check, even when today's checklist has more lines (tested)
-- [ ] Notes with an unticked box, or with no checklist, still fail the Site check (tested)
-- [ ] A new release is still checked against today's checklist before it is published
-- [ ] Typecheck and all tests pass
+- [x] A published release whose notes have every box of their own checklist ticked passes the Site check, even when today's checklist has more lines (tested)
+- [x] Notes with an unticked box, or with no checklist, still fail the Site check (tested)
+- [x] A new release is still checked against today's checklist before it is published
+- [x] Typecheck and all tests pass
 
 ## Comments
+
+- 2026-12-23: Site now runs `scripts/release.mjs published` on the latest release's notes: `uncheckedOwnItems` in `src/release/render.ts` fails when the notes' own checklist is missing, has no boxes or has an unticked box, and ignores lines added to today's `releaseChecklist` since. `check` and the release workflow's notes still use today's checklist, so a new release's draft carries every current line. Tests in `src/release/scripts.test.ts`; `docs/releasing.md` step 5 updated. Typecheck and all tests pass.

@@ -61,7 +61,8 @@ jobs:
             exit 0
           fi
           gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/notes.md"
-          $NODE_SCRIPT scripts/release.mjs check "$RUNNER_TEMP/notes.md"
+          # Judged by the checklist in its own notes, not today's: a line added since does not fail it.
+          $NODE_SCRIPT scripts/release.mjs published "$RUNNER_TEMP/notes.md"
           gh release download "$tag" --pattern mhizha.apk.sha256 --dir "$RUNNER_TEMP/latest"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "checksum=$(cut -d' ' -f1 "$RUNNER_TEMP/latest/mhizha.apk.sha256")" >> "$GITHUB_OUTPUT"
