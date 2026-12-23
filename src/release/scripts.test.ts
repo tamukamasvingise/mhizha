@@ -86,6 +86,31 @@ describe('scripts/release.mjs', () => {
     expect(node('release.mjs', 'check', file).code).toBe(0);
   });
 
+  it('passes a published release whose own checklist is all ticked, even when today’s checklist has more lines', () => {
+    const notes = node('release.mjs', 'notes', '1.0.0', CHECKSUM).out.replace(/- \[ \]/g, '- [x]');
+    const older = notes.split('\n').filter((l) => !l.includes('**Copies to a folder**')).join('\n');
+    const file = join(temp(), 'body.md');
+    writeFileSync(file, older);
+    expect(node('release.mjs', 'check', file).code).not.toBe(0);
+    const r = node('release.mjs', 'published', file);
+    expect(r.code, r.err).toBe(0);
+  });
+
+  it('fails a published release with an unticked box, no boxes or no checklist', () => {
+    const notes = node('release.mjs', 'notes', '1.0.0', CHECKSUM).out.replace(/- \[ \]/g, '- [x]');
+    const file = join(temp(), 'body.md');
+    writeFileSync(file, notes.replace('- [x] **App lock**', '- [ ] **App lock**'));
+    const unticked = node('release.mjs', 'published', file);
+    expect(unticked.code).not.toBe(0);
+    expect(unticked.err).toContain('Not ticked: App lock');
+    writeFileSync(file, notes.split('\n').filter((l) => !l.startsWith('- [x]')).join('\n'));
+    expect(node('release.mjs', 'published', file).err).toContain('the release checklist has no boxes');
+    writeFileSync(file, '## What changed in 1.0\n\n- The first version of Mhizha.\n');
+    const none = node('release.mjs', 'published', file);
+    expect(none.code).not.toBe(0);
+    expect(none.err).toContain('the release checklist is missing');
+  });
+
   it('tells the version of a tag, and refuses a tag that does not match package.json', () => {
     const version = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
     const ok = node('release.mjs', 'version', `v${version}`);

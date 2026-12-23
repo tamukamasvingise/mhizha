@@ -68,6 +68,21 @@ export function uncheckedItems(body: string, checklist: readonly Item[]): string
   return checklist.filter((c) => !/^- \[[xX]\]/.test(section.match(box(c.title))?.[0] ?? '')).map((c) => c.title);
 }
 
+/**
+ * The boxes not ticked in a published release's own checklist (ticket 18): the
+ * Site check judges a release by the checklist written into its notes, so a line
+ * added to today's checklist later does not fail it.
+ */
+export function uncheckedOwnItems(body: string): string[] {
+  const at = body.indexOf(CHECKLIST_HEADING);
+  if (at < 0) return ['the release checklist is missing'];
+  const lines = body.slice(at).replace(/\r\n/g, '\n').split('\n').slice(1);
+  const end = lines.findIndex((l) => l.startsWith('#'));
+  const boxes = (end < 0 ? lines : lines.slice(0, end)).map((l) => l.match(/^- \[( |x|X)\] \*\*(.+?)\*\*/)).filter((m) => m !== null);
+  if (boxes.length === 0) return ['the release checklist has no boxes'];
+  return boxes.filter((m) => m[1] === ' ').map((m) => m[2]!);
+}
+
 // ---------------------------------------------------------------- site
 
 type Colours = Record<string, string>;
