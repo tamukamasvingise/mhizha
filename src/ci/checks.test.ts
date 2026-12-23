@@ -21,7 +21,9 @@ describe('the CI checks', () => {
 
   it('runs on every run, not only before a release', () => {
     expect(checks).not.toBe('');
-    expect(checks).not.toMatch(/^ {4}if:/m);
+    // The one condition: skipped when only notes change (ticket 19).
+    const when = [...checks.matchAll(/^ {4}if: (.*)$/gm)].map((m) => m[1]);
+    expect(when).toEqual(["${{ !cancelled() && needs.changes.outputs.notes-only != 'true' }}"]);
   });
 
   it('runs ESLint with no warnings allowed', () => {
