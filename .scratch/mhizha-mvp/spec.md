@@ -119,12 +119,12 @@ These 32 points come after GA. They are listed so they aren't lost, and they get
 - **Database thread:** R7-1 (all database work runs on the screen's thread).
 - **Privacy:** 2P-16 (encrypt the database itself).
 - **Checks:** R10-3 (big files).
-- **Quicker forms:** AST-2 (fill in last price and usual Site), 3P-5 (make again: copy an earlier Invoice).
-- **Home:** AST-1, HOME-1, HOME-3, HOME-4, LAY-3.
-- **Customer rows:** LAY-1, LAY-2, IDEA-3.
-- **Finding things:** 3P-4, R6-2, IDEA-4.
+- **Quicker forms:** AST-2 (fill in last price and usual Site), 3P-5 (make again: copy an earlier Invoice, about 5 taps saved), recent Customers first when picking a Customer (2026-12-23).
+- **Home:** AST-1, HOME-1, HOME-3, HOME-4, LAY-3. Home shows what needs doing today and keeps no lists of its own (2026-12-23).
+- **Customer rows:** LAY-1, LAY-2, IDEA-3. A Customer shows their Jobs and what they owe, with no Documents list of its own (2026-12-23).
+- **Finding things:** 3P-4, R6-2, IDEA-4. One Search at the top of every tab finds Customers, Jobs, phone numbers and Document numbers (2026-12-23).
 - **Feel:** FEEL-7, FEEL-4, FEEL-3.
-- **Jobs:** JOBS-3, JOBS-2, JOBS-1, IDEA-1, IDEA-2.
+- **Jobs:** JOBS-3, JOBS-2, JOBS-1, IDEA-1, IDEA-2. Owner's decisions, 2026-12-23: the word stays "Job"; tabs become Home, Jobs, Customers, Money, each thing listed once; a Job holds its Quotations, Invoices and Payments; Drafts with no Job show at the top of Jobs; a Job's stage is worked out from its records, with only On hold and Cancelled set by hand; big work later gets payment stages inside the Job, not a new word. The Documents tab is removed last, once the Jobs tab and Search work.
 - **Assistant:** AST-3.
 - **Shona and Ndebele:** 2P-14.
 
