@@ -29,12 +29,13 @@ auditConfig:
     - GHSA-4x64-245j-54h4
     - GHSA-2xp8-p559-r942
     - GHSA-9j36-46c5-8qff
-    # domutils 3.2.2, pulled in by react-native-svg 15.16.0 (pinned by Expo) via css-select 5; fixed in 4.1.
+    # domutils 3.2.2, pulled in by react-native-svg 15.16.0 (pinned by Expo) via css-select 5; fixed in 4.1. High:
     - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
+    # domutils 3.2.2, the same path; fixed in 4.1. Moderate:
     - GHSA-qx47-vpjg-465w
     - GHSA-f3vc-4w2g-4762
     - GHSA-5pwf-qwq7-cwxj
     - GHSA-pvqx-4ghw-x6gp
-    - GHSA-67qx-9g9r-35qr
     # plist 3.1.1, pulled in by @expo/config-plugins via xcode and simple-plist; fixed in 5.0.1.
     - GHSA-rwwr-mcmf-whxp
