@@ -9,7 +9,7 @@
 
 **Blocked by:** none
 
-**Branch:** build/mvp-19-ci-on-every-pr
+**Branch:** 19-ci-on-every-pr
 
 **Status:** in progress
 
