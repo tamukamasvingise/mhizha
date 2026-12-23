@@ -19,3 +19,4 @@
 - [ ] The Owner has removed the admin bypass
 
 ## Comments
+- 2026-12-23: Proof run: this line, on a draft pull request stacked on the fix, changes only Markdown.
