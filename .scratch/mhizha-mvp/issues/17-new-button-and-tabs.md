@@ -18,7 +18,7 @@
 
 **Blocked by:** none
 
-**Branch:** build/mvp-17-new-button-and-tabs
+**Branch:** 17-new-button-and-tabs
 
 **Status:** backlog
 

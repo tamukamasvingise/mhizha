@@ -11,11 +11,13 @@
 
 **Branch:** 19-ci-on-every-pr
 
-**Status:** in progress
+**Status:** done
 
-- [ ] `ci.yml` has no `paths-ignore`, and `test`, `checks` and `apk` are skipped only for notes and Markdown (tested)
-- [ ] A pull request that changes only a `.md` file shows `test`, `checks` and `apk` passed, within minutes
-- [ ] This pull request (it changes `ci.yml`) runs everything and passes
-- [ ] The Owner has removed the admin bypass
+- [x] `ci.yml` has no `paths-ignore`, and `test`, `checks` and `apk` are skipped only for notes and Markdown (tested)
+- [x] A pull request that changes only a `.md` file shows `test`, `checks` and `apk` passed, within minutes
+- [x] This pull request (it changes `ci.yml`) runs everything and passes
+- [x] The Owner has removed the admin bypass
 
 ## Comments
+
+- 2026-12-23: Done. PR 33 (replacing #31) merged; its run passed every job. PR 34 changes only a ticket file: `changes` passed in 4 s and `test`, `checks`, `apk`, emulator and smoke were skipped, so it was mergeable within minutes. The Owner removed "Repository admin" from the `protect main` bypass list the same day.
