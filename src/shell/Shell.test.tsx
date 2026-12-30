@@ -69,10 +69,10 @@ describe('the New button', () => {
 });
 
 describe('the tabs', () => {
-  it('keep each name on one line, growing with the text size only up to 1.3 times', () => {
+  it('keep each name on one line, growing with the text size only up to 1.3 times and shrinking to 80% at most', () => {
     for (const name of ['Home', 'Customers', 'Documents', 'Money']) {
       const text = within(screen.getByRole('tab', { name })).getByText(name);
-      expect(text.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.3 });
+      expect(text.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.3, minimumFontScale: 0.8 });
     }
   });
 });

@@ -82,9 +82,10 @@ const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFo
 
 /**
  * A tab name: always on one line. It grows with the system text size only up to
- * 1.3 times, and shrinks a little where a narrow phone leaves less room.
+ * 1.3 times, and shrinks to 80% at most, as a title does, where a narrow phone
+ * leaves less room.
  */
-export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const;
+export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
 
 export function TopBarTitle({ children }: { children: string }) {
   const c = useColours();
