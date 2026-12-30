@@ -12,8 +12,11 @@
 
 **Status:** in progress
 
-- [ ] node-forge is on a version with no known problem
-- [ ] `pnpm audit` passes with no new entry on the ignore list
+- [x] node-forge is on a version with no known problem
+- [x] `pnpm audit` passes with no new entry on the ignore list
 - [ ] Typecheck, lint, all tests, the launch check and smoke run pass
 
 ## Comments
+
+- 2026-12-30: lockfile only. node-forge 1.4.4 is now 1.6.0 (1.7.0 is too new for pnpm's minimum release age). The affected minimatch was 11.0.13, a lint-only copy that `@typescript-eslint/typescript-estree` asks for as `^11.0.1`; it is now 11.0.31, with the two packages it needs: `@isaacs/nonrecursive-glob-match` 1.1.0 to 1.1.14, and its own brace-expansion 5.1.6. minimatch 10.2.6 (`@expo/fingerprint`) and its ignore list entries are unchanged. `pnpm audit` went from 30 problems to none beyond the ignore list.
+- Left unticked: typecheck, lint and all tests pass here on Node 24, but the launch check and smoke run need CI's emulators and have not run on this change.
