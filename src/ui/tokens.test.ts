@@ -10,6 +10,7 @@ const textPairs = [
   ['label', 'surface'],
   ['label', 'tint'],
   ['primaryFg', 'primary'],
+  ['primaryFg', 'primaryPressed'],
   ['selFg', 'sel'],
   ['bad', 'surface'],
   ['bad', 'page'],

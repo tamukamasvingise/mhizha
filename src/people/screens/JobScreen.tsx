@@ -2,13 +2,13 @@ import { useReducer, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
-import { DocumentList, useDocuments } from '../../documents/screens/common';
+import { DocumentList, NewDocumentButtons, useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
 import { appliedTo } from '../../ledger/allocations';
 import { usePayments } from '../../payments/screens/PaymentScreen';
 import { useDb } from '../../shell/Records';
 import { Toggle } from '../../ui/fields';
-import { DateField, Section, SmallButton, useToast } from '../../ui/forms';
+import { DateField, Section, useToast } from '../../ui/forms';
 import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
@@ -46,11 +46,6 @@ export function JobScreen({ id, nav }: { id: string; nav: Nav }) {
   const j = p.job(id);
   const customer = p.customer(j.customerId);
   const docs = d.list({ jobId: id });
-  const newInvoice = () => {
-    const draftId = d.newInvoice(j.customerId);
-    d.setJob(draftId, id);
-    nav.open({ screen: 'invoice-step', step: 'lines', id: draftId });
-  };
 
   const reopen = () => {
     p.reopen(id);
@@ -90,10 +85,8 @@ export function JobScreen({ id, nav }: { id: string; nav: Nav }) {
           <Button label="Open the Job again" onPress={reopen} />
         )}
 
-        <Section
-          title="Documents for this Job"
-          action={j.archived ? null : <SmallButton icon="plus" label="New Invoice" onPress={newInvoice} />}
-        >
+        <Section title="Documents for this Job">
+          {j.archived ? null : <NewDocumentButtons customerId={j.customerId} jobId={id} nav={nav} />}
           {docs.length > 0 ? (
             <DocumentList items={docs} nav={nav} showCustomer={false} />
           ) : (

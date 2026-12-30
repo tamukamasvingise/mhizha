@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HowThisWorks } from '../../help/HowThisWorks';
 import { formatUsd } from '../../core';
 import { longDate, shortDate, today } from '../../dates';
-import { DocumentList, useDocuments } from '../../documents/screens/common';
+import { DocumentList, NewDocumentButtons, useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
 import { useAskBeforeClosing } from '../../ui/leave';
 import { customerOwes } from '../../ledger';
@@ -57,10 +57,6 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
   const failed = (m: string) => toast.show(m);
   const docs = d.list({ customerId: id });
   const owes = customerOwes(db, id);
-  const newInvoice = () => {
-    const draftId = d.newInvoice(id);
-    nav.open({ screen: 'invoice-step', step: 'job', id: draftId });
-  };
 
   const setFollowUp = (date: string) => {
     p.setFollowUp(id, date);
@@ -241,10 +237,8 @@ export function CustomerScreen({ id, nav }: { id: string; nav: Nav }) {
           </List>
         </Section>
 
-        <Section
-          title="Documents"
-          action={x.archived ? null : <SmallButton icon="plus" label="New Invoice" onPress={newInvoice} />}
-        >
+        <Section title="Documents">
+          {x.archived ? null : <NewDocumentButtons customerId={id} nav={nav} />}
           {docs.length > 0 ? (
             <DocumentList items={docs} nav={nav} showCustomer={false} />
           ) : (

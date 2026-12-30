@@ -85,7 +85,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
 
         {inv.cancelled ? <CancelledNotice cancelled={inv.cancelled} nav={nav} /> : null}
         {left > 0 ? (
-          <Button primary label="Record Payment" onPress={() => nav.open({ screen: 'payment', customerId: inv.customerId })} />
+          <Button primary label="Record Payment" onPress={() => nav.open({ screen: 'payment', customerId: inv.customerId, invoiceId: id })} />
         ) : null}
         {left > 0 ? <CreditOffer invoiceId={id} customerName={f.customer.name} nav={nav} /> : null}
         {!inv.cancelled ? <WriteOffNotice toId={id} onChanged={refresh} /> : null}

@@ -36,10 +36,10 @@ export function usePayments() {
   return useMemo(() => payments(db, Date.now), [db]);
 }
 
-/** New Payment: picks the Customer first when none is given. From a Quotation, its Deposit is ticked. `reentry` enters again that Receipt number after a Restore. */
-export function PaymentScreen({ customerId, quotationId, reentry, nav }: { customerId?: string; quotationId?: string; reentry?: number; nav: Nav }) {
+/** New Payment: picks the Customer first when none is given. From a Quotation, its Deposit is ticked; from an Invoice, only that Invoice, with what is left to pay filled in. `reentry` enters again that Receipt number after a Restore. */
+export function PaymentScreen({ customerId, quotationId, invoiceId, reentry, nav }: { customerId?: string; quotationId?: string; invoiceId?: string; reentry?: number; nav: Nav }) {
   return customerId ? (
-    <PaymentForm customerId={customerId} quotationId={quotationId} reentry={reentry} nav={nav} />
+    <PaymentForm customerId={customerId} quotationId={quotationId} invoiceId={invoiceId} reentry={reentry} nav={nav} />
   ) : (
     <PickCustomer reentry={reentry} nav={nav} />
   );
@@ -99,7 +99,7 @@ function PickCustomer({ reentry, nav }: { reentry?: number; nav: Nav }) {
   );
 }
 
-function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: string; quotationId?: string; reentry?: number; nav: Nav }) {
+function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { customerId: string; quotationId?: string; invoiceId?: string; reentry?: number; nav: Nav }) {
   const again = useReentry('REC', reentry);
   const [issueDate, setIssueDate] = useState('');
   // Entered again: the number may have been a "Credit applied" Receipt, which received no money.
@@ -144,13 +144,15 @@ function PaymentForm({ customerId, quotationId, reentry, nav }: { customerId: st
   const owing = payables.filter((x) => x.kind === 'invoice');
   const deposits = payables.filter((x) => x.kind === 'deposit');
   const shownMethods = pay.methods().filter((m) => !m.hidden);
-  const [typedAmount, setTypedAmount] = useState('');
+  // From an Invoice: only that one, for what is left to pay. The User changes the amount for a part payment.
+  const from = owing.find((o) => o.id === invoiceId);
+  const [typedAmount, setTypedAmount] = useState(from ? amountText(from.owed) : '');
   const [dateReceived, setDateReceived] = useState(today);
   const [method, setMethod] = useState<PaymentMethod>(shownMethods[0]?.code ?? 'cash');
   const [other, setOther] = useState('');
-  // Open Invoices are ticked; Deposits only when nothing is owed. From a Quotation, only its Deposit.
+  // Otherwise open Invoices are ticked; Deposits only when nothing is owed. From a Quotation, only its Deposit.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(
-    () => new Set(quotationId ? [quotationId] : (owing.length > 0 ? owing : deposits).map((o) => o.id)),
+    () => new Set(from ? [from.id] : quotationId ? [quotationId] : (owing.length > 0 ? owing : deposits).map((o) => o.id)),
   );
   const [changed, setChanged] = useState<Readonly<Record<string, Cents>>>({});
   const [separate, setSeparate] = useState(false);
