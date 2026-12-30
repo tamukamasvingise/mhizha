@@ -45,11 +45,11 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
     refresh();
     if (done) AccessibilityInfo.announceForAccessibility(done);
   };
-  /** A Draft Invoice from it, opened at its lines with the steps before behind them. */
+  /** A Draft Invoice from it: its lines are filled in, so it opens at the check step with the steps before behind it. */
   const makeInvoice = () =>
     attempt(() => {
       const draftId = d.invoiceFrom(id);
-      for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
+      for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: draftId });
     });
   const revise = () => attempt(() => openRevision(d, nav, id));
 

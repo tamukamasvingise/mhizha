@@ -2,14 +2,15 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { shortDate } from '../../dates';
-import type { Nav } from '../../people/screens/common';
+import { styles as folk, usePeople, type Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
 import { invoiceSteps } from '../../navigation';
-import { List, Row } from '../../ui/forms';
+import { List, Row, SmallButton } from '../../ui/forms';
 import { styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, type } from '../../ui/tokens';
 import { documents, type Documents, type ListItem } from '..';
+import { jobStepChoice } from '../jobStep';
 
 // What the Document screens share.
 
@@ -51,6 +52,31 @@ export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { 
   if (item.status === 'lost') nav.open({ screen: 'review' });
   else if (item.draft) for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: item.id });
   else nav.open({ screen: 'document', id: item.id });
+}
+
+/**
+ * New Quotation and New Invoice on a Customer or a Job, starting with what is
+ * already known. From a Job, or a Customer with one open Job, they open at the
+ * lines; otherwise at the Job step.
+ */
+export function NewDocumentButtons({ customerId, jobId, nav }: { customerId: string; jobId?: string; nav: Nav }) {
+  const d = useDocuments();
+  const p = usePeople();
+  const start = (type: 'QUO' | 'INV') => {
+    const id = type === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
+    const choice = jobStepChoice(p.jobs(customerId));
+    const job = jobId ?? (choice.kind === 'one' ? choice.jobId : null);
+    if (job) d.setJob(id, job);
+    // From a Customer the Job step stays behind the lines, so Back can pick another Job.
+    if (!jobId) nav.open({ screen: 'invoice-step', step: 'job', id });
+    if (job) nav.open({ screen: 'invoice-step', step: 'lines', id });
+  };
+  return (
+    <View style={folk.buttons}>
+      <SmallButton icon="plus" label="New Quotation" onPress={() => start('QUO')} />
+      <SmallButton icon="plus" label="New Invoice" onPress={() => start('INV')} />
+    </View>
+  );
 }
 
 /** An amount at the right of a row: tabular figures, weight 600; the status in words under it, and the money Applied to an Overdue Invoice. */

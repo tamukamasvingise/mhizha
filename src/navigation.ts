@@ -86,8 +86,8 @@ export type Sub =
   | { screen: 'document'; id: string }
   /** A Draft's pages as they would print, marked DRAFT. */
   | { screen: 'preview'; id: string }
-  /** Recording a Payment; it asks who paid when `customerId` is not given. `reentry`: entering again that Receipt number after a Restore. */
-  | { screen: 'payment'; customerId?: string; quotationId?: string; reentry?: number }
+  /** Recording a Payment; it asks who paid when `customerId` is not given. `invoiceId` or `quotationId`: the one Invoice, or Deposit, it starts on. `reentry`: entering again that Receipt number after a Restore. */
+  | { screen: 'payment'; customerId?: string; quotationId?: string; invoiceId?: string; reentry?: number }
   /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. `reentry`: entering again that Refund number after a Restore, asking who first when `customerId` is not given. */
   | { screen: 'refund'; customerId?: string; quotationId?: string; reentry?: number }
   /** The Review of the latest Accounting period that has ended. */

@@ -14,14 +14,14 @@ export const tutorials: readonly HelpTopic[] = [
       'If you used Mhizha before, tap Restore and pick your backup. Otherwise tap Skip.',
       "Choose whether to lock Mhizha with your phone's lock.",
       'On Home, the Finish setting up card lists what is left: your business, your profile, logo and colours, how customers pay you. Do each when it suits you, or tap Hide.',
-      'To send your first Invoice, tap New, then Invoice. The first time you issue a Document, Mhizha asks you to draw your signature.',
+      'To send your first Invoice, tap New on Home, then Invoice. The first time you issue a Document, Mhizha asks you to draw your signature.',
     ],
   },
   {
     id: 'quotation',
     title: 'Make a Quotation',
     steps: [
-      'Tap New, then Quotation.',
+      'Tap New on Home, then Quotation. Or open the Customer or Job and tap New Quotation.',
       'Pick the Customer, or add a new one.',
       'If the Customer has one open Job, it is picked for you. Otherwise pick one, or type what the work is.',
       'Add the lines: pick items from your Price list or type your own, with how many and the price.',
@@ -35,8 +35,8 @@ export const tutorials: readonly HelpTopic[] = [
     title: 'Turn a Quotation into an Invoice',
     steps: [
       'Open the Quotation from Documents or from the Customer. Once the Customer agrees, mark it Accepted.',
-      'Tap Make an Invoice. A Draft Invoice opens with the same lines, and any Deposit paid is taken off.',
-      'Change any lines that differ from the work done, then check the totals. Due date, Order No. and Discount are under More details.',
+      'Tap Make an Invoice. A Draft Invoice opens, ready to check, with the same lines and any Deposit paid taken off.',
+      'Check the totals. If the work done differs, tap Change lines. Due date, Order No. and Discount are under More details.',
       'Tap Issue, then share the PDF with the Customer.',
       'An Issued Invoice is never changed. To correct one, use Cancel and replace.',
     ],
@@ -45,7 +45,7 @@ export const tutorials: readonly HelpTopic[] = [
     id: 'payment',
     title: 'Record a payment',
     steps: [
-      'Tap New, then Payment, and pick the Customer who paid.',
+      'Open the Invoice and tap Record Payment: what is left to pay is filled in. Or tap New on Home, then Payment, and pick the Customer who paid.',
       'Enter the amount, the date you received it and how they paid.',
       'If only one Invoice is owed, it is picked for you. Otherwise tick the Invoices it pays; the money fills the oldest first.',
       'Money paid before the work goes as a Deposit on their accepted Quotation. Money left over becomes Credit once you confirm.',

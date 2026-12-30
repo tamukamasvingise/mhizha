@@ -32,7 +32,7 @@ function invoice(cents: number): string {
 
 const draw = (sub: Sub, nav: Parameters<typeof PaymentScreen>[0]['nav']) =>
   sub.screen === 'payment' ? (
-    <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />
+    <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} invoiceId={sub.invoiceId} nav={nav} />
   ) : (
     <DocumentScreenStandIn sub={sub} />
   );
@@ -146,3 +146,48 @@ describe('recording a Payment', () => {
   });
 });
 
+describe('recording a Payment from an Invoice', () => {
+  const amount = () => screen.getByLabelText('Amount received (US$)').props.value;
+  const ticked = () => screen.getAllByRole('checkbox', { checked: true }).map((x) => String(x.props.accessibilityLabel).split(',')[0]);
+
+  it('ticks only that Invoice and fills in what is left to pay on it', async () => {
+    const older = invoice(10_000);
+    const newer = invoice(5_000);
+    payments(db, Date.now).record({
+      customerId: tendai, amount: 1_250, dateReceived: '2026-11-27', method: 'cash', otherDescription: '',
+      parts: [{ invoiceId: newer, amount: 1_250 }], separate: false,
+    });
+    await renderScreens(db, { screen: 'payment', customerId: tendai, invoiceId: newer }, draw);
+
+    expect(ticked()).toEqual(['INV-0002']);
+    expect(amount()).toBe('37.50');
+    await press('Check Payment');
+    expect(screen.getByLabelText('INV-0002 · Kitchen rewiring, ✓ Paid in full')).toBeTruthy();
+    await press('Save and issue Receipt');
+    expect(payments(db, Date.now).owing(tendai).map((o) => [o.id, o.owed])).toEqual([[older, 10_000]]);
+  });
+
+  it('takes a smaller amount for a part payment', async () => {
+    invoice(10_000);
+    const newer = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, invoiceId: newer }, draw);
+    await fireEvent.changeText(screen.getByLabelText('Amount received (US$)'), '20');
+    await press('Check Payment');
+    expect(screen.getByLabelText('INV-0002 · Kitchen rewiring, Left to pay: US$30.00')).toBeTruthy();
+  });
+
+  it('leaves without asking when nothing was typed', async () => {
+    const id = invoice(10_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, invoiceId: id }, draw);
+    await press('Back');
+    expect(screen.queryAllByText('Discard your changes?')).toHaveLength(0);
+  });
+
+  it('from the Customer still ticks every open Invoice, with no amount filled in', async () => {
+    invoice(10_000);
+    invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai }, draw);
+    expect(ticked()).toEqual(['INV-0001', 'INV-0002']);
+    expect(amount()).toBe('');
+  });
+});

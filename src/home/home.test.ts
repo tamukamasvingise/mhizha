@@ -131,7 +131,7 @@ describe('Needs you actions', () => {
     now = day('2026-11-11');
     expect(actions()).toEqual([
       { kind: 'follow-up-done', label: 'Mark follow-up done', customerId: chipo },
-      { kind: 'record-payment', label: 'Record Payment', customerId: tendai },
+      { kind: 'record-payment', label: 'Record Payment', customerId: tendai, invoiceId: inv },
       { kind: 'revise', label: 'Make a Revision', id: old },
       { kind: 'share-pdf', label: 'Share PDF', id: waiting },
       { kind: 'backup', label: 'Back up' },
