@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
+import { useReduceMotion } from './motion';
 import { useColours } from './theme';
 import { lineHeight, radius, size, space, type } from './tokens';
 
@@ -73,11 +74,17 @@ export function TopBar({ children, actions }: { children: ReactNode; actions?: R
 }
 
 /**
- * Text that must never be cut off at large system text sizes, such as a title
- * or a tab name: it first shrinks, down to 80% of its size, then wraps to a
+ * Text that must never be cut off at large system text sizes, such as a title:
+ * it first shrinks, down to 80% of its size, then wraps to a
  * second line.
  */
-export const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+
+/**
+ * A tab name: always on one line. It grows with the system text size only up to
+ * 1.3 times, and shrinks a little where a narrow phone leaves less room.
+ */
+export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const;
 
 export function TopBarTitle({ children }: { children: string }) {
   const c = useColours();
@@ -118,6 +125,7 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
 /** A full-width button. `primary` is the one main action; `danger` (red text and border) is only for Cancel. */
 export function Button({ label, onPress, primary, danger }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean }) {
   const c = useColours();
+  const main = (pressed: boolean) => (pressed ? c.primaryPressed : c.primary);
   return (
     <Tappable
       accessibilityRole="button"
@@ -125,7 +133,7 @@ export function Button({ label, onPress, primary, danger }: { label: string; onP
       style={({ pressed }) => [
         styles.button,
         primary
-          ? { backgroundColor: c.primary, borderColor: c.primary }
+          ? { backgroundColor: main(pressed), borderColor: main(pressed) }
           : { backgroundColor: pressed ? c.tint : c.surface, borderColor: danger ? c.bad : c.input },
       ]}
     >
@@ -145,7 +153,7 @@ export const Covered = createContext(false);
 export const SheetShown = createContext(true);
 
 /**
- * A bottom sheet over a scrim: a bold title, its content, then Close. Fades when the phone asks for reduced motion.
+ * A bottom sheet over a scrim: a bold title, its content, then Close. Slides in, or just shows when the phone is set to reduce motion.
  * With `action` (such as Done) that is the button at the bottom and a ✕ beside the title closes it instead;
  * with `onBack` a back arrow stands before the title (a second page of the same sheet).
  */
@@ -167,10 +175,7 @@ export function Sheet({
   const c = useColours();
   const insets = useSafeAreaInsets();
   const covered = useContext(Covered);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-  }, []);
+  const reduceMotion = useReduceMotion();
   const open = visible && !covered;
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -183,7 +188,7 @@ export function Sheet({
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      animationType={reduceMotion ? 'fade' : 'slide'}
+      animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView behavior="padding" style={[styles.scrim, { backgroundColor: c.scrim }]}>

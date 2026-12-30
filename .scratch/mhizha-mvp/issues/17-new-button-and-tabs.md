@@ -22,14 +22,19 @@
 
 **Status:** in progress
 
-- [ ] On each tab, New offers what is listed above; Money has no New button (screen test)
+- [x] On each tab, New offers what is listed above; Money has no New button (screen test)
 - [ ] At the largest system text and display size, every tab name is on one line and nothing is cut off (screenshot)
-- [ ] Record Payment from an Invoice ticks only that Invoice and fills in what is left to pay (tested)
-- [ ] Make an Invoice opens at the check step; New from a Customer or Job starts filled in (tested)
+- [x] Record Payment from an Invoice ticks only that Invoice and fills in what is left to pay (tested)
+- [x] Make an Invoice opens at the check step; New from a Customer or Job starts filled in (tested)
 - [ ] Animations are off when the phone is set to reduce motion
-- [ ] DESIGN-SYSTEM.md describes the New button per tab and Motion
+- [x] DESIGN-SYSTEM.md describes the New button per tab and Motion
 - [ ] Typecheck, all tests, the launch check and smoke run pass
 
 ## Comments
 
 - 2026-12-23: Research on tabs, the word "Job", fewer taps and motion is summarised in the spec's Out of Scope groups (Jobs, Finding things, Quicker forms). Tap counts were worked out from the code, not counted on a phone.
+- 2026-12-30: Built on the branch; typecheck, lint and all tests pass. Not run on an emulator or phone yet, so these stay open: the largest text size screenshot, reduce motion on a real phone (a screen test shows sheets open with no animation), and the launch check and smoke run, whose steps were updated for the new flows.
+  - From a Customer, one open Job is chosen and the lines open, with the Job step behind them; with several open Jobs the User picks one. The Customer and Job screens had only New Invoice, so New Quotation was added beside it.
+  - Home's Record Payment on an overdue Invoice and the Review's "Payment received" also start on that one Invoice, as Home's row does the same as the record's own screen.
+  - Pressing the primary button, the New button or a tab showed nothing before; each now changes colour at once (new token `primaryPressed`).
+  - Help says to tap New on Home, as New no longer offers the same on every tab.

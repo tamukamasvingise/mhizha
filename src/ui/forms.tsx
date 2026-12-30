@@ -16,6 +16,7 @@ import {
 import { firstProblem, keepInView, nextField } from './focusOrder';
 import { dateOf, longDate, plainDate } from '../dates';
 import { Icon, type IconName } from './Icon';
+import { motionReduced } from './motion';
 import { Tappable, Toast, styles as parts } from './parts';
 import { useColours } from './theme';
 import { lineHeight, radius, size, space, type } from './tokens';
@@ -242,7 +243,7 @@ export function useFormFocus(order: readonly string[], done: () => void, untyped
     if (!box || !content || view.current.height === 0) return;
     box.measureLayout(content, (_x, y, _w, h) => {
       const to = keepInView({ top: y, bottom: y + h, ...view.current, margin: space.s4 });
-      if (to !== null) scroll.current?.scrollTo({ y: to, animated: true });
+      if (to !== null) scroll.current?.scrollTo({ y: to, animated: !motionReduced() });
     });
   };
 

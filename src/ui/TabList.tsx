@@ -15,6 +15,7 @@ export function TabList<T>({
   row = () => null,
   footer,
   gap = space.s4,
+  clearOfNew = true,
 }: {
   /** The banners every tab shows first. */
   top?: ReactNode;
@@ -29,6 +30,8 @@ export function TabList<T>({
   footer?: ReactNode;
   /** The space between the header and the rows. */
   gap?: number;
+  /** Room at the end for the New button; false on a tab without one. */
+  clearOfNew?: boolean;
 }) {
   const c = useColours();
   const last = items.length - 1;
@@ -37,7 +40,7 @@ export function TabList<T>({
       data={items}
       keyExtractor={keyOf}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.main}
+      contentContainerStyle={[styles.main, clearOfNew && styles.clearOfNew]}
       ListHeaderComponent={
         <View style={[styles.group, items.length > 0 && { paddingBottom: gap }]}>
           {top}
@@ -62,7 +65,8 @@ export function TabList<T>({
 }
 
 const styles = StyleSheet.create({
-  main: { padding: space.s4, paddingBottom: size.fab + space.s8 + space.s4 },
+  main: { padding: space.s4 },
+  clearOfNew: { paddingBottom: size.fab + space.s8 + space.s4 },
   group: { gap: space.s4 },
   footer: { paddingTop: space.s4 },
   piece: { borderLeftWidth: size.hairline, borderRightWidth: size.hairline, overflow: 'hidden' },

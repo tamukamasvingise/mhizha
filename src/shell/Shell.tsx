@@ -11,7 +11,7 @@ import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
-import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, shrinkThenWrap, styles as parts } from '../ui/parts';
+import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, tabName, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -39,6 +39,7 @@ import {
   current,
   layers,
   leaveDraft,
+  newButtons,
   newChoices,
   open,
   openPage,
@@ -54,7 +55,7 @@ import {
 } from '../navigation';
 
 // The app shell: top bar with the Mhizha mark and Settings, the current tab,
-// the New button and the four bottom tabs.
+// its New button (none on Money) and the four bottom tabs.
 
 export function Shell() {
   const [place, setPlace] = useState<Place>(start);
@@ -220,6 +221,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   }
 
   const tab = tabs.find((t) => t.id === place.tab) ?? tabs[0]!;
+  const newButton = newButtons[tab.id];
   const banner = <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />;
 
   return (
@@ -252,7 +254,12 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : (
           <MoneyTab top={banner} onReview={() => nav.open({ screen: 'review' })} />
         )}
-        <NewButton onPress={() => setNewOpen(true)} />
+        {newButton ? (
+          <NewButton
+            label={newButton.label}
+            onPress={() => (newButton.opens === 'sheet' ? setNewOpen(true) : nav.open(newButton.opens))}
+          />
+        ) : null}
       </View>
       <TabBar current={place.tab} onSelect={(id) => setPlace(selectTab(place, id))} bottom={insets.bottom} />
       <NewSheet
@@ -298,12 +305,16 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
             onPress={() => onSelect(t.id)}
             style={local.tab}
           >
-            <View style={[local.pill, on && { backgroundColor: c.sel }]}>
-              <Icon name={t.icon} colour={fg} />
-            </View>
-            <Text {...shrinkThenWrap} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
-              {t.label}
-            </Text>
+            {({ pressed }) => (
+              <>
+                <View style={[local.pill, on ? { backgroundColor: c.sel } : pressed && { backgroundColor: c.tint }]}>
+                  <Icon name={t.icon} colour={fg} px={size.tabIcon} />
+                </View>
+                <Text {...tabName} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
+                  {t.label}
+                </Text>
+              </>
+            )}
           </Tappable>
         );
       })}
@@ -311,14 +322,14 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
   );
 }
 
-function NewButton({ onPress }: { onPress: () => void }) {
+function NewButton({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColours();
   return (
     <Tappable
       accessibilityRole="button"
-      accessibilityLabel="New Quotation, Invoice, Payment or Customer"
+      accessibilityLabel={label}
       onPress={onPress}
-      style={[local.fab, { backgroundColor: c.primary }]}
+      style={({ pressed }) => [local.fab, { backgroundColor: pressed ? c.primaryPressed : c.primary }]}
     >
       <Icon name="plus" colour={c.primaryFg} px={size.iconS} />
       <Text style={[local.fabText, { color: c.primaryFg }]}>New</Text>
