@@ -93,7 +93,7 @@ Colour rules:
 ## Motion
 
 - Only the phone's own animations: sheets slide up in about 200 ms, and never take over 300. No animation library.
-- Every tap shows at once (within about 100 ms): `tint` on rows, tabs and plain buttons, `primaryPressed` on the primary and New buttons.
+- Every tap shows at once (within about 100 ms): `tint` on rows, tabs and plain buttons, `primaryPressed` on the primary and New buttons, and a fade to 60% (`pressedOpacity`) on everything else, such as links, choices, switches and the toast's action. `Tappable` fades by default; one that is given its own pressed style does not.
 - When the phone is set to reduce motion, nothing moves: sheets just show and forms jump to a field (`src/ui/motion.ts`).
 - No spinner for saving to the phone's own database; it is done before one could show. Spinners are only for making a PDF preview, a Backup or a Restore.
 

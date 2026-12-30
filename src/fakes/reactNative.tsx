@@ -5,7 +5,7 @@
 // name React Native gives it (View, Text, TextInput, RCTSwitch, Image), which is
 // what React Native Testing Library looks for, and keeps its props, so tests
 // find things by what the User sees and reads and press them the same way.
-import { createElement, useImperativeHandle, type ReactNode, type Ref } from 'react';
+import { createElement, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 
 type Props = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
 
@@ -75,10 +75,11 @@ export const ScrollView = host('ScrollView');
 export const ActivityIndicator = host('ActivityIndicator');
 export const KeyboardAvoidingView = View;
 
-/** Pressing needs `onPress` on the drawn element; `style` and `children` may be functions of the pressed state. */
+/** Pressing needs `onPress` on the drawn element; `style` and `children` may be functions of the pressed state, which `pressIn` turns on and `pressOut` off. */
 export function Pressable({ ref, style, children, onPress, onLongPress, disabled, accessibilityState, ...props }: Props) {
   useImperativeHandle(ref, () => nodeMethods, []);
-  const state = { pressed: false, hovered: false };
+  const [pressed, setPressed] = useState(false);
+  const state = { pressed, hovered: false };
   const off = disabled === true;
   return createElement(
     'View',
@@ -88,6 +89,8 @@ export function Pressable({ ref, style, children, onPress, onLongPress, disabled
       accessibilityState: off ? { ...(accessibilityState as object), disabled: true } : accessibilityState,
       style: typeof style === 'function' ? style(state) : style,
       onPress: off ? undefined : onPress,
+      onPressIn: off ? undefined : () => setPressed(true),
+      onPressOut: off ? undefined : () => setPressed(false),
       onLongPress: off ? undefined : onLongPress,
     },
     typeof children === 'function' ? (children as (s: typeof state) => ReactNode)(state) : children,

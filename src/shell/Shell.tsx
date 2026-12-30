@@ -303,7 +303,8 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
             accessibilityState={{ selected: on }}
             accessibilityLabel={t.label}
             onPress={() => onSelect(t.id)}
-            style={local.tab}
+            // The pill inside shows the press.
+            style={() => local.tab}
           >
             {({ pressed }) => (
               <>

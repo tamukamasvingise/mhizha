@@ -101,7 +101,8 @@ function TagChip({ tag, of, onPress }: { tag: string; of: string; onPress: () =>
       accessibilityRole="button"
       accessibilityLabel={tag ? `${tag}, change the tag of ${of}` : `Tag ${of}`}
       onPress={onPress}
-      style={local.chipTarget}
+      // The chip inside shows the press.
+      style={() => local.chipTarget}
     >
       {({ pressed }) => (
         <View style={[local.chip, { backgroundColor: pressed ? c.line : c.tint }]}>
