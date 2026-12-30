@@ -183,8 +183,9 @@ wait_for 'Unpaid · US\$100\.00' || fail "back from the Share menu"
 step "Payment, with its Receipt"
 tap 'Record Payment' || fail "tap Record Payment"
 wait_for 'Pays INV-0001' || fail "Record Payment opens on Pays INV-0001"
-type_into 'Amount received \(US\$\)' '100' || fail "type the amount"
-hide_keyboard
+# From the Invoice, what is left to pay on it is filled in: nothing to type.
+capture payment
+has payment 'text="100\.00"' && pass "what is left to pay is filled in" || fail "what is left to pay is filled in"
 tap 'Check Payment' && wait_for 'Save and issue Receipt' || fail "check the Payment"
 tap 'Save and issue Receipt' || fail "save the Payment"
 wait_for 'Received · US\$100\.00' && pass "the Payment is saved with REC-0001" || fail "the Payment is saved with REC-0001"
@@ -217,9 +218,12 @@ wait_for 'Accepted · US\$100\.00' && pass "the Quotation is Accepted" || fail "
 
 step "Invoice, from the Quotation"
 tap 'Make an Invoice' || fail "tap Make an Invoice"
-wait_for 'What are you charging for?' && capture invoice-lines || fail "the Invoice opens at its lines"
+# It opens at the check step, its lines filled in; a small scroll brings them into view.
+wait_for 'Check and issue' && pass "the Invoice opens at the check step" || fail "the Invoice opens at the check step"
+adb shell input swipe 360 900 360 600 300
+capture invoice-lines
 has invoice-lines 'Wiring' && pass "the Invoice copies the Quotation's lines" || fail "the Invoice copies the Quotation's lines"
-tap Next && wait_for 'Check and issue' && to_end || fail "check the Invoice"
+to_end
 tap 'Issue INV-0002' && sleep 1 && tap 'Issue INV-0002' || fail "issue INV-0002"
 wait_for 'Unpaid · US\$100\.00' && pass "the Invoice is issued as INV-0002, Unpaid" || fail "the Invoice is issued as INV-0002, Unpaid"
 capture invoice-2

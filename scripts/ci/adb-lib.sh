@@ -169,6 +169,14 @@ type_into() {
   return 1
 }
 
+# clear_field <label>: tap the field labelled $1 (as tap_field) and delete what
+# it was filled in with, so type_into starts from an empty field.
+clear_field() {
+  tap_field "$1" || return 1
+  # shellcheck disable=SC2046
+  adb shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' $(seq 12))
+}
+
 # typing_lost <try>: keep what a lost typing leaves behind in $OUT (a screenshot,
 # the screen's tree, and which window and field hold the keyboard), so the cause
 # can be read from the run's results rather than guessed.
