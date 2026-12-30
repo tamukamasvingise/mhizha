@@ -3,6 +3,9 @@
 # Source it after setting OUT (results folder), SUMMARY (summary.md), PKG and
 # FAILED=0. Only adb and the runner's own shell tools are used.
 
+# This folder, for the Python helpers beside it.
+CI_SCRIPTS="$(dirname "${BASH_SOURCE[0]}")"
+
 note() { echo "$1" | tee -a "$SUMMARY"; }
 # A run of failures means the app is off the path the script expects (a stalled
 # emulator, a sheet left open), and every later check would wait out its own
@@ -241,4 +244,78 @@ launch() {
 open_link() {
   adb shell am force-stop "$PKG"
   adb shell am start -W -a android.intent.action.VIEW -d "$1" "$PKG" >/dev/null 2>&1
+}
+
+# in_night yes|no: the phone says its dark theme is on (yes) or off (no).
+in_night() { timeout 10 adb shell cmd uimode night | grep -q "Night mode: $1"; }
+
+# restart_phone: restart the emulator and wait until it is up again. For a
+# moment after `adb reboot` the old system still answers, "boot completed"
+# included, so wait for a new boot ID. Without the old ID the two can't be told
+# apart, so a phone whose ID can't be read in 10 tries is not restarted (returns
+# 1). Gives up on the restart (returns 1) after 120 tries: about 4 minutes, 14 if
+# every adb call hangs.
+restart_phone() {
+  local id=/proc/sys/kernel/random/boot_id before='' state _try
+  for _try in $(seq 1 10); do
+    before=$(timeout 10 adb shell cat "$id" 2>/dev/null | tr -d '\r')
+    [ -n "$before" ] && break
+    sleep 2
+  done
+  [ -n "$before" ] || return 1
+  timeout 30 adb reboot
+  for _ in $(seq 1 120); do
+    sleep 2
+    # The boot ID, a space, then 1 once Android is up.
+    state=$(timeout 5 adb shell "cat $id; getprop sys.boot_completed" 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+    case "$state" in
+      "$before "*) ;;
+      ?*' 1 ')
+        timeout 10 adb shell input keyevent KEYCODE_WAKEUP
+        timeout 10 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+        sleep 5
+        return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# set_night light|dark: switch the phone's dark theme and check that it did.
+# Android 10 locks the day/night mode against `cmd uimode`, so there the secure
+# setting is written and the emulator restarted to pick it up, twice at most.
+# A phone that still did not switch is one failure, named here, and page_is
+# leaves that mode's colour alone: PHONE_MODE is the mode the phone took, or empty.
+PHONE_MODE=
+set_night() {
+  local yes=no val=1 try
+  [ "$1" = dark ] && yes=yes val=2
+  PHONE_MODE=
+  for try in 1 2 3; do
+    timeout 10 adb shell settings put secure ui_night_mode "$val"
+    timeout 10 adb shell cmd uimode night "$yes" >/dev/null
+    if in_night "$yes"; then PHONE_MODE="$1"; break; fi
+    [ "$try" = 3 ] && break
+    note "  ($1: not switched yet, restarting the phone, $try of 2)"
+    # Android saves a changed setting a moment later; a restart before that loses it.
+    sleep 3
+    restart_phone || note "  ($1: the phone did not restart in time)"
+  done
+  note "  ($1: $(timeout 10 adb shell cmd uimode night | tr -d '\r'))"
+  if [ "$PHONE_MODE" = "$1" ]; then pass "$1: the phone switched to $1 mode"; else fail "$1: the phone switched to $1 mode"; fi
+}
+
+# page_is <name> light|dark: the page behind the empty state has that theme's colour.
+# Skipped when the phone never switched to that mode (set_night has failed it).
+page_is() {
+  local rgb r
+  if [ "$PHONE_MODE" != "$2" ]; then
+    note "- SKIPPED: $2: page colour follows the phone (the phone is not in $2 mode, and nor are this mode's screenshots)"
+    return
+  fi
+  rgb=$(python3 -I "$CI_SCRIPTS/pixel.py" "$OUT/$1.png" 360 640 2>/dev/null)
+  r=${rgb%% *}
+  if [ -z "$r" ]; then fail "$2: page colour readable"; return; fi
+  if [ "$2" = dark ] && [ "$r" -lt 64 ]; then pass "$2: page is dark ($rgb)";
+  elif [ "$2" = light ] && [ "$r" -gt 192 ]; then pass "$2: page is light ($rgb)";
+  else fail "$2: page colour follows the phone (got $rgb)"; fi
 }

@@ -9,14 +9,13 @@ import { deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const root = join(__dirname, '..', '..');
-const path = join(root, 'scripts/ci/launch-check.sh');
-const script = readFileSync(path, 'utf8');
-/** Everything the script sets up before it touches the phone: its settings and functions. */
-const functions = script.slice(0, script.indexOf('echo "# Launch check"'));
+const script = readFileSync(join(root, 'scripts/ci/launch-check.sh'), 'utf8');
+const library = join(root, 'scripts/ci/adb-lib.sh');
 
 // RESTARTS is how many restarts the mode needs; `never` keeps the phone as it
 // was. For a moment after `adb reboot` the old system still answers, as on a
 // real phone. BOOTS=no is a phone that does not come back.
+// BLIND is how many times the boot ID can't be read before a restart.
 const ADB = `#!/usr/bin/env bash
 cd "$PHONE" || exit 1
 echo "$*" >> calls
@@ -36,7 +35,10 @@ case "$*" in
       up "$(($(cat boots) - (left == 1)))" "$*"
     elif [ "$BOOTS" = no ]; then exit 1
     else up "$(cat boots)" "$*"; fi ;;
-  *boot_id*) printf 'boot-%s\\r\\n' "$(cat boots)" ;;
+  *boot_id*)
+    blind=$(cat blind)
+    [ "$blind" -gt 0 ] && echo $((blind - 1)) > blind && exit 1
+    printf 'boot-%s\\r\\n' "$(cat boots)" ;;
 esac
 exit 0
 `;
@@ -66,7 +68,7 @@ describe('switching the phone between light and dark', () => {
   afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
   /** Switch the stand-in phone to a mode, then check a page of that colour, as the launch check does. */
-  function run(mode: 'light' | 'dark', phone: { restarts: string; page: number; boots?: 'no' }) {
+  function run(mode: 'light' | 'dark', phone: { restarts: string; page: number; boots?: 'no'; blind?: number }) {
     const bin = join(dir, 'bin');
     const state = join(dir, 'phone');
     const out = join(dir, 'results');
@@ -76,11 +78,11 @@ describe('switching the phone between light and dark', () => {
       chmodSync(join(bin, name), 0o755);
     }
     const was = mode === 'dark' ? 'no' : 'yes';
-    for (const [name, text] of [['mode', was], ['asked', was], ['boots', '0'], ['lingering', '0'], ['calls', '']] as const)
+    for (const [name, text] of [['mode', was], ['asked', was], ['boots', '0'], ['lingering', '0'], ['blind', phone.blind ?? 0], ['calls', '']] as const)
       writeFileSync(join(state, name), `${text}\n`);
     writeFileSync(join(out, `${mode}-home.png`), screenshot(phone.page));
-    const drive = `${functions}\nset_night ${mode}\npage_is ${mode}-home ${mode}\npass "the next check still runs"\nexit $FAILED\n`;
-    const result = spawnSync('bash', ['-c', drive, path, 'mhizha.apk', out], {
+    const drive = `OUT="$1" SUMMARY="$1/summary.md" PKG=mhizha.test FAILED=0\nsource "${library}"\nset_night ${mode}\npage_is ${mode}-home ${mode}\npass "the next check still runs"\nexit $FAILED\n`;
+    const result = spawnSync('bash', ['-uo', 'pipefail', '-c', drive, 'launch-check', out], {
       encoding: 'utf8',
       timeout: 60_000,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PHONE: state, RESTARTS: phone.restarts, BOOTS: phone.boots ?? 'yes' },
@@ -129,6 +131,18 @@ describe('switching the phone between light and dark', () => {
     const r = run('dark', { restarts: 'never', page: 246, boots: 'no' });
     expect(r.summary.match(/FAIL: .*/g)).toEqual(['FAIL: dark: the phone switched to dark mode**']);
     expect(r.status).toBe(1);
+  });
+
+  it('does not take the old system for a restarted one when the boot ID could not be read at first', () => {
+    const r = run('dark', { restarts: '1', page: 18, blind: 2 });
+    expect(r.summary).toContain('- PASS: dark: the phone switched to dark mode');
+    expect(r).toMatchObject({ status: 0, restarts: 1 });
+  });
+
+  it('does not restart a phone whose boot ID can never be read, and fails with the named reason', () => {
+    const r = run('dark', { restarts: '1', page: 246, blind: 1_000 });
+    expect(r.summary.match(/FAIL: .*/g)).toEqual(['FAIL: dark: the phone switched to dark mode**']);
+    expect(r).toMatchObject({ status: 1, restarts: 0 });
   });
 
   it('still fails a page of the wrong colour once the phone has switched', () => {
