@@ -1,16 +1,17 @@
 # Mhizha
 
-Mhizha (Shona for a skilled craftsman) is a planned offline Android app for construction service providers: plumbers, builders, electricians and similar trades. It keeps Customers, Sites and Jobs, and issues Quotations, Invoices and Receipts as PDFs, without internet, a server or a monthly fee. Zimbabwe is the first market; amounts are in US dollars.
+Mhizha (Shona for a skilled craftsman) is an offline Android app for construction service providers: plumbers, builders, electricians and similar trades. It keeps Customers, Sites and Jobs, and issues Quotations, Invoices and Receipts as PDFs, without internet, a server or a monthly fee. Zimbabwe is the first market; amounts are in US dollars.
 
 ## Status
 
-Building version 1. The app so far is its shell. The plan is a map of decisions worked one at a time:
+Version 1.1.0 is released: see [Releases](https://github.com/tamukamasvingise/mhizha/releases). The decisions behind it and the backlog:
 
-- Map: [.scratch/mhizha-v1/map.md](.scratch/mhizha-v1/map.md)
+- Version 1 decisions: [.scratch/mhizha-v1/map.md](.scratch/mhizha-v1/map.md)
+- Backlog: [.scratch/mhizha-mvp/spec.md](.scratch/mhizha-mvp/spec.md)
 - Terms: [GLOSSARY.md](GLOSSARY.md)
 - Research notes: [docs/research](docs/research)
 
-Planned stack: Expo with TypeScript and SQLite on the phone, built with GitHub Actions, installed as an APK outside the Play Store.
+Stack: Expo with TypeScript and SQLite on the phone, built with GitHub Actions, installed as an APK outside the Play Store.
 
 ## Development
 

@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-09-signature-at-the-first-issue
 
-**Status:** in review
+**Status:** done
 
 - [x] First Issue with no signature opens the sheet, then Issues
 - [x] Nothing Issues without a signature

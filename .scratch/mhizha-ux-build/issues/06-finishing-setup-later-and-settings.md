@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-06-finishing-setup-later-and-settings
 
-**Status:** in review
+**Status:** done
 
 - [x] Card: Set up your business, Your profile, Logo and colours, How customers pay you; ticks; opens one page each
 - [x] Card goes when all done or on Hide; unfinished items then show under Your business

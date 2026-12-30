@@ -20,7 +20,7 @@
 
 **Branch:** 17-new-button-and-tabs
 
-**Status:** backlog
+**Status:** in progress
 
 - [ ] On each tab, New offers what is listed above; Money has no New button (screen test)
 - [ ] At the largest system text and display size, every tab name is on one line and nothing is cut off (screenshot)

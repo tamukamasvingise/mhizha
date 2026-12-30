@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-00-android-10-launch-check
 
-**Status:** in review
+**Status:** done
 
 - [x] The cause is found and written in the pull request
 - [x] The launch check passes on Android 10 and Android 16 on the pull request

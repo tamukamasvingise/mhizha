@@ -10,7 +10,7 @@
 
 **Branch:** 20-dark-mode-check-on-android-10
 
-**Status:** backlog
+**Status:** in progress
 
 - [ ] After switching, the launch check confirms the phone's mode, retries once, and fails with a named reason if it still did not switch
 - [ ] Three runs in a row of the Android 10 emulator job pass with the dark checks on a dark phone (`Night mode: yes` in the log)
