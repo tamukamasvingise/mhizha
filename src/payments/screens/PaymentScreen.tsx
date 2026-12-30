@@ -20,7 +20,7 @@ import { FirstNumber } from '../../setup/screens/FirstNumber';
 import { payments, type PaymentInput } from '..';
 import { paysLine } from '../shortcuts';
 import { useAskBeforeClosing, useAskBeforeLeaving } from '../../ui/leave';
-import { creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
+import { amountToFill, creditFrom, limitText, partAmountFrom, paymentFrom, type Payable } from '../form';
 
 // Recording a Payment (spec section 6): who paid, how much, when and how,
 // then what it pays: open Invoices oldest first, then Deposits on accepted
@@ -144,9 +144,9 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
   const owing = payables.filter((x) => x.kind === 'invoice');
   const deposits = payables.filter((x) => x.kind === 'deposit');
   const shownMethods = pay.methods().filter((m) => !m.hidden);
-  // From an Invoice: only that one, for what is left to pay. The User changes the amount for a part payment.
+  // From an Invoice: only that one, for what is left to pay. The amount follows what is ticked until the User types one.
   const from = owing.find((o) => o.id === invoiceId);
-  const [typedAmount, setTypedAmount] = useState(from ? amountText(from.owed) : '');
+  const [typedAmount, setTypedAmount] = useState<string | null>(null);
   const [dateReceived, setDateReceived] = useState(today);
   const [method, setMethod] = useState<PaymentMethod>(shownMethods[0]?.code ?? 'cash');
   const [other, setOther] = useState('');
@@ -162,13 +162,14 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
   // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
   const pays = again ? null : paysLine(payables);
   const [listing, setListing] = useState(false);
-  const leave = useAskBeforeLeaving({ issueDate, asCredit, typedAmount, dateReceived, method, other, ticked, changed, separate }, nav.back);
+  const amountShown = typedAmount ?? (from ? amountToFill(payables, ticked, changed) : '');
+  const leave = useAskBeforeLeaving({ issueDate, asCredit, amountShown, dateReceived, method, other, ticked, changed, separate }, nav.back);
   const more = useMoreDetails({
     groups: [{ name: 'separate receipts', summary: separate ? 'Separate receipts' : '', fields: [{ key: 'separate', label: 'Separate receipts' }] }],
     check: () => ({}),
   });
 
-  const paying = paymentFrom(typedAmount, payables, ticked, changed);
+  const paying = paymentFrom(amountShown, payables, ticked, changed);
   const { amount } = paying;
   const input: PaymentInput = {
     customerId,
@@ -220,6 +221,7 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
     if (next.has(id)) next.delete(id);
     else next.add(id);
     setTicked(next);
+    setProblems({});
   };
 
   return (
@@ -283,7 +285,7 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
               <TextField
                 {...form.field('amount')}
                 label="Amount received (US$)"
-                value={typedAmount}
+                value={amountShown}
                 onChange={(t) => {
                   setTypedAmount(t);
                   setProblems({});
