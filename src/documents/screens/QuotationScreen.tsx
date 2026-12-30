@@ -2,7 +2,6 @@ import { useReducer, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import type { Nav } from '../../people/screens/common';
-import { invoiceSteps } from '../../navigation';
 import { longDate, longDateTime } from '../../dates';
 import { TextField } from '../../ui/fields';
 import { DateField, List, Row, Section } from '../../ui/forms';
@@ -11,7 +10,7 @@ import { Button, Sheet, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { useProblems } from '../../ui/problems';
 import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import type { Documents, Quotation } from '..';
+import { openDraftAt, type Documents, type Quotation } from '..';
 import { DocumentList, isBad, STATUS_WORDS, useDocuments } from './common';
 import { LinesAndTotals, PdfPart } from './DocumentScreen';
 
@@ -22,8 +21,7 @@ import { LinesAndTotals, PdfPart } from './DocumentScreen';
 
 /** Makes a Revision of the Quotation, or goes on with the Draft one, opened at its lines with the steps before behind them. */
 export function openRevision(d: Documents, nav: Nav, id: string) {
-  const draftId = d.revise(id);
-  for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
+  openDraftAt(nav, d.revise(id), 'lines');
 }
 
 type SheetKind = 'accept' | 'accept-then-invoice' | 'decline' | 'undo' | 'cancel' | null;
@@ -46,11 +44,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
     if (done) AccessibilityInfo.announceForAccessibility(done);
   };
   /** A Draft Invoice from it: its lines are filled in, so it opens at the check step with the steps before behind it. */
-  const makeInvoice = () =>
-    attempt(() => {
-      const draftId = d.invoiceFrom(id);
-      for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: draftId });
-    });
+  const makeInvoice = () => attempt(() => openDraftAt(nav, d.invoiceFrom(id), 'check'));
   const revise = () => attempt(() => openRevision(d, nav, id));
 
   const facts: [string, string][] = [
@@ -103,7 +97,7 @@ export function QuotationScreen({ id, nav }: { id: string; nav: Nav }) {
           ) : null}
           {q.status === 'accepted' ? <Button primary={invoiceFirst} label="Make an Invoice" onPress={makeInvoice} /> : null}
           {q.status === 'accepted' && q.remaining - q.depositHeld > 0 ? (
-            <Button label="Record Deposit" onPress={() => nav.open({ screen: 'payment', customerId: q.customerId, quotationId: id })} />
+            <Button label="Record Deposit" onPress={() => nav.open({ screen: 'payment', customerId: q.customerId, startsOn: { kind: 'deposit', id } })} />
           ) : null}
           {open || (q.status === 'accepted' && !invoiced) ? (
             <Button label={q.draftRevisionId ? 'Go on with the Draft Revision' : 'Make a Revision'} onPress={revise} />

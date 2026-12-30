@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { useReduceMotion } from './motion';
 import { useColours } from './theme';
-import { lineHeight, radius, size, space, type } from './tokens';
+import { lineHeight, pressedOpacity, radius, size, space, type } from './tokens';
 
 // Shared parts of every screen. Screens use these, never their own copies.
 
@@ -24,7 +24,11 @@ type TappableProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
 };
 
-/** Anything tappable. Draws the focus ring when a keyboard or switch moves focus to it. */
+/**
+ * Anything tappable. Draws the focus ring when a keyboard or switch moves focus
+ * to it, and fades while pressed, so every tap shows at once. With `style` as a
+ * function of `pressed`, that function alone decides how a press shows.
+ */
 export function Tappable({ style, onFocus, onBlur, ...rest }: TappableProps) {
   const c = useColours();
   const [focused, setFocused] = useState(false);
@@ -40,7 +44,7 @@ export function Tappable({ style, onFocus, onBlur, ...rest }: TappableProps) {
         onBlur?.(e);
       }}
       style={(state) => [
-        typeof style === 'function' ? style(state) : style,
+        typeof style === 'function' ? style(state) : [style, state.pressed && { opacity: pressedOpacity }],
         focused && { outlineWidth: size.ring, outlineColor: c.ring, outlineOffset: space.s05, outlineStyle: 'solid' },
       ]}
     />
@@ -82,9 +86,10 @@ const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFo
 
 /**
  * A tab name: always on one line. It grows with the system text size only up to
- * 1.3 times, and shrinks a little where a narrow phone leaves less room.
+ * 1.3 times, and shrinks to 80% at most, as a title does, where a narrow phone
+ * leaves less room.
  */
-export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const;
+export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
 
 export function TopBarTitle({ children }: { children: string }) {
   const c = useColours();

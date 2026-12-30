@@ -101,6 +101,9 @@ export const size = {
   hero: 48,
 } as const;
 
+/** How far a tappable thing with no pressed colour of its own fades while pressed. It shows on any background. */
+export const pressedOpacity = 0.6;
+
 /** The New button's shadow (Android elevation). */
 export const elevation = { fab: 6 } as const;
 

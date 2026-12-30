@@ -336,7 +336,7 @@ export function review(db: Db, clock: () => number) {
         key: `overdue:${x.id}`,
         sentence: `${x.title} to ${x.customerName} is overdue: ${formatUsd(owed)} owed since ${shortDate(issued.dueDate)}.`,
         actions: [
-          { kind: 'open', label: 'Payment received', sub: { screen: 'payment', customerId: issued.customerId, invoiceId: x.id } },
+          { kind: 'open', label: 'Payment received', sub: { screen: 'payment', customerId: issued.customerId, startsOn: { kind: 'invoice', id: x.id } } },
           ...(phone ? [{ kind: 'call' as const, label: 'Call', phone }] : []),
           { kind: 'write-off', label: 'Never going to pay', invoiceId: x.id, name: x.title },
           { kind: 'answer', label: 'Still waiting' },

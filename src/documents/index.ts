@@ -16,6 +16,7 @@ import { list } from './list';
 import { quotations } from './quotations';
 import { print } from './print';
 
+export { openDraftAt } from './openDraft';
 export type { LineInput, Line, Draft, Issued, QuotationAnswer, Quotation, FromQuotation, ListFilter, ListItem } from './types';
 
 export function documents(db: Db, clock: () => number) {

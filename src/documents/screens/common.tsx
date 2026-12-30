@@ -2,15 +2,13 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { shortDate } from '../../dates';
-import { styles as folk, usePeople, type Nav } from '../../people/screens/common';
+import { styles as folk, type Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { invoiceSteps } from '../../navigation';
 import { List, Row, SmallButton } from '../../ui/forms';
 import { styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, type } from '../../ui/tokens';
-import { documents, type Documents, type ListItem } from '..';
-import { jobStepChoice } from '../jobStep';
+import { documents, openDraftAt, type Documents, type ListItem } from '..';
 
 // What the Document screens share.
 
@@ -50,7 +48,7 @@ export const isBad = (status: ListItem['status']) => STATUS_WORDS[status].starts
 /** Opens a Document: a Draft at its last step, with the earlier steps behind it; an Issued one on its own screen; a Lost number in the Review, where it can be entered again. */
 export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { status?: ListItem['status'] }) {
   if (item.status === 'lost') nav.open({ screen: 'review' });
-  else if (item.draft) for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: item.id });
+  else if (item.draft) openDraftAt(nav, item.id, 'check');
   else nav.open({ screen: 'document', id: item.id });
 }
 
@@ -61,15 +59,10 @@ export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { 
  */
 export function NewDocumentButtons({ customerId, jobId, nav }: { customerId: string; jobId?: string; nav: Nav }) {
   const d = useDocuments();
-  const p = usePeople();
   const start = (type: 'QUO' | 'INV') => {
-    const id = type === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
-    const choice = jobStepChoice(p.jobs(customerId));
-    const job = jobId ?? (choice.kind === 'one' ? choice.jobId : null);
-    if (job) d.setJob(id, job);
+    const made = d.startDraft(type, { customerId, jobId });
     // From a Customer the Job step stays behind the lines, so Back can pick another Job.
-    if (!jobId) nav.open({ screen: 'invoice-step', step: 'job', id });
-    if (job) nav.open({ screen: 'invoice-step', step: 'lines', id });
+    openDraftAt(nav, made.id, made.jobId ? 'lines' : 'job', jobId ? 'lines' : 'job');
   };
   return (
     <View style={folk.buttons}>

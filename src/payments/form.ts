@@ -2,7 +2,7 @@
 // reader takes the typed text and returns the values to save or the problems to
 // show; the screens keep only their state and layout. Plain TypeScript, free of
 // React.
-import { done, fillOldestFirst, formatUsd, parseUsd, refused, typedAmount, type Cents, type Problems, type Read } from '../core';
+import { amountText, done, fillOldestFirst, formatUsd, parseUsd, refused, typedAmount, type Cents, type Problems, type Read } from '../core';
 import type { PaymentInput } from './index';
 
 /** One thing a Payment can pay: an open Invoice, or a Deposit on an accepted Quotation. */
@@ -13,7 +13,7 @@ export type Payable = {
   title: string;
   /** The most this Payment can put on it. */
   owed: Cents;
-  /** What is filled in for a Deposit unless the User changes it. */
+  /** What is filled in unless the User changes it. */
   suggested: Cents;
 };
 
@@ -52,6 +52,12 @@ export function paymentFrom(
     on: Object.fromEntries(split.parts.map((x) => [x.id, x.amount])),
     problems: typed.problems,
   };
+}
+
+/** The amount filled in for the User: what the ticked items take, each changed amount kept; blank when that is nothing. */
+export function amountToFill(payables: readonly Payable[], ticked: ReadonlySet<string>, changed: Readonly<Record<string, Cents>>): string {
+  const cents = payables.filter((x) => ticked.has(x.id)).reduce((sum, x) => sum + (changed[x.id] ?? x.suggested), 0);
+  return cents > 0 ? amountText(cents) : '';
 }
 
 /** The amount the User puts on one Invoice or Deposit: no more than it takes. */

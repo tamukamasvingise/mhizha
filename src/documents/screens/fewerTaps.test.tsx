@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../../db';
 import { documents, type Documents } from '../../documents';
 import { renderScreens } from '../../fakes/screens';
+import { HomeTab } from './Tabs';
 import type { Sub } from '../../navigation';
 import { noAddress, people, type People } from '../../people';
 import type { Nav } from '../../people/screens/common';
@@ -32,10 +33,11 @@ const job = (title: string) => p.addJob(tendai, { title, siteId: p.sites(tendai)
 const draftOn = (sub: Sub) => d.draft((sub as { id: string }).id);
 
 /** Issues a Document of `cents` for the Job. */
-function issued(type: 'QUO' | 'INV', jobId: string, cents: number): string {
+function issued(type: 'QUO' | 'INV', jobId: string, cents: number, dueDate?: string): string {
   const id = type === 'QUO' ? d.newQuotation(tendai) : d.newInvoice(tendai);
   d.setJob(id, jobId);
   d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1_000, unitPrice: cents }]);
+  if (dueDate) d.setDetails(id, { dueDate, orderNo: '' });
   d.issue(id);
   return id;
 }
@@ -68,6 +70,39 @@ describe('Record Payment on an Invoice', () => {
     await press('Record Payment');
     expect(screen.getByLabelText('Amount received (US$)').props.value).toBe('50.00');
     expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+  });
+});
+
+describe('Record Payment on the one Invoice, from elsewhere', () => {
+  /** The Payment form, on the one Invoice of US$50.00 and not the older one of US$100.00. */
+  const expectOnlyThatInvoice = () => {
+    expect(screen.getByLabelText('Amount received (US$)').props.value).toBe('50.00');
+    expect(screen.getAllByRole('checkbox', { checked: true }).map((x) => x.props.accessibilityLabel)).toEqual([expect.stringMatching(/^INV-0002,/)]);
+  };
+  /** Two open Invoices for the same Customer, with only the newer one due by now. */
+  const older = (due: string) => {
+    const kitchen = job('Kitchen rewiring');
+    issued('INV', kitchen, 10_000, due);
+    issued('INV', kitchen, 5_000, '2026-10-20');
+  };
+
+  it('Needs you on Home', async () => {
+    vi.setSystemTime(Date.parse('2026-10-10T12:00:00Z'));
+    older('2026-12-31');
+    vi.setSystemTime(NOW);
+    await renderScreens(db, { screen: 'review' }, (sub, nav) =>
+      sub.screen === 'review' ? <HomeTab nav={nav} top={null} onMoney={() => {}} onBackup={() => {}} onSetup={() => {}} /> : draw(sub, nav));
+    await fireEvent.press(screen.getByText('Record Payment'));
+    expectOnlyThatInvoice();
+  });
+
+  it("the Review's Payment received", async () => {
+    vi.setSystemTime(Date.parse('2026-10-10T12:00:00Z'));
+    older('2026-12-31');
+    vi.setSystemTime(NOW);
+    await renderScreens(db, { screen: 'review' }, draw);
+    await fireEvent.press(screen.getByText('Payment received'));
+    expectOnlyThatInvoice();
   });
 });
 
@@ -104,6 +139,26 @@ describe('New Quotation and New Invoice', () => {
     // Back shows the Job chosen, so another one is a tap away.
     await fireEvent.press(screen.getAllByRole('button', { name: 'Back' })[0]!);
     expect(screen.getByRole('button', { name: 'Kitchen rewiring, Home, Open, chosen' })).toBeTruthy();
+  });
+
+  it('from a Customer with one open Job beside a Done one start at the lines of the open one', async () => {
+    p.markDone(job('Geyser'), '2026-11-20');
+    const kitchen = job('Kitchen rewiring');
+    const { top } = await renderScreens(db, { screen: 'customer', id: tendai }, draw);
+    await press('New Invoice');
+    expect(top()).toMatchObject({ screen: 'invoice-step', step: 'lines' });
+    expect(draftOn(top())).toMatchObject({ jobId: kitchen });
+  });
+
+  it('from a Done Job start at its lines, not those of the open one', async () => {
+    const geyser = job('Geyser');
+    p.markDone(geyser, '2026-11-20');
+    job('Kitchen rewiring');
+    const { top } = await renderScreens(db, { screen: 'job', id: geyser }, draw);
+    await press('New Invoice');
+    expect(top()).toMatchObject({ screen: 'invoice-step', step: 'lines' });
+    expect(draftOn(top())).toMatchObject({ customerId: tendai, jobId: geyser });
+    expect(screen.getByText('Tendai Moyo · Geyser')).toBeTruthy();
   });
 
   it('from a Customer with several open Jobs ask which one', async () => {
