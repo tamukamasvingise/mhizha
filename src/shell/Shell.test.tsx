@@ -1,5 +1,5 @@
 // The app shell: the four tabs and what New offers on each (ticket 17).
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db';
 import { resetPhone } from '../fakes/reactNative';
@@ -65,5 +65,14 @@ describe('the New button', () => {
     await tab('Money');
     expect(screen.getByRole('tab', { name: 'Money', selected: true })).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: /^New/ })).toHaveLength(0);
+  });
+});
+
+describe('the tabs', () => {
+  it('keep each name on one line, growing with the text size only up to 1.3 times', () => {
+    for (const name of ['Home', 'Customers', 'Documents', 'Money']) {
+      const text = within(screen.getByRole('tab', { name })).getByText(name);
+      expect(text.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.3 });
+    }
   });
 });

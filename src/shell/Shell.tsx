@@ -11,7 +11,7 @@ import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
-import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, shrinkThenWrap, styles as parts } from '../ui/parts';
+import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, tabName, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -305,12 +305,16 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
             onPress={() => onSelect(t.id)}
             style={local.tab}
           >
-            <View style={[local.pill, on && { backgroundColor: c.sel }]}>
-              <Icon name={t.icon} colour={fg} />
-            </View>
-            <Text {...shrinkThenWrap} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
-              {t.label}
-            </Text>
+            {({ pressed }) => (
+              <>
+                <View style={[local.pill, on ? { backgroundColor: c.sel } : pressed && { backgroundColor: c.tint }]}>
+                  <Icon name={t.icon} colour={fg} px={size.tabIcon} />
+                </View>
+                <Text {...tabName} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
+                  {t.label}
+                </Text>
+              </>
+            )}
           </Tappable>
         );
       })}
@@ -325,7 +329,7 @@ function NewButton({ label, onPress }: { label: string; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[local.fab, { backgroundColor: c.primary }]}
+      style={({ pressed }) => [local.fab, { backgroundColor: pressed ? c.primaryPressed : c.primary }]}
     >
       <Icon name="plus" colour={c.primaryFg} px={size.iconS} />
       <Text style={[local.fabText, { color: c.primaryFg }]}>New</Text>

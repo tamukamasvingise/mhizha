@@ -22,11 +22,22 @@ export function pressBack(): boolean {
   return false;
 }
 
+/** Whether the phone is set to reduce motion, and who asked to be told when that changes. */
+let reduceMotion = false;
+const motionListeners = new Set<(on: boolean) => void>();
+
+/** Sets the phone's reduce motion setting, as in its Settings. */
+export function setReduceMotion(on: boolean): void {
+  reduceMotion = on;
+  for (const tell of motionListeners) tell(on);
+}
+
 /** Clears what one test left behind. */
 export function resetPhone(): void {
   announced.length = 0;
   toasts.length = 0;
   backHandlers.length = 0;
+  setReduceMotion(false);
 }
 
 const subscription = { remove() {} };
@@ -89,8 +100,8 @@ export function Switch({ ref, value, onValueChange, disabled, ...props }: Props)
   return createElement('RCTSwitch', { ...props, value, disabled, onValueChange: disabled ? undefined : onValueChange, accessibilityRole: 'switch' });
 }
 
-export function Modal({ visible, children, onRequestClose }: Props) {
-  return visible === false ? null : createElement('Modal', { onRequestClose }, children);
+export function Modal({ visible, children, onRequestClose, animationType }: Props) {
+  return visible === false ? null : createElement('Modal', { onRequestClose, animationType }, children);
 }
 
 export function FlatList({ ref, data, renderItem, keyExtractor, ListHeaderComponent, ListFooterComponent, ListEmptyComponent, ...props }: Props) {
@@ -139,8 +150,12 @@ export const Platform = {
 export const AccessibilityInfo = {
   announceForAccessibility: (text: string) => void announced.push(text),
   isScreenReaderEnabled: async () => false,
-  isReduceMotionEnabled: async () => false,
-  addEventListener: () => subscription,
+  isReduceMotionEnabled: async () => reduceMotion,
+  addEventListener: (event: string, tell: (on: boolean) => void) => {
+    if (event !== 'reduceMotionChanged') return subscription;
+    motionListeners.add(tell);
+    return { remove: () => void motionListeners.delete(tell) };
+  },
 };
 
 export const AppState = { currentState: 'active', addEventListener: () => subscription };
