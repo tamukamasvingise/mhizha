@@ -50,7 +50,7 @@ Colour rules:
 
 - Top bar, min 56, `surface` with a bottom hairline. On Home: the Mhizha mark and name; on other tabs: the tab's name, 16/600. Settings gear at the right on every tab. Sub screens (Settings): back button left, title.
 - Bottom tabs, always in this order: Home, Customers, Documents, Money. Each min 60, icon (24) in a 52x28 pill, 14 label in `label`. Each name stays on one line: it grows with the system text size only up to 1.3 times, and where that does not fit it shrinks to 80% at most (`tabName` in `src/ui/parts.tsx`); all other text grows in full. Current tab: `sel` pill, `selFg` icon and label, bold, and marked selected for screen readers.
-- One New button above the tabs, right 16, min 52, radius 16, `primary`, plus icon and "New". What it offers depends on the tab (`newButtons` in `src/navigation.ts`), and its screen-reader label says so. Home and Documents: a sheet with Quotation, Invoice, Payment, Customer. Customers: the new Customer form, straight away. Money: no New button, until Money has actions of its own.
+- One New button above the tabs, right 16, min 52, radius 16, `primary`, plus icon and "New". What it offers depends on the tab (`newChoices` in `src/navigation.ts`), and its screen-reader label says so. Home and Documents: a sheet with Quotation, Invoice, Payment, Customer. Customers: the new Customer form, straight away. Money: no New button, until Money has actions of its own.
 - The phone's back button: closes a sub screen, then goes to Home from another tab, then leaves the app.
 - Light and dark follow the phone.
 

@@ -4,6 +4,7 @@ import { formatUsd, isAccountingDate, lineAmount, type Cents, type Discount } fr
 import type { Row } from '../db';
 import { InputError } from '../core';
 import { depositHeld } from './deposits';
+import { jobStepChoice } from './jobStep';
 import type { PriceItem } from '../prices/priceList';
 import { todayAt } from '../dates';
 import type { DocumentType } from '../numbers';
@@ -115,6 +116,30 @@ export function drafts(k: Rows) {
     newQuotation(customerId: string): string {
       p.customer(customerId);
       return db.insert('document', { type: 'QUO', customer_id: customerId });
+    },
+
+    /**
+     * Starts a Draft with what is already known filled in: the Customer, and
+     * the Job given or else their one open Job. `jobId` is null when the User
+     * still has to pick one.
+     */
+    startDraft(type: 'INV' | 'QUO', known: { customerId: string; jobId?: string }): { id: string; jobId: string | null } {
+      return db.transaction(() => {
+        const id = type === 'QUO' ? self.newQuotation(known.customerId) : self.newInvoice(known.customerId);
+        if (known.jobId) self.setJob(id, known.jobId);
+        else self.chooseOnlyJob(id);
+        return { id, jobId: self.draft(id).jobId };
+      });
+    },
+
+    /** Gives a Draft with no Job its Customer's one open Job. Returns whether it did; never for one entered again, whose Job is on the Customer's copy. */
+    chooseOnlyJob(id: string): boolean {
+      const r = draftRow(id);
+      if (r.job_id != null || r.reentry_number != null) return false;
+      const choice = jobStepChoice(p.jobs(String(r.customer_id)));
+      if (choice.kind !== 'one') return false;
+      self.setJob(id, choice.jobId);
+      return true;
     },
 
     draft(id: string): Draft {

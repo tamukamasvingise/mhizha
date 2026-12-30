@@ -39,8 +39,8 @@ import {
   current,
   layers,
   leaveDraft,
-  newButtons,
   newChoices,
+  newLabel,
   open,
   openPage,
   openSettingsPage,
@@ -48,6 +48,7 @@ import {
   selectTab,
   start,
   tabs,
+  type NewChoice,
   type Place,
   type SettingsPage,
   type Sub,
@@ -221,7 +222,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   }
 
   const tab = tabs.find((t) => t.id === place.tab) ?? tabs[0]!;
-  const newButton = newButtons[tab.id];
+  const choices = newChoices[tab.id];
   const banner = <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />;
 
   return (
@@ -254,32 +255,18 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : (
           <MoneyTab top={banner} onReview={() => nav.open({ screen: 'review' })} />
         )}
-        {newButton ? (
-          <NewButton
-            label={newButton.label}
-            onPress={() => (newButton.opens === 'sheet' ? setNewOpen(true) : nav.open(newButton.opens))}
-          />
+        {choices.length > 0 ? (
+          <NewButton label={newLabel(choices)} onPress={() => (choices.length === 1 ? nav.open(choices[0]!.opens) : setNewOpen(true))} />
         ) : null}
       </View>
       <TabBar current={place.tab} onSelect={(id) => setPlace(selectTab(place, id))} bottom={insets.bottom} />
       <NewSheet
         visible={newOpen}
+        choices={choices}
         onClose={() => setNewOpen(false)}
-        onCustomer={() => {
+        onChoose={(choice) => {
           setNewOpen(false);
-          nav.open({ screen: 'customer-form' });
-        }}
-        onInvoice={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'invoice-step', step: 'who' });
-        }}
-        onPayment={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'payment' });
-        }}
-        onQuotation={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'invoice-step', step: 'who', type: 'QUO' });
+          nav.open(choice.opens);
         }}
       />
     </View>
@@ -340,34 +327,22 @@ function NewButton({ label, onPress }: { label: string; onPress: () => void }) {
 
 function NewSheet({
   visible,
+  choices,
   onClose,
-  onCustomer,
-  onInvoice,
-  onPayment,
-  onQuotation,
+  onChoose,
 }: {
   visible: boolean;
+  choices: readonly NewChoice[];
   onClose: () => void;
-  onCustomer: () => void;
-  onInvoice: () => void;
-  onPayment: () => void;
-  onQuotation: () => void;
+  onChoose: (choice: NewChoice) => void;
 }) {
   const c = useColours();
   return (
     <Sheet visible={visible} title="Make something new" onClose={onClose}>
       <View style={[local.list, { borderColor: c.line }]}>
-        {newChoices.map((choice, i) =>
-          choice === 'Customer' ? (
-            <Row key={choice} first={i === 0} title="Customer" subtitle="A person or organisation you work for" onPress={onCustomer} />
-          ) : choice === 'Payment' ? (
-            <Row key={choice} first={i === 0} title="Payment" subtitle="Money a Customer paid you, with its Receipt" onPress={onPayment} />
-          ) : choice === 'Quotation' ? (
-            <Row key={choice} first={i === 0} title="Quotation" subtitle="Offer a price for a Job" onPress={onQuotation} />
-          ) : (
-            <Row key={choice} first={i === 0} title="Invoice" subtitle="Invoice a Customer for a Job" onPress={onInvoice} />
-          ),
-        )}
+        {choices.map((x, i) => (
+          <Row key={x.title} first={i === 0} title={x.title} subtitle={x.subtitle} onPress={() => onChoose(x)} />
+        ))}
       </View>
     </Sheet>
   );

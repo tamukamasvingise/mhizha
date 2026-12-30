@@ -2,6 +2,7 @@ import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HowThisWorks } from '../../help/HowThisWorks';
 import { longDate, today } from '../../dates';
+import { openDraftAt } from '../../documents';
 import { useDocuments } from '../../documents/screens/common';
 import { useProblems } from '../../ui/problems';
 import { WriteOffSheet } from '../../corrections/screens/CorrectionParts';
@@ -117,9 +118,7 @@ export function ReviewScreen({ nav }: { nav: Nav }) {
         nav.open(action.sub);
         return;
       case 'make-invoice': {
-        const draftId = d.newInvoice(action.customerId);
-        d.setJob(draftId, action.jobId);
-        nav.open({ screen: 'invoice-step', step: 'lines', id: draftId });
+        openDraftAt(nav, d.startDraft('INV', action).id, 'lines', 'lines');
         return;
       }
       case 'call':

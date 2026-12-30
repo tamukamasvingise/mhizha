@@ -71,6 +71,30 @@ describe('a Draft Invoice', () => {
     expect(db.get('SELECT number FROM document WHERE id = ?', [id])?.number).toBeNull();
   });
 
+  it('starts with the Customer and their one open Job, or no Job when there are none or several to pick from', () => {
+    const made = d.startDraft('QUO', { customerId: tendai });
+    expect(made.jobId).toBe(kitchen);
+    expect(d.draft(made.id)).toMatchObject({ type: 'QUO', customerId: tendai, jobId: kitchen });
+    const geyser = p.addJob(tendai, { title: 'Geyser', siteId: p.sites(tendai)[0]!.id });
+    expect(d.startDraft('INV', { customerId: tendai }).jobId).toBeNull();
+    expect(d.startDraft('INV', { customerId: tendai, jobId: geyser }).jobId).toBe(geyser);
+  });
+
+  it('leaves no Draft behind when the Job given is another Customer\'s', () => {
+    const other = p.addCustomer({
+      kind: 'person', name: 'Rudo', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
+    });
+    expect(problems(() => d.startDraft('INV', { customerId: other, jobId: kitchen })).job).toBeTruthy();
+    expect(d.list({ filter: 'all' })).toEqual([]);
+  });
+
+  it('chooses the one open Job only for a Draft with none', () => {
+    const id = d.newInvoice(tendai);
+    expect(d.chooseOnlyJob(id)).toBe(true);
+    expect(d.chooseOnlyJob(id)).toBe(false);
+    expect(d.draft(id).jobId).toBe(kitchen);
+  });
+
   it('copies name, unit and price from the Price list, and the copy can be changed on the Document', () => {
     const item = addPriceItem(db, { name: 'Socket outlet', unit: 'each', unitPrice: '12.50' });
     if (!item.ok) throw new Error('item');

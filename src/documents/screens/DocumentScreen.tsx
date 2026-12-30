@@ -17,9 +17,8 @@ import { List, Row, Section } from '../../ui/forms';
 import { Button, SubTopBar, styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, size, space, type } from '../../ui/tokens';
-import type { Documents, Issued } from '..';
+import { openDraftAt, type Documents, type Issued } from '..';
 import type { Db } from '../../db';
-import { invoiceSteps } from '../../navigation';
 import { appliedWords, isBad, STATUS_WORDS, useDocuments } from './common';
 import { QuotationScreen } from './QuotationScreen';
 
@@ -85,7 +84,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
 
         {inv.cancelled ? <CancelledNotice cancelled={inv.cancelled} nav={nav} /> : null}
         {left > 0 ? (
-          <Button primary label="Record Payment" onPress={() => nav.open({ screen: 'payment', customerId: inv.customerId, invoiceId: id })} />
+          <Button primary label="Record Payment" onPress={() => nav.open({ screen: 'payment', customerId: inv.customerId, startsOn: { kind: 'invoice', id } })} />
         ) : null}
         {left > 0 ? <CreditOffer invoiceId={id} customerName={f.customer.name} nav={nav} /> : null}
         {!inv.cancelled ? <WriteOffNotice toId={id} onChanged={refresh} /> : null}
@@ -155,7 +154,7 @@ function InvoiceScreen({ id, nav }: { id: string; nav: Nav }) {
           setSheet(null);
           refresh();
           // The replacement opens at its lines, with the steps before behind it.
-          if (draftId) for (const step of invoiceSteps.slice(0, 3)) nav.open({ screen: 'invoice-step', step, id: draftId });
+          if (draftId) openDraftAt(nav, draftId, 'lines');
         }}
       />
     </View>

@@ -4,6 +4,7 @@ import { amountText, formatUsd, type Cents, type PaymentMethod } from '../../cor
 import { longDate, shortDate } from '../../dates';
 import { customerOwes } from '../../ledger';
 import { useProblems } from '../../ui/problems';
+import type { PaymentStart } from '../../navigation';
 import { usePeople, type Nav } from '../../people/screens/common';
 import { useSignatureFirst } from '../../setup/screens/SignatureAsk';
 import { useDb } from '../../shell/Records';
@@ -36,10 +37,10 @@ export function usePayments() {
   return useMemo(() => payments(db, Date.now), [db]);
 }
 
-/** New Payment: picks the Customer first when none is given. From a Quotation, its Deposit is ticked; from an Invoice, only that Invoice, with what is left to pay filled in. `reentry` enters again that Receipt number after a Restore. */
-export function PaymentScreen({ customerId, quotationId, invoiceId, reentry, nav }: { customerId?: string; quotationId?: string; invoiceId?: string; reentry?: number; nav: Nav }) {
+/** New Payment: picks the Customer first when none is given. `startsOn` is all that is ticked; for an Invoice, what is left to pay is filled in too. `reentry` enters again that Receipt number after a Restore. */
+export function PaymentScreen({ customerId, startsOn, reentry, nav }: { customerId?: string; startsOn?: PaymentStart; reentry?: number; nav: Nav }) {
   return customerId ? (
-    <PaymentForm customerId={customerId} quotationId={quotationId} invoiceId={invoiceId} reentry={reentry} nav={nav} />
+    <PaymentForm customerId={customerId} startsOn={startsOn} reentry={reentry} nav={nav} />
   ) : (
     <PickCustomer reentry={reentry} nav={nav} />
   );
@@ -99,7 +100,7 @@ function PickCustomer({ reentry, nav }: { reentry?: number; nav: Nav }) {
   );
 }
 
-function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { customerId: string; quotationId?: string; invoiceId?: string; reentry?: number; nav: Nav }) {
+function PaymentForm({ customerId, startsOn, reentry, nav }: { customerId: string; startsOn?: PaymentStart; reentry?: number; nav: Nav }) {
   const again = useReentry('REC', reentry);
   const [issueDate, setIssueDate] = useState('');
   // Entered again: the number may have been a "Credit applied" Receipt, which received no money.
@@ -145,14 +146,14 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
   const deposits = payables.filter((x) => x.kind === 'deposit');
   const shownMethods = pay.methods().filter((m) => !m.hidden);
   // From an Invoice: only that one, for what is left to pay. The amount follows what is ticked until the User types one.
-  const from = owing.find((o) => o.id === invoiceId);
+  const fillsAmount = startsOn?.kind === 'invoice';
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
   const [dateReceived, setDateReceived] = useState(today);
   const [method, setMethod] = useState<PaymentMethod>(shownMethods[0]?.code ?? 'cash');
   const [other, setOther] = useState('');
-  // Otherwise open Invoices are ticked; Deposits only when nothing is owed. From a Quotation, only its Deposit.
+  // Started on one Invoice or Deposit, only that is ticked. Otherwise open Invoices are; Deposits only when nothing is owed.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(
-    () => new Set(from ? [from.id] : quotationId ? [quotationId] : (owing.length > 0 ? owing : deposits).map((o) => o.id)),
+    () => new Set(startsOn ? [startsOn.id] : (owing.length > 0 ? owing : deposits).map((o) => o.id)),
   );
   const [changed, setChanged] = useState<Readonly<Record<string, Cents>>>({});
   const [separate, setSeparate] = useState(false);
@@ -162,7 +163,7 @@ function PaymentForm({ customerId, quotationId, invoiceId, reentry, nav }: { cus
   // With one thing owed the form says "Pays INV-0012 · Change" instead of listing it.
   const pays = again ? null : paysLine(payables);
   const [listing, setListing] = useState(false);
-  const amountShown = typedAmount ?? (from ? amountToFill(payables, ticked, changed) : '');
+  const amountShown = typedAmount ?? (fillsAmount ? amountToFill(payables, ticked, changed) : '');
   const leave = useAskBeforeLeaving({ issueDate, asCredit, amountShown, dateReceived, method, other, ticked, changed, separate }, nav.back);
   const more = useMoreDetails({
     groups: [{ name: 'separate receipts', summary: separate ? 'Separate receipts' : '', fields: [{ key: 'separate', label: 'Separate receipts' }] }],
