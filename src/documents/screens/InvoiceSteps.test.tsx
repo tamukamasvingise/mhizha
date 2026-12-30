@@ -53,6 +53,8 @@ describe('issuing an Invoice through the steps', () => {
     await fireEvent.press(screen.getByText('Tendai Moyo'));
     // With one open Job it is chosen, and the steps go on to the lines.
     expect(top()).toMatchObject({ screen: 'invoice-step', step: 'lines' });
+    // The Job step was skipped, so the lines say which Job they are for.
+    expect(screen.getByText('Tendai Moyo · Kitchen rewiring')).toBeTruthy();
     expect(screen.getByText('No lines yet. Add what you are charging for: labour, materials, call-out.')).toBeTruthy();
 
     await press('Type a line');

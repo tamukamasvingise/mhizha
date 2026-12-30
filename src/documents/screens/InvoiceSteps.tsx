@@ -381,6 +381,10 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   };
   return (
     <View style={styles.group}>
+      {/* The Job may have been chosen for the User (one open Job), its step skipped. */}
+      {draft.jobId ? (
+        <Text style={[parts.body, { color: c.label }]}>{`${p.customer(draft.customerId).name} · ${p.job(draft.jobId).title}`}</Text>
+      ) : null}
       {draft.lines.length > 0 ? (
         <List>
           {draft.lines.map((l, i) => {
