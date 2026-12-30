@@ -12,8 +12,10 @@
 
 **Status:** in progress
 
-- [ ] After switching, the launch check confirms the phone's mode, retries once, and fails with a named reason if it still did not switch
+- [x] After switching, the launch check confirms the phone's mode, retries once, and fails with a named reason if it still did not switch
 - [ ] Three runs in a row of the Android 10 emulator job pass with the dark checks on a dark phone (`Night mode: yes` in the log)
 - [ ] Typecheck, all tests, the launch check and smoke run pass
 
 ## Comments
+
+- 2026-12-30: `set_night` now checks the phone's mode after every switch, restarts the emulator at most twice, and then passes or fails one check, "dark: the phone switched to dark mode" (the same for light). When it fails, the page colour check is marked SKIPPED; the other checks do not depend on the mode, so they still run. Two likely causes seen in the code, not confirmed on an emulator: the old system still answers "boot completed" just after `adb reboot`, so the script could go on before the restart (it now waits for a new boot ID), and a restart straight after writing the setting can lose it (it now waits 3 s first). Every new wait has a limit. Tested in `src/ci/launchCheckNight.test.ts` with a stand-in `adb`. The three emulator runs in GitHub Actions are still to do.
