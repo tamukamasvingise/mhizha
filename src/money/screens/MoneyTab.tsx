@@ -50,6 +50,7 @@ export function MoneyTab({ onReview, top }: { onReview: () => void; top?: ReactN
     return (
       <TabList
         top={top}
+        clearOfNew={false}
         header={
           <>
             <EmptyState title={t.empty.title} body={t.empty.body} />
@@ -76,6 +77,7 @@ export function MoneyTab({ onReview, top }: { onReview: () => void; top?: ReactN
   return (
     <TabList
       top={top}
+      clearOfNew={false}
       header={
         <>
           <Choice label="Dates" options={CHOICES} value={pick} onChange={setPick} />

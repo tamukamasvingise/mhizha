@@ -39,6 +39,7 @@ import {
   current,
   layers,
   leaveDraft,
+  newButtons,
   newChoices,
   open,
   openPage,
@@ -54,7 +55,7 @@ import {
 } from '../navigation';
 
 // The app shell: top bar with the Mhizha mark and Settings, the current tab,
-// the New button and the four bottom tabs.
+// its New button (none on Money) and the four bottom tabs.
 
 export function Shell() {
   const [place, setPlace] = useState<Place>(start);
@@ -220,6 +221,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   }
 
   const tab = tabs.find((t) => t.id === place.tab) ?? tabs[0]!;
+  const newButton = newButtons[tab.id];
   const banner = <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />;
 
   return (
@@ -252,7 +254,12 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : (
           <MoneyTab top={banner} onReview={() => nav.open({ screen: 'review' })} />
         )}
-        <NewButton onPress={() => setNewOpen(true)} />
+        {newButton ? (
+          <NewButton
+            label={newButton.label}
+            onPress={() => (newButton.opens === 'sheet' ? setNewOpen(true) : nav.open(newButton.opens))}
+          />
+        ) : null}
       </View>
       <TabBar current={place.tab} onSelect={(id) => setPlace(selectTab(place, id))} bottom={insets.bottom} />
       <NewSheet
@@ -311,12 +318,12 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
   );
 }
 
-function NewButton({ onPress }: { onPress: () => void }) {
+function NewButton({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColours();
   return (
     <Tappable
       accessibilityRole="button"
-      accessibilityLabel="New Quotation, Invoice, Payment or Customer"
+      accessibilityLabel={label}
       onPress={onPress}
       style={[local.fab, { backgroundColor: c.primary }]}
     >

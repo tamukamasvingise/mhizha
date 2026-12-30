@@ -53,8 +53,21 @@ export const tabs: readonly Tab[] = [
   },
 ];
 
-/** What the New button offers, in this order. */
+/** What the New sheet offers, in this order. */
 export const newChoices = ['Quotation', 'Invoice', 'Payment', 'Customer'] as const;
+
+/** A tab's New button: `label` is what a screen reader says it offers; it opens the New sheet, or `opens` straight away. */
+export type NewButton = { label: string; opens: 'sheet' | Sub };
+
+const newSheet: NewButton = { label: 'New Quotation, Invoice, Payment or Customer', opens: 'sheet' };
+
+/** What New does on each tab. Money has none until it has actions of its own. */
+export const newButtons: Readonly<Record<TabId, NewButton | null>> = {
+  home: newSheet,
+  customers: { label: 'New Customer', opens: { screen: 'customer-form' } },
+  documents: newSheet,
+  money: null,
+};
 
 /** The pages reached from Settings. `business` (Set up your Business), `you`, `look` and `payment` are the Finish setting up card's items; `name` and `contact` are Your business's own pages. */
 export type SettingsPage = 'business' | 'name' | 'contact' | 'you' | 'look' | 'payment' | 'numbers' | 'validity' | 'start' | 'period' | 'opening' | 'presales';
