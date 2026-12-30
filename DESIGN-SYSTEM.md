@@ -8,7 +8,7 @@ Expo SDK 58, React Native, TypeScript. Phone only, portrait. Styles are React Na
 
 - Tokens: `src/ui/tokens.ts`, read through `useColours()` in `src/ui/theme.ts`.
 - Light and dark: `useColorScheme()` follows the phone. No in-app switch.
-- Checks: the token contrast test on every push, and the emulator launch check, which dumps each screen's accessibility tree and screenshots it in light and dark at 720x1280 (`scripts/ci/launch-check.sh`, artifacts `launch-check-*`).
+- Checks: the token contrast test on every push, and the emulator launch check, which dumps each screen's accessibility tree and screenshots it in light and dark at 720x1280 (`scripts/ci/launch-check.sh`, artifacts `launch-check-*`). It ends by checking the tab names at the largest system text and display size.
 
 ## Theme: one orange accent on greys
 

@@ -319,3 +319,56 @@ page_is() {
   elif [ "$2" = light ] && [ "$r" -gt 192 ]; then pass "$2: page is light ($rgb)";
   else fail "$2: page colour follows the phone (got $rgb)"; fi
 }
+
+# phone_sizes: the phone's own density, its width and its height in pixels, as "d w h".
+phone_sizes() {
+  local d s
+  d=$(timeout 10 adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
+  s=$(timeout 10 adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: //p')
+  echo "$d ${s/x/ }"
+}
+
+# Put the text size back to $FONT_WAS and the display size to the phone's own.
+restore_sizes() {
+  if [ -z "$FONT_WAS" ] || [ "$FONT_WAS" = null ]; then timeout 10 adb shell settings delete system font_scale >/dev/null
+  else timeout 10 adb shell settings put system font_scale "$FONT_WAS"; fi
+  timeout 10 adb shell wm density reset
+}
+
+# tab_names_at_largest: Home at the largest text and display size this Android
+# offers, as home-largest: every tab name must be there, inside the screen and
+# on one line (tab_names.py). Both sizes are put back before anything is
+# judged, and by the exit trap if the script is stopped before that. About 15 s.
+tab_names_at_largest() {
+  local what='largest text and display' api font density physical width height took why until
+  api=$(timeout 10 adb shell getprop ro.build.version.sdk | tr -d '\r')
+  # Settings offers text up to 200% from Android 14 on, 130% before.
+  font=1.3; [ "${api:-0}" -ge 34 ] && font=2.0
+  read -r physical width height <<< "$(phone_sizes)"
+  if [ -z "$height" ]; then fail "$what: the phone's own sizes can be read"; return; fi
+  # Its largest display size: 1.5 times the phone's own density, but never
+  # leaving less than 320 dp across.
+  density=$(( (width < height ? width : height) / 2 ))
+  [ "$density" -gt $((physical * 3 / 2)) ] && density=$((physical * 3 / 2))
+  [ "$density" -lt "$physical" ] && density=$physical
+  FONT_WAS=$(timeout 10 adb shell settings get system font_scale | tr -d '\r')
+  trap restore_sizes EXIT
+  timeout 10 adb shell settings put system font_scale "$font"
+  timeout 10 adb shell wm density "$density"
+  took="$(timeout 10 adb shell settings get system font_scale | tr -d '\r') $(timeout 10 adb shell wm density | tr -d '\r' | tail -1 | grep -o '[0-9]*$')"
+  sleep 2
+  launch
+  until=$((SECONDS + 30))
+  while [ "$SECONDS" -lt "$until" ]; do
+    timeout 10 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 10 adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'content-desc="Customers"' && break
+    sleep 1
+  done
+  capture home-largest
+  restore_sizes
+  trap - EXIT
+  if [ "$took" != "$font $density" ]; then fail "$what: the phone took the sizes (wanted $font $density, got $took)"; return; fi
+  if why=$(python3 -I "$CI_SCRIPTS/tab_names.py" "$OUT/home-largest.xml" "$density" "$width" "$height"); then
+    pass "$what: all four tab names on one line (text $font times, density $density)"
+  else fail "$what: all four tab names on one line ($why)"; fi
+}

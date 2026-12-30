@@ -16,8 +16,9 @@
 # quick start and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, times Home, Documents and
-# recording a Payment over the large sample, and screenshots every screen for
-# the UI review. Usage: launch-check.sh <apk> <results folder>
+# recording a Payment over the large sample, checks the tab names at the largest
+# text and display size, and screenshots every screen for the UI review.
+# Usage: launch-check.sh <apk> <results folder>
 # Exits non-zero if any check fails; summary.md says which.
 set -uo pipefail
 
@@ -870,6 +871,10 @@ adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
 # signal 35 and carries on; only a Java crash or another signal is a crash.
 if grep -B1 -A8 -E "Process: $PKG|>>> $PKG <<<" "$OUT/crash-logcat.txt" | grep -E 'FATAL EXCEPTION|signal [0-9]+' | grep -qv 'signal 35 '; then
   fail "no crash"; else pass "no crash"; fi
+
+note ""
+note "## Tab names at the largest text and display size"
+tab_names_at_largest
 
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
 exit $FAILED
