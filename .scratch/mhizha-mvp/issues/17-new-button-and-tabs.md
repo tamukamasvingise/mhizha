@@ -38,3 +38,11 @@
   - Home's Record Payment on an overdue Invoice and the Review's "Payment received" also start on that one Invoice, as Home's row does the same as the record's own screen.
   - Pressing the primary button, the New button or a tab showed nothing before; each now changes colour at once (new token `primaryPressed`).
   - Help says to tap New on Home, as New no longer offers the same on every tab.
+- 2026-12-30: After the code review:
+  - The amount filled in from an Invoice now follows what is ticked until the User types one. Before, ticking an older Invoice moved the money to it. An amount changed on one item, and a ticked Deposit, count too. A typed amount is never changed.
+  - The lines step names its Customer and Job, as the Job step may have been skipped.
+  - `Tappable` fades to 60% while pressed unless it has its own pressed style, so links, choices, switches and the toast's action show a tap too.
+  - Tab names shrink to 80% at most, as titles do (it was 70%).
+  - One place each for starting a Draft (`startDraft`), opening it with its earlier steps behind (`openDraftAt`), what a Payment starts on (`startsOn`) and what New offers (`newChoices`).
+  - The launch check now ends on Home at the largest text and display size and fails when a tab name is missing, off the screen or on two lines (`home-largest` screenshot). Its judging is tested on sample screens; it has not run on an emulator yet, so that box stays open. A name cut short with "..." can only be seen in the screenshot.
+  - Typecheck, lint and all tests pass; the launch check and smoke run are still to run.
