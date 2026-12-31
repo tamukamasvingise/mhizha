@@ -4,6 +4,7 @@ import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mark } from '../ui/Icon';
 import { CustomersTab } from '../people/screens/CustomersTab';
+import { documents } from '../documents';
 import { DocumentsTab, HomeTab } from '../documents/screens/Tabs';
 import { SubScreen } from '../people/screens/SubScreen';
 import { priceItemCount } from '../prices/priceList';
@@ -42,6 +43,7 @@ import {
   newChoices,
   newLabel,
   open,
+  openDrafts,
   openPage,
   openSettingsPage,
   replace,
@@ -105,6 +107,14 @@ export function Shell() {
     });
     return () => sub.remove();
   }, []);
+
+  // A Draft whose steps have all closed goes if nothing was put in it.
+  const drafts = useRef<string[]>([]);
+  useEffect(() => {
+    const left = drafts.current.filter((id) => !openDrafts(place).includes(id));
+    drafts.current = openDrafts(place);
+    for (const id of left) documents(db, Date.now).deleteIfEmpty(id);
+  }, [db, place]);
 
   // Every screen Back returns to stays open underneath, as it was (typing and
   // scroll included), hidden and its sheets closed, until it is on top again.

@@ -152,6 +152,32 @@ describe('a Draft Invoice', () => {
     expect(d.list()).toEqual([]);
     expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).not.toBeNull();
   });
+
+  it('goes when left with nothing in it but its Customer and Job, leaving a marker', () => {
+    const { customerId, jobId } = d.draft(readyDraft());
+    const id = d.newInvoice(customerId);
+    d.setJob(id, jobId!);
+    d.deleteIfEmpty(id);
+    expect(d.list().map((x) => x.id)).not.toContain(id);
+    expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).not.toBeNull();
+    d.deleteIfEmpty(id); // already gone: nothing to do
+  });
+
+  it('stays when left with a line, a detail or terms, or when entered again; an issued one is left alone', () => {
+    const lined = readyDraft();
+    const { customerId } = d.draft(lined);
+    const detailed = d.newInvoice(customerId);
+    d.setDetails(detailed, { dueDate: null, orderNo: 'PO 7' });
+    const terms = d.newQuotation(customerId);
+    d.setTerms(terms, { validUntil: null, depositAsked: null, leadTime: '2 weeks' });
+    const again = d.newInvoice(customerId);
+    db.update('document', again, { reentry_number: 40 });
+    const issued = readyDraft();
+    d.issue(issued);
+    const all = [lined, detailed, terms, again, issued];
+    for (const id of all) d.deleteIfEmpty(id);
+    for (const id of all) expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).toBeNull();
+  });
 });
 
 describe('issuing an Invoice', () => {

@@ -27,7 +27,7 @@ export const tutorials: readonly HelpTopic[] = [
       'Add the lines: pick items from your Price list or type your own, with how many and the price.',
       'Check the totals. Valid until, Deposit asked and Discount are under More details. Tap Issue; the first time, draw your signature.',
       'Share the PDF with the Customer, by WhatsApp or email.',
-      'Until you issue it, a Quotation is a Draft: you can change it or delete it.',
+      'Until you issue it, a Quotation is a Draft: you can change it or delete it. One you leave with nothing in it is not kept.',
     ],
   },
   {

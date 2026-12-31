@@ -278,6 +278,23 @@ export function drafts(k: Rows) {
       touch(id, { deleted_at: new Date(clock()).toISOString() });
     },
 
+    /**
+     * Deletes a Draft the User left with nothing in it but its Customer and Job,
+     * as deleteDraft. A Draft with a line or a detail stays, and so does one made
+     * from another Document or entered again. Anything else is left alone.
+     */
+    deleteIfEmpty(id: string) {
+      const empty = db.get(
+        `SELECT 1 AS x FROM document d WHERE d.id = ? AND d.number IS NULL AND d.deleted_at IS NULL
+         AND d.revises_id IS NULL AND d.quotation_id IS NULL AND d.replaces_id IS NULL AND d.reentry_number IS NULL
+         AND d.discount_kind IS NULL AND d.order_no = '' AND d.due_date IS NULL
+         AND d.valid_until IS NULL AND d.deposit_asked IS NULL AND d.lead_time = ''
+         AND NOT EXISTS (SELECT 1 FROM document_line l WHERE l.document_id = d.id AND l.deleted_at IS NULL)`,
+        [id],
+      );
+      if (empty) self.deleteDraft(id);
+    },
+
     /** The number this Draft gets when issued: a Revision keeps its Quotation's number with the next Rev. */
     numberFor(id: string): string {
       const r = draftRow(id);

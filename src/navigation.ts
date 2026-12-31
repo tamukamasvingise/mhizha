@@ -168,6 +168,11 @@ export function leaveDraft(from: Place, id: string, then?: Sub): Place {
   return withSubs(from, then ? [...kept, then] : kept);
 }
 
+/** The Drafts with a step open at this place. */
+export function openDrafts(place: Place): string[] {
+  return [...new Set((place.subs ?? []).flatMap((s) => (s.screen === 'invoice-step' && s.id !== undefined ? [s.id] : [])))];
+}
+
 /** The sub screen on top, or null when a tab or Settings shows. */
 export function current(place: Place): Sub | null {
   return place.subs?.at(-1) ?? null;
