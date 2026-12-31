@@ -17,13 +17,31 @@ fail() {
   note "- **FAIL: $1**"
   FAILED=1
   STREAK=$((STREAK + 1))
+  if android_crashed; then
+    note ""
+    note "Stopped: Android crashed. The emulator's own system died, so the failure above and anything after it say little about the app. Run the job again; if it happens again at the same step, look at crash-logcat.txt."
+    stop_now
+  fi
   if [ "$STREAK" -ge "$MAX_STREAK" ]; then
     note ""
     note "Stopped: $MAX_STREAK checks failed in a row, so the app is no longer where the script expects it. The first of them is the one to look at."
-    adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
-    [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
-    exit 1
+    stop_now
   fi
+}
+
+# android_crashed: Android itself died since the phone started, not just the
+# app: a DeadSystemException in the crash log, or its keyboard service gone.
+# A phone that does not answer is not counted as crashed.
+android_crashed() {
+  adb logcat -d -b crash 2>/dev/null | grep -c 'DeadSystem' | grep -qv '^0$' && return 0
+  adb shell service check input_method 2>/dev/null | grep -q 'not found'
+}
+
+# Keep the crash log and the summary, and end the run as failed.
+stop_now() {
+  adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+  exit 1
 }
 
 # Dump the screen's accessibility tree to $OUT/<name>.xml and screenshot it.

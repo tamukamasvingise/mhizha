@@ -10,6 +10,8 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 - A ticket's branch is its file name without `.md`: `<NN>-<slug>`, for example `20-dark-mode-check-on-android-10`. The `**Branch:**` line names it. Older tickets keep the `build/...` names they were merged under.
+- The pull request that does a ticket's work also sets its `Status:` and ticks its boxes. `done` means every box is ticked, or a comment says why one is not.
+- A pull request that only adds or edits tickets has a title starting "Add ticket" or "Update ticket", so it doesn't read as the fix.
 
 ## When a skill says "publish to the issue tracker"
 

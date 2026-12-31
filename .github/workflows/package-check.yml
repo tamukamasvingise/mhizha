@@ -1,0 +1,26 @@
+# The package check, every day: `pnpm audit` sends the package list to npm and
+# fails on a known problem, so a new one shows here and not on an unrelated pull
+# request (ci.yml checks pull requests that change a package). GitHub emails a
+# failed run to whoever last changed the schedule below, and stops the schedule
+# after 60 days without a commit: turn it on again on the Actions page.
+name: Package check
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - run: pnpm audit

@@ -55,3 +55,21 @@ describe('CI on a change to notes alone', () => {
     expect(notesOnly([])).toBe(false);
   });
 });
+
+describe('the package check', () => {
+  /** The pattern the changes job uses for a file that sets the packages. */
+  const packages = () => new RegExp(job('changes').match(/grep -qE '([^']+)'/)![1]!);
+
+  it('is skipped only on a pull request that changes no package file', () => {
+    expect(job('changes')).toContain('[ "$GITHUB_EVENT_NAME" = pull_request ] && ! echo "$files" | grep -qE');
+    expect(job('checks')).toMatch(/- run: pnpm audit\n\s+if: needs\.changes\.outputs\.packages-same != 'true'/);
+    for (const f of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) expect(packages().test(f)).toBe(true);
+    for (const f of ['src/app.tsx', 'docs/package.json.md', '.github/workflows/ci.yml']) expect(packages().test(f)).toBe(false);
+  });
+
+  it('runs every day', () => {
+    const daily = readFileSync(join(root, '.github/workflows/package-check.yml'), 'utf8');
+    expect(daily).toMatch(/cron: '\d+ \d+ \* \* \*'/);
+    expect(daily).toContain('- run: pnpm audit');
+  });
+});
