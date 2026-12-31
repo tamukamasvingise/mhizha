@@ -53,11 +53,36 @@ export const tabs: readonly Tab[] = [
   },
 ];
 
-/** What the New button offers, in this order. */
-export const newChoices = ['Quotation', 'Invoice', 'Payment', 'Customer'] as const;
+/** One thing New makes: its row on the New sheet, and the screen it opens. */
+export type NewChoice = { title: string; subtitle: string; opens: Sub };
+
+const newCustomer: NewChoice = { title: 'Customer', subtitle: 'A person or organisation you work for', opens: { screen: 'customer-form' } };
+const everything: readonly NewChoice[] = [
+  { title: 'Quotation', subtitle: 'Offer a price for a Job', opens: { screen: 'invoice-step', step: 'who', type: 'QUO' } },
+  { title: 'Invoice', subtitle: 'Invoice a Customer for a Job', opens: { screen: 'invoice-step', step: 'who' } },
+  { title: 'Payment', subtitle: 'Money a Customer paid you, with its Receipt', opens: { screen: 'payment' } },
+  newCustomer,
+];
+
+/** What New offers on each tab, in order: one choice opens straight away, more open the New sheet. Money has no New button until it has actions of its own. */
+export const newChoices: Readonly<Record<TabId, readonly NewChoice[]>> = {
+  home: everything,
+  customers: [newCustomer],
+  documents: everything,
+  money: [],
+};
+
+/** What a screen reader says the New button offers: "New Quotation, Invoice, Payment or Customer". */
+export function newLabel(choices: readonly NewChoice[]): string {
+  const titles = choices.map((x) => x.title);
+  return `New ${[titles.slice(0, -1).join(', '), titles.at(-1)].filter(Boolean).join(' or ')}`;
+}
 
 /** The pages reached from Settings. `business` (Set up your Business), `you`, `look` and `payment` are the Finish setting up card's items; `name` and `contact` are Your business's own pages. */
 export type SettingsPage = 'business' | 'name' | 'contact' | 'you' | 'look' | 'payment' | 'numbers' | 'validity' | 'start' | 'period' | 'opening' | 'presales';
+
+/** The one Invoice, or the Deposit on one Quotation (`id` is the Quotation), a Payment starts on. */
+export type PaymentStart = { kind: 'invoice' | 'deposit'; id: string };
 
 /** A screen opened over a tab, with a back button and no tabs or New button. */
 export type Sub =
@@ -73,8 +98,8 @@ export type Sub =
   | { screen: 'document'; id: string }
   /** A Draft's pages as they would print, marked DRAFT. */
   | { screen: 'preview'; id: string }
-  /** Recording a Payment; it asks who paid when `customerId` is not given. `reentry`: entering again that Receipt number after a Restore. */
-  | { screen: 'payment'; customerId?: string; quotationId?: string; reentry?: number }
+  /** Recording a Payment; it asks who paid when `customerId` is not given. `startsOn`: the one thing it starts on. `reentry`: entering again that Receipt number after a Restore. */
+  | { screen: 'payment'; customerId?: string; startsOn?: PaymentStart; reentry?: number }
   /** Paying back a Deposit or Credit held for the Customer; `quotationId` picks that Quotation's Deposit. `reentry`: entering again that Refund number after a Restore, asking who first when `customerId` is not given. */
   | { screen: 'refund'; customerId?: string; quotationId?: string; reentry?: number }
   /** The Review of the latest Accounting period that has ended. */
@@ -141,6 +166,11 @@ export function leaveDraft(from: Place, id: string, then?: Sub): Place {
     (s) => !(s.screen === 'invoice-step' && (s.id === id || s.id === undefined)) && !(s.screen === 'preview' && s.id === id),
   );
   return withSubs(from, then ? [...kept, then] : kept);
+}
+
+/** The Drafts with a step open at this place. */
+export function openDrafts(place: Place): string[] {
+  return [...new Set((place.subs ?? []).flatMap((s) => (s.screen === 'invoice-step' && s.id !== undefined ? [s.id] : [])))];
 }
 
 /** The sub screen on top, or null when a tab or Settings shows. */

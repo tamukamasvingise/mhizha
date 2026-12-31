@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-08-shorter-document-forms
 
-**Status:** in review
+**Status:** done
 
 - [x] Job step: no Jobs opens on "What is the work?"; one open Job is chosen and shown on Check and issue; Site asked only with two or more Sites
 - [x] Invoice line and Price list item: Unit behind More details; Quantity starts at 1

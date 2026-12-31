@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-01-data-changes
 
-**Status:** in review
+**Status:** done
 
 - [x] A User record: name, phone list, position (optional), signature
 - [x] The signature is read from the User, not the Business; PDFs still find it

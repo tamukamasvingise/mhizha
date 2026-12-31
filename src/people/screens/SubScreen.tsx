@@ -34,7 +34,7 @@ export function SubScreen({ sub, nav }: { sub: Sub; nav: Nav }) {
     case 'preview':
       return <PreviewScreen id={sub.id} nav={nav} />;
     case 'payment':
-      return <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} reentry={sub.reentry} nav={nav} />;
+      return <PaymentScreen customerId={sub.customerId} startsOn={sub.startsOn} reentry={sub.reentry} nav={nav} />;
     case 'refund':
       return <RefundScreen customerId={sub.customerId} quotationId={sub.quotationId} reentry={sub.reentry} nav={nav} />;
     case 'review':

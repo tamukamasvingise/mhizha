@@ -176,15 +176,15 @@ function WhoStep({ draft, kind, reentry, nav }: { draft: Draft | null; kind: Kin
       nav.open({ screen: 'invoice-step', step: 'job', id });
       return;
     }
-    const id = draft ? draft.id : kind === 'QUO' ? d.newQuotation(customerId) : d.newInvoice(customerId);
-    if (draft) d.setCustomer(draft.id, customerId);
-    else nav.replace({ screen: 'invoice-step', step: 'who', id });
-    // With exactly one open Job, it is chosen and the Job step is skipped; Check and issue shows it.
-    const choice = draft?.reentry ? null : jobStepChoice(p.jobs(customerId));
-    if (choice?.kind === 'one' && !d.draft(id).jobId) {
-      d.setJob(id, choice.jobId);
-      nav.open({ screen: 'invoice-step', step: 'lines', id });
-    } else nav.open({ screen: 'invoice-step', step: 'job', id });
+    // With exactly one open Job, it is chosen and the Job step is skipped; the lines step names it.
+    const goOn = (id: string, jobChosen: boolean) => nav.open({ screen: 'invoice-step', step: jobChosen ? 'lines' : 'job', id });
+    if (draft) {
+      d.setCustomer(draft.id, customerId);
+      return goOn(draft.id, d.chooseOnlyJob(draft.id));
+    }
+    const made = d.startDraft(kind, { customerId });
+    nav.replace({ screen: 'invoice-step', step: 'who', id: made.id });
+    goOn(made.id, made.jobId !== null);
   };
   if (all.length === 0)
     return (
@@ -381,6 +381,10 @@ function LinesStep({ draft, onChange }: { draft: Draft; onChange: () => void }) 
   };
   return (
     <View style={styles.group}>
+      {/* The Job may have been chosen for the User (one open Job), its step skipped. */}
+      {draft.jobId ? (
+        <Text style={[parts.body, { color: c.label }]}>{`${p.customer(draft.customerId).name} · ${p.job(draft.jobId).title}`}</Text>
+      ) : null}
       {draft.lines.length > 0 ? (
         <List>
           {draft.lines.map((l, i) => {

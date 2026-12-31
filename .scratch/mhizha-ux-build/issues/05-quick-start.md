@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-05-quick-start
 
-**Status:** in review
+**Status:** done
 
 - [x] Welcome, Your name and number, Restore from backup (new restore icon), App lock, Home; wording from the quick start ticket
 - [x] Name and phone both required; the Business takes them until set up

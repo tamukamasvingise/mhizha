@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-03-more-details
 
-**Status:** in review
+**Status:** done
 
 - [x] Row above the main button; grey line naming what's inside while empty
 - [x] Sheet titled More details with Done; group headings only for groups

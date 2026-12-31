@@ -4,6 +4,7 @@ import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mark } from '../ui/Icon';
 import { CustomersTab } from '../people/screens/CustomersTab';
+import { documents } from '../documents';
 import { DocumentsTab, HomeTab } from '../documents/screens/Tabs';
 import { SubScreen } from '../people/screens/SubScreen';
 import { priceItemCount } from '../prices/priceList';
@@ -11,7 +12,7 @@ import { PriceListScreen } from '../prices/screens/PriceListScreen';
 import { payments } from '../payments';
 import { PaymentMethodsScreen } from '../payments/screens/PaymentMethodsScreen';
 import { MoneyTab } from '../money/screens/MoneyTab';
-import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, shrinkThenWrap, styles as parts } from '../ui/parts';
+import { Covered, IconButton, Sheet, SubTopBar, Tappable, TopBar, TopBarTitle, tabName, styles as parts } from '../ui/parts';
 import { Row } from '../ui/forms';
 import { useColours } from '../ui/theme';
 import { elevation, lineHeight, radius, size, space, type } from '../ui/tokens';
@@ -40,13 +41,16 @@ import {
   layers,
   leaveDraft,
   newChoices,
+  newLabel,
   open,
+  openDrafts,
   openPage,
   openSettingsPage,
   replace,
   selectTab,
   start,
   tabs,
+  type NewChoice,
   type Place,
   type SettingsPage,
   type Sub,
@@ -54,7 +58,7 @@ import {
 } from '../navigation';
 
 // The app shell: top bar with the Mhizha mark and Settings, the current tab,
-// the New button and the four bottom tabs.
+// its New button (none on Money) and the four bottom tabs.
 
 export function Shell() {
   const [place, setPlace] = useState<Place>(start);
@@ -103,6 +107,14 @@ export function Shell() {
     });
     return () => sub.remove();
   }, []);
+
+  // A Draft whose steps have all closed goes if nothing was put in it.
+  const drafts = useRef<string[]>([]);
+  useEffect(() => {
+    const left = drafts.current.filter((id) => !openDrafts(place).includes(id));
+    drafts.current = openDrafts(place);
+    for (const id of left) documents(db, Date.now).deleteIfEmpty(id);
+  }, [db, place]);
 
   // Every screen Back returns to stays open underneath, as it was (typing and
   // scroll included), hidden and its sheets closed, until it is on top again.
@@ -220,6 +232,7 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
   }
 
   const tab = tabs.find((t) => t.id === place.tab) ?? tabs[0]!;
+  const choices = newChoices[tab.id];
   const banner = <CheckBanner onPress={() => setPlace(openPage(place, 'report'))} />;
 
   return (
@@ -252,27 +265,18 @@ function PlaceView({ place, setPlace }: { place: Place; setPlace: Dispatch<SetSt
         ) : (
           <MoneyTab top={banner} onReview={() => nav.open({ screen: 'review' })} />
         )}
-        <NewButton onPress={() => setNewOpen(true)} />
+        {choices.length > 0 ? (
+          <NewButton label={newLabel(choices)} onPress={() => (choices.length === 1 ? nav.open(choices[0]!.opens) : setNewOpen(true))} />
+        ) : null}
       </View>
       <TabBar current={place.tab} onSelect={(id) => setPlace(selectTab(place, id))} bottom={insets.bottom} />
       <NewSheet
         visible={newOpen}
+        choices={choices}
         onClose={() => setNewOpen(false)}
-        onCustomer={() => {
+        onChoose={(choice) => {
           setNewOpen(false);
-          nav.open({ screen: 'customer-form' });
-        }}
-        onInvoice={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'invoice-step', step: 'who' });
-        }}
-        onPayment={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'payment' });
-        }}
-        onQuotation={() => {
-          setNewOpen(false);
-          nav.open({ screen: 'invoice-step', step: 'who', type: 'QUO' });
+          nav.open(choice.opens);
         }}
       />
     </View>
@@ -296,14 +300,19 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
             accessibilityState={{ selected: on }}
             accessibilityLabel={t.label}
             onPress={() => onSelect(t.id)}
-            style={local.tab}
+            // The pill inside shows the press.
+            style={() => local.tab}
           >
-            <View style={[local.pill, on && { backgroundColor: c.sel }]}>
-              <Icon name={t.icon} colour={fg} />
-            </View>
-            <Text {...shrinkThenWrap} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
-              {t.label}
-            </Text>
+            {({ pressed }) => (
+              <>
+                <View style={[local.pill, on ? { backgroundColor: c.sel } : pressed && { backgroundColor: c.tint }]}>
+                  <Icon name={t.icon} colour={fg} px={size.tabIcon} />
+                </View>
+                <Text {...tabName} style={[parts.small, local.tabText, { color: fg, fontWeight: on ? '700' : '400' }]}>
+                  {t.label}
+                </Text>
+              </>
+            )}
           </Tappable>
         );
       })}
@@ -311,14 +320,14 @@ function TabBar({ current, onSelect, bottom }: { current: TabId; onSelect: (id: 
   );
 }
 
-function NewButton({ onPress }: { onPress: () => void }) {
+function NewButton({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColours();
   return (
     <Tappable
       accessibilityRole="button"
-      accessibilityLabel="New Quotation, Invoice, Payment or Customer"
+      accessibilityLabel={label}
       onPress={onPress}
-      style={[local.fab, { backgroundColor: c.primary }]}
+      style={({ pressed }) => [local.fab, { backgroundColor: pressed ? c.primaryPressed : c.primary }]}
     >
       <Icon name="plus" colour={c.primaryFg} px={size.iconS} />
       <Text style={[local.fabText, { color: c.primaryFg }]}>New</Text>
@@ -328,34 +337,22 @@ function NewButton({ onPress }: { onPress: () => void }) {
 
 function NewSheet({
   visible,
+  choices,
   onClose,
-  onCustomer,
-  onInvoice,
-  onPayment,
-  onQuotation,
+  onChoose,
 }: {
   visible: boolean;
+  choices: readonly NewChoice[];
   onClose: () => void;
-  onCustomer: () => void;
-  onInvoice: () => void;
-  onPayment: () => void;
-  onQuotation: () => void;
+  onChoose: (choice: NewChoice) => void;
 }) {
   const c = useColours();
   return (
     <Sheet visible={visible} title="Make something new" onClose={onClose}>
       <View style={[local.list, { borderColor: c.line }]}>
-        {newChoices.map((choice, i) =>
-          choice === 'Customer' ? (
-            <Row key={choice} first={i === 0} title="Customer" subtitle="A person or organisation you work for" onPress={onCustomer} />
-          ) : choice === 'Payment' ? (
-            <Row key={choice} first={i === 0} title="Payment" subtitle="Money a Customer paid you, with its Receipt" onPress={onPayment} />
-          ) : choice === 'Quotation' ? (
-            <Row key={choice} first={i === 0} title="Quotation" subtitle="Offer a price for a Job" onPress={onQuotation} />
-          ) : (
-            <Row key={choice} first={i === 0} title="Invoice" subtitle="Invoice a Customer for a Job" onPress={onInvoice} />
-          ),
-        )}
+        {choices.map((x, i) => (
+          <Row key={x.title} first={i === 0} title={x.title} subtitle={x.subtitle} onPress={() => onChoose(x)} />
+        ))}
       </View>
     </Sheet>
   );

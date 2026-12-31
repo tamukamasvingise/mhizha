@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-11-emulator-checks-and-spec
 
-**Status:** in review
+**Status:** done
 
 - [x] Quick start reaches Home with Restore offered
 - [x] From Home, a shared Invoice PDF with at most 4 typed fields (hard check, counted from Home; the quick start's 2 reported apart)

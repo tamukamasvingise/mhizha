@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-04-copy-rules-and-the-words-test
 
-**Status:** in review
+**Status:** done
 
 - [x] Words section in DESIGN-SYSTEM.md: tone, leads, hints, hints with numbers, messages, loss warnings, How this works
 - [x] The test reads leads and hints from screens and Help

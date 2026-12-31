@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-10-shortened-lines-and-help
 
-**Status:** in review
+**Status:** done
 
 - [x] Sections 1–7 of the copy-table in the app; errors end "Try again, or send a problem report."
 - [x] Get started tutorial first; Quotation, Invoice, Payment, Backup and Restore tutorials updated; the site still builds from the tutorials

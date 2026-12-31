@@ -4,6 +4,7 @@ import { formatUsd, isAccountingDate, lineAmount, type Cents, type Discount } fr
 import type { Row } from '../db';
 import { InputError } from '../core';
 import { depositHeld } from './deposits';
+import { jobStepChoice } from './jobStep';
 import type { PriceItem } from '../prices/priceList';
 import { todayAt } from '../dates';
 import type { DocumentType } from '../numbers';
@@ -115,6 +116,30 @@ export function drafts(k: Rows) {
     newQuotation(customerId: string): string {
       p.customer(customerId);
       return db.insert('document', { type: 'QUO', customer_id: customerId });
+    },
+
+    /**
+     * Starts a Draft with what is already known filled in: the Customer, and
+     * the Job given or else their one open Job. `jobId` is null when the User
+     * still has to pick one.
+     */
+    startDraft(type: 'INV' | 'QUO', known: { customerId: string; jobId?: string }): { id: string; jobId: string | null } {
+      return db.transaction(() => {
+        const id = type === 'QUO' ? self.newQuotation(known.customerId) : self.newInvoice(known.customerId);
+        if (known.jobId) self.setJob(id, known.jobId);
+        else self.chooseOnlyJob(id);
+        return { id, jobId: self.draft(id).jobId };
+      });
+    },
+
+    /** Gives a Draft with no Job its Customer's one open Job. Returns whether it did; never for one entered again, whose Job is on the Customer's copy. */
+    chooseOnlyJob(id: string): boolean {
+      const r = draftRow(id);
+      if (r.job_id != null || r.reentry_number != null) return false;
+      const choice = jobStepChoice(p.jobs(String(r.customer_id)));
+      if (choice.kind !== 'one') return false;
+      self.setJob(id, choice.jobId);
+      return true;
     },
 
     draft(id: string): Draft {
@@ -251,6 +276,23 @@ export function drafts(k: Rows) {
     deleteDraft(id: string) {
       draftRow(id);
       touch(id, { deleted_at: new Date(clock()).toISOString() });
+    },
+
+    /**
+     * Deletes a Draft the User left with nothing in it but its Customer and Job,
+     * as deleteDraft. A Draft with a line or a detail stays, and so does one made
+     * from another Document or entered again. Anything else is left alone.
+     */
+    deleteIfEmpty(id: string) {
+      const empty = db.get(
+        `SELECT 1 AS x FROM document d WHERE d.id = ? AND d.number IS NULL AND d.deleted_at IS NULL
+         AND d.revises_id IS NULL AND d.quotation_id IS NULL AND d.replaces_id IS NULL AND d.reentry_number IS NULL
+         AND d.discount_kind IS NULL AND d.order_no = '' AND d.due_date IS NULL
+         AND d.valid_until IS NULL AND d.deposit_asked IS NULL AND d.lead_time = ''
+         AND NOT EXISTS (SELECT 1 FROM document_line l WHERE l.document_id = d.id AND l.deleted_at IS NULL)`,
+        [id],
+      );
+      if (empty) self.deleteDraft(id);
     },
 
     /** The number this Draft gets when issued: a Revision keeps its Quotation's number with the next Rev. */

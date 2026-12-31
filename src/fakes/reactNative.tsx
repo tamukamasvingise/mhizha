@@ -5,7 +5,7 @@
 // name React Native gives it (View, Text, TextInput, RCTSwitch, Image), which is
 // what React Native Testing Library looks for, and keeps its props, so tests
 // find things by what the User sees and reads and press them the same way.
-import { createElement, useImperativeHandle, type ReactNode, type Ref } from 'react';
+import { createElement, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 
 type Props = Record<string, unknown> & { children?: ReactNode; ref?: Ref<unknown> };
 
@@ -22,11 +22,22 @@ export function pressBack(): boolean {
   return false;
 }
 
+/** Whether the phone is set to reduce motion, and who asked to be told when that changes. */
+let reduceMotion = false;
+const motionListeners = new Set<(on: boolean) => void>();
+
+/** Sets the phone's reduce motion setting, as in its Settings. */
+export function setReduceMotion(on: boolean): void {
+  reduceMotion = on;
+  for (const tell of motionListeners) tell(on);
+}
+
 /** Clears what one test left behind. */
 export function resetPhone(): void {
   announced.length = 0;
   toasts.length = 0;
   backHandlers.length = 0;
+  setReduceMotion(false);
 }
 
 const subscription = { remove() {} };
@@ -64,10 +75,11 @@ export const ScrollView = host('ScrollView');
 export const ActivityIndicator = host('ActivityIndicator');
 export const KeyboardAvoidingView = View;
 
-/** Pressing needs `onPress` on the drawn element; `style` and `children` may be functions of the pressed state. */
+/** Pressing needs `onPress` on the drawn element; `style` and `children` may be functions of the pressed state, which `pressIn` turns on and `pressOut` off. */
 export function Pressable({ ref, style, children, onPress, onLongPress, disabled, accessibilityState, ...props }: Props) {
   useImperativeHandle(ref, () => nodeMethods, []);
-  const state = { pressed: false, hovered: false };
+  const [pressed, setPressed] = useState(false);
+  const state = { pressed, hovered: false };
   const off = disabled === true;
   return createElement(
     'View',
@@ -77,6 +89,8 @@ export function Pressable({ ref, style, children, onPress, onLongPress, disabled
       accessibilityState: off ? { ...(accessibilityState as object), disabled: true } : accessibilityState,
       style: typeof style === 'function' ? style(state) : style,
       onPress: off ? undefined : onPress,
+      onPressIn: off ? undefined : () => setPressed(true),
+      onPressOut: off ? undefined : () => setPressed(false),
       onLongPress: off ? undefined : onLongPress,
     },
     typeof children === 'function' ? (children as (s: typeof state) => ReactNode)(state) : children,
@@ -89,8 +103,8 @@ export function Switch({ ref, value, onValueChange, disabled, ...props }: Props)
   return createElement('RCTSwitch', { ...props, value, disabled, onValueChange: disabled ? undefined : onValueChange, accessibilityRole: 'switch' });
 }
 
-export function Modal({ visible, children, onRequestClose }: Props) {
-  return visible === false ? null : createElement('Modal', { onRequestClose }, children);
+export function Modal({ visible, children, onRequestClose, animationType }: Props) {
+  return visible === false ? null : createElement('Modal', { onRequestClose, animationType }, children);
 }
 
 export function FlatList({ ref, data, renderItem, keyExtractor, ListHeaderComponent, ListFooterComponent, ListEmptyComponent, ...props }: Props) {
@@ -139,8 +153,12 @@ export const Platform = {
 export const AccessibilityInfo = {
   announceForAccessibility: (text: string) => void announced.push(text),
   isScreenReaderEnabled: async () => false,
-  isReduceMotionEnabled: async () => false,
-  addEventListener: () => subscription,
+  isReduceMotionEnabled: async () => reduceMotion,
+  addEventListener: (event: string, tell: (on: boolean) => void) => {
+    if (event !== 'reduceMotionChanged') return subscription;
+    motionListeners.add(tell);
+    return { remove: () => void motionListeners.delete(tell) };
+  },
 };
 
 export const AppState = { currentState: 'active', addEventListener: () => subscription };

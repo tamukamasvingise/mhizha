@@ -2,14 +2,13 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatUsd } from '../../core';
 import { shortDate } from '../../dates';
-import type { Nav } from '../../people/screens/common';
+import { styles as folk, type Nav } from '../../people/screens/common';
 import { useDb } from '../../shell/Records';
-import { invoiceSteps } from '../../navigation';
-import { List, Row } from '../../ui/forms';
+import { List, Row, SmallButton } from '../../ui/forms';
 import { styles as parts } from '../../ui/parts';
 import { useColours } from '../../ui/theme';
 import { lineHeight, type } from '../../ui/tokens';
-import { documents, type Documents, type ListItem } from '..';
+import { documents, openDraftAt, type Documents, type ListItem } from '..';
 
 // What the Document screens share.
 
@@ -49,8 +48,28 @@ export const isBad = (status: ListItem['status']) => STATUS_WORDS[status].starts
 /** Opens a Document: a Draft at its last step, with the earlier steps behind it; an Issued one on its own screen; a Lost number in the Review, where it can be entered again. */
 export function openDocument(nav: Nav, item: Pick<ListItem, 'id' | 'draft'> & { status?: ListItem['status'] }) {
   if (item.status === 'lost') nav.open({ screen: 'review' });
-  else if (item.draft) for (const step of invoiceSteps) nav.open({ screen: 'invoice-step', step, id: item.id });
+  else if (item.draft) openDraftAt(nav, item.id, 'check');
   else nav.open({ screen: 'document', id: item.id });
+}
+
+/**
+ * New Quotation and New Invoice on a Customer or a Job, starting with what is
+ * already known. From a Job, or a Customer with one open Job, they open at the
+ * lines; otherwise at the Job step.
+ */
+export function NewDocumentButtons({ customerId, jobId, nav }: { customerId: string; jobId?: string; nav: Nav }) {
+  const d = useDocuments();
+  const start = (type: 'QUO' | 'INV') => {
+    const made = d.startDraft(type, { customerId, jobId });
+    // From a Customer the Job step stays behind the lines, so Back can pick another Job.
+    openDraftAt(nav, made.id, made.jobId ? 'lines' : 'job', jobId ? 'lines' : 'job');
+  };
+  return (
+    <View style={folk.buttons}>
+      <SmallButton icon="plus" label="New Quotation" onPress={() => start('QUO')} />
+      <SmallButton icon="plus" label="New Invoice" onPress={() => start('INV')} />
+    </View>
+  );
 }
 
 /** An amount at the right of a row: tabular figures, weight 600; the status in words under it, and the money Applied to an Overdue Invoice. */

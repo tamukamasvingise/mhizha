@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-02-app-icon-and-mark
 
-**Status:** in review
+**Status:** done
 
 - [x] Launcher and adaptive icon: white chevron on flat #C2410C, inside the safe zone
 - [x] One one-colour chevron for the themed icon and the reminder notification (colour #C2410C)

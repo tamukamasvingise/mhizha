@@ -73,7 +73,7 @@ export function HomeTab({
         syncRemindersIfChanged(db);
         setSeen((n) => n + 1);
       });
-    else if (a.kind === 'record-payment') nav.open({ screen: 'payment', customerId: a.customerId });
+    else if (a.kind === 'record-payment') nav.open({ screen: 'payment', customerId: a.customerId, startsOn: { kind: 'invoice', id: a.invoiceId } });
     else if (a.kind === 'share-pdf') sharePdf(db, d, a.id, (text) => toast.show(text));
     else if (a.kind === 'revise') {
       const refused = refusal(() => openRevision(d, nav, a.id));

@@ -16,8 +16,9 @@
 # quick start and from Settings (RESTORE typed), opens the problem report,
 # Updates and Help, and the failed-check banner, shows the problem screen, runs
 # the database checks on the real expo-sqlite, times Home, Documents and
-# recording a Payment over the large sample, and screenshots every screen for
-# the UI review. Usage: launch-check.sh <apk> <results folder>
+# recording a Payment over the large sample, checks the tab names at the largest
+# text and display size, and screenshots every screen for the UI review.
+# Usage: launch-check.sh <apk> <results folder>
 # Exits non-zero if any check fails; summary.md says which.
 set -uo pipefail
 
@@ -29,36 +30,6 @@ SUMMARY="$OUT/summary.md"
 FAILED=0
 # shellcheck source=scripts/ci/adb-lib.sh
 source "$(dirname "$0")/adb-lib.sh"
-
-# set_night light|dark: switch the phone's dark theme. Android 10 locks the
-# day/night mode against `cmd uimode`, so there the secure setting is written
-# and the emulator restarted to pick it up.
-set_night() {
-  local yes=no val=1
-  [ "$1" = dark ] && yes=yes val=2
-  adb shell settings put secure ui_night_mode "$val"
-  adb shell cmd uimode night "$yes" >/dev/null
-  if ! adb shell cmd uimode night | grep -q "Night mode: $yes"; then
-    adb reboot
-    adb wait-for-device
-    until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
-    adb shell input keyevent KEYCODE_WAKEUP
-    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
-    sleep 5
-  fi
-  note "  ($1: $(adb shell cmd uimode night | tr -d '\r'))"
-}
-
-# page_is <name> light|dark: the page behind the empty state has that theme's colour.
-page_is() {
-  local rgb r
-  rgb=$(python3 -I "$(dirname "$0")/pixel.py" "$OUT/$1.png" 360 640 2>/dev/null)
-  r=${rgb%% *}
-  if [ -z "$r" ]; then fail "$2: page colour readable"; return; fi
-  if [ "$2" = dark ] && [ "$r" -lt 64 ]; then pass "$2: page is dark ($rgb)";
-  elif [ "$2" = light ] && [ "$r" -gt 192 ]; then pass "$2: page is light ($rgb)";
-  else fail "$2: page colour follows the phone (got $rgb)"; fi
-}
 
 # scroll_to_tap <pattern>: Settings is longer than the screen; scroll down until the row shows, then tap it.
 scroll_to_tap() {
@@ -186,6 +157,9 @@ for mode in light dark; do
   for t in Customers Documents Money; do
     tap "$t" && capture "$mode-$(echo "$t" | tr 'A-Z' 'a-z')" || fail "$mode: tap $t"
   done
+  # New offers what fits its tab: a Customer on Customers, nothing on Money.
+  has "$mode-customers" 'content-desc="New Customer"' && pass "$mode: New on Customers offers a Customer" || fail "$mode: New on Customers offers a Customer"
+  has "$mode-money" 'content-desc="New ' && fail "$mode: Money has no New button" || pass "$mode: Money has no New button"
   has "$mode-money" 'No money recorded yet' && pass "$mode: Money says what will show there" || fail "$mode: Money says what will show there"
   tap Home && tap 'New Quotation, Invoice, Payment or Customer' && capture "$mode-new" || fail "$mode: open New"
   has "$mode-new" 'Make something new' && pass "$mode: New opens its sheet" || fail "$mode: New opens its sheet"
@@ -436,12 +410,14 @@ for mode in light dark; do
   adb shell input keyevent KEYCODE_BACK
   wait_for 'Unpaid · US\$40\.50' || fail "$mode: back from the Share menu"
 
-  # A part-payment from the Invoice: the amount fills it, Check Payment, then
+  # A part-payment from the Invoice: what is left to pay is filled in, a smaller
+  # amount is typed over it, Check Payment, then
   # the Receipt is issued with its PDF and the Invoice is Part-paid.
   tap 'Record Payment' || fail "$mode: tap Record Payment"
   # One Invoice is owed, so the Payment names it instead of listing it; Change shows the list.
   wait_for 'Pays INV-0001' && capture "$mode-payment" && pass "$mode: Record Payment opens on Pays INV-0001" || fail "$mode: Record Payment opens on Pays INV-0001"
-  type_into 'Amount received \(US\$\)' '20' || fail "$mode: type the amount received"
+  has "$mode-payment" 'text="40\.50"' && pass "$mode: what is left to pay is filled in" || fail "$mode: what is left to pay is filled in"
+  clear_field 'Amount received \(US\$\)' && type_into 'Amount received \(US\$\)' '20' || fail "$mode: type the amount received"
   hide_keyboard
   tap 'Change what this Payment pays' || fail "$mode: tap Change"
   wait_for 'What it pays, oldest first' || fail "$mode: Change lists what it pays"
@@ -521,9 +497,12 @@ for mode in light dark; do
   has "$mode-quotation-deposit" 'US\$30\.00, taken off its Invoice' &&
     pass "$mode: the Quotation shows the Deposit held" || fail "$mode: the Quotation shows the Deposit held"
   tap 'Make an Invoice' || fail "$mode: tap Make an Invoice"
-  wait_for 'What are you charging for?' && capture "$mode-invoice-from-quotation" || fail "$mode: Make an Invoice opens the Draft's lines"
+  # It opens at the check step, its lines filled in; a small scroll brings them into view.
+  wait_for 'Check and issue' && pass "$mode: Make an Invoice opens at the check step" || fail "$mode: Make an Invoice opens at the check step"
+  adb shell input swipe 360 900 360 600 300
+  capture "$mode-invoice-from-quotation"
   has "$mode-invoice-from-quotation" 'Wiring' && pass "$mode: the Invoice copies the Quotation's lines" || fail "$mode: the Invoice copies the Quotation's lines"
-  tap Next && wait_for 'Check and issue' && to_end || fail "$mode: check the Invoice from the Quotation"
+  to_end
   capture "$mode-invoice-2-check"
   has "$mode-invoice-2-check" 'Deposit to apply' && pass "$mode: issuing offers the Deposit to apply" || fail "$mode: issuing offers the Deposit to apply"
   # How this works opens its Help topic over the screen; Back returns to it as it was, typing kept.
@@ -892,6 +871,10 @@ adb logcat -d -b crash > "$OUT/crash-logcat.txt" 2>/dev/null
 # signal 35 and carries on; only a Java crash or another signal is a crash.
 if grep -B1 -A8 -E "Process: $PKG|>>> $PKG <<<" "$OUT/crash-logcat.txt" | grep -E 'FATAL EXCEPTION|signal [0-9]+' | grep -qv 'signal 35 '; then
   fail "no crash"; else pass "no crash"; fi
+
+note ""
+note "## Tab names at the largest text and display size"
+tab_names_at_largest
 
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
 exit $FAILED

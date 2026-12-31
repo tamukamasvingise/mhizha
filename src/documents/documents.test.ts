@@ -71,6 +71,30 @@ describe('a Draft Invoice', () => {
     expect(db.get('SELECT number FROM document WHERE id = ?', [id])?.number).toBeNull();
   });
 
+  it('starts with the Customer and their one open Job, or no Job when there are none or several to pick from', () => {
+    const made = d.startDraft('QUO', { customerId: tendai });
+    expect(made.jobId).toBe(kitchen);
+    expect(d.draft(made.id)).toMatchObject({ type: 'QUO', customerId: tendai, jobId: kitchen });
+    const geyser = p.addJob(tendai, { title: 'Geyser', siteId: p.sites(tendai)[0]!.id });
+    expect(d.startDraft('INV', { customerId: tendai }).jobId).toBeNull();
+    expect(d.startDraft('INV', { customerId: tendai, jobId: geyser }).jobId).toBe(geyser);
+  });
+
+  it('leaves no Draft behind when the Job given is another Customer\'s', () => {
+    const other = p.addCustomer({
+      kind: 'person', name: 'Rudo', phones: [], whatsapp: '', email: '', address: noAddress, taxNumber: '', firstSiteName: 'Home', note: '',
+    });
+    expect(problems(() => d.startDraft('INV', { customerId: other, jobId: kitchen })).job).toBeTruthy();
+    expect(d.list({ filter: 'all' })).toEqual([]);
+  });
+
+  it('chooses the one open Job only for a Draft with none', () => {
+    const id = d.newInvoice(tendai);
+    expect(d.chooseOnlyJob(id)).toBe(true);
+    expect(d.chooseOnlyJob(id)).toBe(false);
+    expect(d.draft(id).jobId).toBe(kitchen);
+  });
+
   it('copies name, unit and price from the Price list, and the copy can be changed on the Document', () => {
     const item = addPriceItem(db, { name: 'Socket outlet', unit: 'each', unitPrice: '12.50' });
     if (!item.ok) throw new Error('item');
@@ -127,6 +151,32 @@ describe('a Draft Invoice', () => {
     d.deleteDraft(id);
     expect(d.list()).toEqual([]);
     expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).not.toBeNull();
+  });
+
+  it('goes when left with nothing in it but its Customer and Job, leaving a marker', () => {
+    const { customerId, jobId } = d.draft(readyDraft());
+    const id = d.newInvoice(customerId);
+    d.setJob(id, jobId!);
+    d.deleteIfEmpty(id);
+    expect(d.list().map((x) => x.id)).not.toContain(id);
+    expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).not.toBeNull();
+    d.deleteIfEmpty(id); // already gone: nothing to do
+  });
+
+  it('stays when left with a line, a detail or terms, or when entered again; an issued one is left alone', () => {
+    const lined = readyDraft();
+    const { customerId } = d.draft(lined);
+    const detailed = d.newInvoice(customerId);
+    d.setDetails(detailed, { dueDate: null, orderNo: 'PO 7' });
+    const terms = d.newQuotation(customerId);
+    d.setTerms(terms, { validUntil: null, depositAsked: null, leadTime: '2 weeks' });
+    const again = d.newInvoice(customerId);
+    db.update('document', again, { reentry_number: 40 });
+    const issued = readyDraft();
+    d.issue(issued);
+    const all = [lined, detailed, terms, again, issued];
+    for (const id of all) d.deleteIfEmpty(id);
+    for (const id of all) expect(db.get('SELECT deleted_at FROM document WHERE id = ?', [id])?.deleted_at).toBeNull();
   });
 });
 

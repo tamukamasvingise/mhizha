@@ -6,7 +6,7 @@
 
 **Branch:** build/ux-07-address-and-phone-fields
 
-**Status:** in review
+**Status:** done
 
 - [x] Street address, Building or complex, Suburb, Town or city; Province and Country never asked
 - [x] Required per form as in the spec's table; a new Site starts with its Customer's address

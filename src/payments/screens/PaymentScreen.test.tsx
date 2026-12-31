@@ -32,7 +32,7 @@ function invoice(cents: number): string {
 
 const draw = (sub: Sub, nav: Parameters<typeof PaymentScreen>[0]['nav']) =>
   sub.screen === 'payment' ? (
-    <PaymentScreen customerId={sub.customerId} quotationId={sub.quotationId} nav={nav} />
+    <PaymentScreen customerId={sub.customerId} startsOn={sub.startsOn} nav={nav} />
   ) : (
     <DocumentScreenStandIn sub={sub} />
   );
@@ -146,3 +146,115 @@ describe('recording a Payment', () => {
   });
 });
 
+describe('recording a Payment from an Invoice', () => {
+  const amount = () => screen.getByLabelText('Amount received (US$)').props.value;
+  const ticked = () => screen.getAllByRole('checkbox', { checked: true }).map((x) => String(x.props.accessibilityLabel).split(',')[0]);
+
+  it('ticks only that Invoice and fills in what is left to pay on it', async () => {
+    const older = invoice(10_000);
+    const newer = invoice(5_000);
+    payments(db, Date.now).record({
+      customerId: tendai, amount: 1_250, dateReceived: '2026-11-27', method: 'cash', otherDescription: '',
+      parts: [{ invoiceId: newer, amount: 1_250 }], separate: false,
+    });
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: newer } }, draw);
+
+    expect(ticked()).toEqual(['INV-0002']);
+    expect(amount()).toBe('37.50');
+    await press('Check Payment');
+    expect(screen.getByLabelText('INV-0002 · Kitchen rewiring, ✓ Paid in full')).toBeTruthy();
+    await press('Save and issue Receipt');
+    expect(payments(db, Date.now).owing(tendai).map((o) => [o.id, o.owed])).toEqual([[older, 10_000]]);
+  });
+
+  it('takes a smaller amount for a part payment', async () => {
+    invoice(10_000);
+    const newer = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: newer } }, draw);
+    await fireEvent.changeText(screen.getByLabelText('Amount received (US$)'), '20');
+    await press('Check Payment');
+    expect(screen.getByLabelText('INV-0002 · Kitchen rewiring, Left to pay: US$30.00')).toBeTruthy();
+  });
+
+  const tick = (number: string) => fireEvent.press(screen.getByRole('checkbox', { name: new RegExp(`^${number},`) }));
+
+  it('makes the amount follow the ticked Invoices until one is typed, so ticking another never moves the money', async () => {
+    invoice(10_000);
+    const newer = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: newer } }, draw);
+    await tick('INV-0001');
+    expect(amount()).toBe('150.00');
+    await tick('INV-0002');
+    expect(amount()).toBe('100.00');
+    await tick('INV-0001');
+    expect(amount()).toBe('');
+    await tick('INV-0002');
+    await tick('INV-0001');
+    await press('Check Payment');
+    expect(screen.getByLabelText('INV-0001 · Kitchen rewiring, ✓ Paid in full')).toBeTruthy();
+    expect(screen.getByLabelText('INV-0002 · Kitchen rewiring, ✓ Paid in full')).toBeTruthy();
+  });
+
+  it('follows a changed amount on a ticked Invoice too', async () => {
+    invoice(10_000);
+    const newer = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: newer } }, draw);
+    await press('Change the amount on INV-0002');
+    await fireEvent.changeText(screen.getByLabelText('Amount from this Payment (US$)'), '20');
+    await press('Use this amount');
+    expect(amount()).toBe('20.00');
+    await tick('INV-0001');
+    expect(amount()).toBe('120.00');
+  });
+
+  it.each(['20', ''])('never overwrites a typed amount (%j)', async (typed) => {
+    invoice(10_000);
+    const newer = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: newer } }, draw);
+    await fireEvent.changeText(screen.getByLabelText('Amount received (US$)'), typed);
+    await tick('INV-0001');
+    expect(amount()).toBe(typed);
+  });
+
+  it('keeps more than the filled-in amount as Credit, and says so before saving', async () => {
+    const id = invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: id } }, draw);
+    await fireEvent.changeText(screen.getByLabelText('Amount received (US$)'), '80');
+    expect(screen.getByText('US$30.00 is more than the ticked items take')).toBeTruthy();
+    await press('Check Payment');
+    await press('Save and issue Receipt');
+    expect(customerOwes(db, tendai)).toBe(0);
+    expect(payments(db, Date.now).creditHeld(tendai)).toBe(3_000);
+  });
+
+  it('leaves without asking when nothing was typed', async () => {
+    const id = invoice(10_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'invoice', id: id } }, draw);
+    await press('Back');
+    expect(screen.queryAllByText('Discard your changes?')).toHaveLength(0);
+  });
+
+  it('from the Customer still ticks every open Invoice, with no amount filled in', async () => {
+    invoice(10_000);
+    invoice(5_000);
+    await renderScreens(db, { screen: 'payment', customerId: tendai }, draw);
+    expect(ticked()).toEqual(['INV-0001', 'INV-0002']);
+    expect(amount()).toBe('');
+    await fireEvent.press(screen.getByRole('checkbox', { name: /^INV-0001,/ }));
+    expect(amount()).toBe('');
+  });
+});
+
+describe('recording a Payment from a Quotation', () => {
+  it('ticks only its Deposit, with no amount filled in', async () => {
+    invoice(10_000);
+    const id = d.newQuotation(tendai);
+    d.setJob(id, kitchen);
+    d.setLines(id, [{ priceListItemId: null, description: 'Labour', unit: '', quantity: 1_000, unitPrice: 20_000 }]);
+    d.issue(id);
+    d.accept(id, '2026-11-27');
+    await renderScreens(db, { screen: 'payment', customerId: tendai, startsOn: { kind: 'deposit', id } }, draw);
+    expect(screen.getAllByRole('checkbox', { checked: true }).map((x) => x.props.accessibilityLabel)).toEqual([expect.stringMatching(/^Deposit on QUO-0001,/)]);
+    expect(screen.getByLabelText('Amount received (US$)').props.value).toBe('');
+  });
+});

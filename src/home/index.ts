@@ -77,7 +77,7 @@ export type NeedsYouItem = {
  */
 export type NeedsYouAction =
   | { kind: 'follow-up-done'; label: string; customerId: string }
-  | { kind: 'record-payment'; label: string; customerId: string }
+  | { kind: 'record-payment'; label: string; customerId: string; invoiceId: string }
   | { kind: 'revise'; label: string; id: string }
   | { kind: 'share-pdf'; label: string; id: string }
   | { kind: 'backup'; label: string };
@@ -118,7 +118,7 @@ export function needsYou(db: Db, clock: () => number): NeedsYouItem[] {
         detail: `${x.customerName} owes ${formatUsd(owed)}. Due ${shortDate(due)}`,
         opens: { screen: 'document', id: x.id },
         overdue: true,
-        action: { kind: 'record-payment', label: 'Record Payment', customerId },
+        action: { kind: 'record-payment', label: 'Record Payment', customerId, invoiceId: x.id },
       };
     });
 

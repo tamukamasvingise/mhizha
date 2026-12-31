@@ -12,6 +12,7 @@ export type Colours = {
   input: string;
   tint: string;
   primary: string;
+  primaryPressed: string;
   primaryFg: string;
   brand: string;
   sel: string;
@@ -33,6 +34,7 @@ export const themes: Record<ThemeName, Colours> = {
     input: '#71717A',
     tint: '#F4F4F5',
     primary: '#C2410C',
+    primaryPressed: '#9A3412',
     primaryFg: '#FFFFFF',
     brand: '#C2410C',
     sel: '#FFEDD5',
@@ -52,6 +54,7 @@ export const themes: Record<ThemeName, Colours> = {
     input: '#71717A',
     tint: '#1C1C1F',
     primary: '#FB923C',
+    primaryPressed: '#FDBA74',
     primaryFg: '#0A0A0A',
     brand: '#FB923C',
     sel: '#431407',
@@ -78,6 +81,7 @@ export const lineHeight = (size: number) => Math.round(size * 1.4);
 export const size = {
   icon: 20,
   iconS: 18,
+  tabIcon: 24,
   mark: 22,
   touch: 48,
   topBar: 56,
@@ -96,6 +100,9 @@ export const size = {
   /** The large icon over a focused screen's title (Restore from backup). */
   hero: 48,
 } as const;
+
+/** How far a tappable thing with no pressed colour of its own fades while pressed. It shows on any background. */
+export const pressedOpacity = 0.6;
 
 /** The New button's shadow (Android elevation). */
 export const elevation = { fab: 6 } as const;

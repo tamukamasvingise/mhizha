@@ -44,6 +44,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       notes-only: ${{ steps.diff.outputs.notes-only }}
+      packages-same: ${{ steps.diff.outputs.packages-same }}
     steps:
       - uses: actions/checkout@v5
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -64,6 +65,10 @@ jobs:
             echo "Notes and Markdown only: the jobs after this one are skipped."
             echo "notes-only=true" >> "$GITHUB_OUTPUT"
           fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! echo "$files" | grep -qE '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'; then
+            echo "No package changed: the package check is left to its daily run."
+            echo "packages-same=true" >> "$GITHUB_OUTPUT"
+          fi
 
   test:
     needs: changes
@@ -83,7 +88,9 @@ jobs:
 
   # ESLint, and the package check: `pnpm audit` sends the package list to npm
   # and fails on a known problem. The few let through, with the reason, are in
-  # pnpm-workspace.yaml (auditConfig).
+  # pnpm-workspace.yaml (auditConfig). A pull request that changes no package
+  # skips it, so a problem published today does not block unrelated work:
+  # package-check.yml looks every day.
   checks:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.notes-only != 'true' }}
@@ -99,6 +106,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm audit
+        if: needs.changes.outputs.packages-same != 'true'
 
   apk:
     needs: changes
