@@ -20,7 +20,7 @@
 
 **Branch:** 17-new-button-and-tabs
 
-**Status:** in progress
+**Status:** in review
 
 - [x] On each tab, New offers what is listed above; Money has no New button (screen test)
 - [ ] At the largest system text and display size, every tab name is on one line and nothing is cut off (screenshot)
@@ -28,7 +28,7 @@
 - [x] Make an Invoice opens at the check step; New from a Customer or Job starts filled in (tested)
 - [ ] Animations are off when the phone is set to reduce motion
 - [x] DESIGN-SYSTEM.md describes the New button per tab and Motion
-- [ ] Typecheck, all tests, the launch check and smoke run pass
+- [x] Typecheck, all tests, the launch check and smoke run pass
 
 ## Comments
 
@@ -46,3 +46,4 @@
   - One place each for starting a Draft (`startDraft`), opening it with its earlier steps behind (`openDraftAt`), what a Payment starts on (`startsOn`) and what New offers (`newChoices`).
   - The launch check now ends on Home at the largest text and display size and fails when a tab name is missing, off the screen or on two lines (`home-largest` screenshot). Its judging is tested on sample screens; it has not run on an emulator yet, so that box stays open. A name cut short with "..." can only be seen in the screenshot.
   - Typecheck, lint and all tests pass; the launch check and smoke run are still to run.
+- 2026-12-31: CI runs 52867469494 and 52875650993 (commit 51588b8) passed every job. The launch check found all four tab names on one line at the largest text and display size on Android 10 (text 1.3 times) and 16 (2 times). Two boxes stay open for the Owner: look at `home-largest` in the run's launch-check artifacts, as a name cut short with "..." can't be seen by the check; and try reduce motion on a phone.
