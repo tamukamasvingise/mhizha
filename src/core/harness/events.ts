@@ -14,11 +14,15 @@ import {
 
 /** Usually a valid amount up to `max`; now and then one too many, to prove it is refused. */
 function amountUpTo(pick: Pick, max: number): number {
-  return pick.chance(10) ? max + pick.int(1, 500) : pick.int(1, Math.max(1, max));
+  return pick.chance(10)
+    ? max + pick.int(1, 500)
+    : pick.int(1, Math.max(1, max));
 }
 
 function openInvoices(world: World, customerId: string): InvoiceRecord[] {
-  return world.invoices.filter((i) => i.customerId === customerId && invoiceBalance(i) > 0);
+  return world.invoices.filter(
+    (i) => i.customerId === customerId && invoiceBalance(i) > 0,
+  );
 }
 
 function correction(world: World) {
@@ -26,15 +30,32 @@ function correction(world: World) {
   return { id, accountingDate, recordedAt };
 }
 
-function takeHeld(world: World, customerId: string, from: "deposit" | "credit", amount: number) {
+function takeHeld(
+  world: World,
+  customerId: string,
+  from: "deposit" | "credit",
+  amount: number,
+) {
   const h = world.held[customerId]!;
-  return withHeld(world, customerId, from === "deposit" ? { deposits: h.deposits - amount } : { credit: h.credit - amount });
+  return withHeld(
+    world,
+    customerId,
+    from === "deposit"
+      ? { deposits: h.deposits - amount }
+      : { credit: h.credit - amount },
+  );
 }
 
 /** What an Invoice has had applied from Deposits and Credit, with `amount` more from one of them. */
-export function addHeld(invoice: InvoiceRecord, from: "deposit" | "credit", amount: number) {
+export function addHeld(
+  invoice: InvoiceRecord,
+  from: "deposit" | "credit",
+  amount: number,
+) {
   const h = invoice.appliedHeld ?? { deposits: 0, credit: 0 };
-  return from === "deposit" ? { ...h, deposits: h.deposits + amount } : { ...h, credit: h.credit + amount };
+  return from === "deposit"
+    ? { ...h, deposits: h.deposits + amount }
+    : { ...h, credit: h.credit + amount };
 }
 
 const issueInvoice: HarnessEvent = {
@@ -47,9 +68,19 @@ const issueInvoice: HarnessEvent = {
       run: (w) => {
         const id = `inv${w.invoices.length + 1}`;
         const meta = entryMeta(w, "invoice", id);
-        const journal = post(w.journal, { ...meta, lines: postings.invoiceIssued({ customerId, total }) });
+        const journal = post(w.journal, {
+          ...meta,
+          lines: postings.invoiceIssued({ customerId, total }),
+        });
         const record: InvoiceRecord = {
-          id, kind: "invoice", customerId, total, applied: 0, writtenOff: 0, active: true, entryId: meta.id,
+          id,
+          kind: "invoice",
+          customerId,
+          total,
+          applied: 0,
+          writtenOff: 0,
+          active: true,
+          entryId: meta.id,
         };
         return { ...w, journal, invoices: [...w.invoices, record] };
       },
@@ -67,9 +98,19 @@ const openingOwed: HarnessEvent = {
       run: (w) => {
         const id = `ob${w.invoices.length + 1}`;
         const meta = entryMeta(w, "opening-balance", id);
-        const journal = post(w.journal, { ...meta, lines: postings.openingOwed({ customerId, amount }) });
+        const journal = post(w.journal, {
+          ...meta,
+          lines: postings.openingOwed({ customerId, amount }),
+        });
         const record: InvoiceRecord = {
-          id, kind: "opening", customerId, total: amount, applied: 0, writtenOff: 0, active: true, entryId: meta.id,
+          id,
+          kind: "opening",
+          customerId,
+          total: amount,
+          applied: 0,
+          writtenOff: 0,
+          active: true,
+          entryId: meta.id,
         };
         return { ...w, journal, invoices: [...w.invoices, record] };
       },
@@ -90,7 +131,9 @@ const openingCredit: HarnessEvent = {
           ...entryMeta(w, "opening-balance", `obc${w.journal.length + 1}`),
           lines: postings.openingCredit({ customerId, amount }),
         }),
-        held: withHeld(w, customerId, { credit: w.held[customerId]!.credit + amount }),
+        held: withHeld(w, customerId, {
+          credit: w.held[customerId]!.credit + amount,
+        }),
         openingCredit: w.openingCredit + amount,
       }),
     };
@@ -104,7 +147,10 @@ const receivePayment: HarnessEvent = {
     const method = pick.oneOf(PAYMENT_METHODS);
     const toInvoices = openInvoices(world, customerId)
       .filter(() => pick.chance(60))
-      .map((i) => ({ invoiceId: i.id, amount: amountUpTo(pick, invoiceBalance(i)) }));
+      .map((i) => ({
+        invoiceId: i.id,
+        amount: amountUpTo(pick, invoiceBalance(i)),
+      }));
     const toDeposits = pick.chance(30) ? pick.int(1, 50_000) : 0;
     const toCredit = pick.chance(20) ? pick.int(1, 20_000) : 0;
     const toInvoicesTotal = toInvoices.reduce((s, t) => s + t.amount, 0);
@@ -115,14 +161,23 @@ const receivePayment: HarnessEvent = {
         let invoices = w.invoices;
         for (const part of toInvoices) {
           const invoice = invoices.find((i) => i.id === part.invoiceId)!;
-          if (part.amount > invoiceBalance(invoice)) throw new Refused(`more than ${invoice.id} owes`);
-          invoices = replaceById(invoices, invoice.id, { applied: invoice.applied + part.amount });
+          if (part.amount > invoiceBalance(invoice))
+            throw new Refused(`more than ${invoice.id} owes`);
+          invoices = replaceById(invoices, invoice.id, {
+            applied: invoice.applied + part.amount,
+          });
         }
         const id = `pay${w.payments.length + 1}`;
         const meta = entryMeta(w, "payment", id);
         const journal = post(w.journal, {
           ...meta,
-          lines: postings.payment({ customerId, method, toInvoices: toInvoicesTotal, toDeposits, toCredit }),
+          lines: postings.payment({
+            customerId,
+            method,
+            toInvoices: toInvoicesTotal,
+            toDeposits,
+            toCredit,
+          }),
         });
         const held = w.held[customerId]!;
         return {
@@ -131,9 +186,21 @@ const receivePayment: HarnessEvent = {
           invoices,
           payments: [
             ...w.payments,
-            { id, customerId, amount, toInvoices, toDeposits, toCredit, active: true, entryId: meta.id },
+            {
+              id,
+              customerId,
+              amount,
+              toInvoices,
+              toDeposits,
+              toCredit,
+              active: true,
+              entryId: meta.id,
+            },
           ],
-          held: withHeld(w, customerId, { deposits: held.deposits + toDeposits, credit: held.credit + toCredit }),
+          held: withHeld(w, customerId, {
+            deposits: held.deposits + toDeposits,
+            credit: held.credit + toCredit,
+          }),
         };
       },
     };
@@ -148,14 +215,18 @@ const applyHeld: HarnessEvent = {
     if (!open.length) return null;
     const invoice = pick.oneOf(open);
     const from = pick.oneOf(["deposit", "credit"] as const);
-    const held = from === "deposit" ? world.held[customerId]!.deposits : world.held[customerId]!.credit;
+    const held =
+      from === "deposit"
+        ? world.held[customerId]!.deposits
+        : world.held[customerId]!.credit;
     if (held === 0 && !pick.chance(20)) return null;
     const amount = amountUpTo(pick, Math.min(held, invoiceBalance(invoice)));
     return {
       describe: `apply ${amount} of ${from} to ${invoice.id}`,
       run: (w) => {
         const current = w.invoices.find((i) => i.id === invoice.id)!;
-        if (amount > invoiceBalance(current)) throw new Refused(`more than ${current.id} owes`);
+        if (amount > invoiceBalance(current))
+          throw new Refused(`more than ${current.id} owes`);
         // The ledger refuses it if more is applied than is held.
         const journal = post(w.journal, {
           ...entryMeta(w, "applied", invoice.id),
@@ -164,7 +235,10 @@ const applyHeld: HarnessEvent = {
         return {
           ...w,
           journal,
-          invoices: replaceById(w.invoices, current.id, { applied: current.applied + amount, appliedHeld: addHeld(current, from, amount) }),
+          invoices: replaceById(w.invoices, current.id, {
+            applied: current.applied + amount,
+            appliedHeld: addHeld(current, from, amount),
+          }),
           held: takeHeld(w, customerId, from, amount),
         };
       },
@@ -187,7 +261,14 @@ const depositToCredit: HarnessEvent = {
           lines: postings.depositToCredit({ customerId, amount }),
         });
         const h = w.held[customerId]!;
-        return { ...w, journal, held: withHeld(w, customerId, { deposits: h.deposits - amount, credit: h.credit + amount }) };
+        return {
+          ...w,
+          journal,
+          held: withHeld(w, customerId, {
+            deposits: h.deposits - amount,
+            credit: h.credit + amount,
+          }),
+        };
       },
     };
   },
@@ -199,7 +280,10 @@ const refund: HarnessEvent = {
     const customerId = pick.oneOf(world.customers);
     const from = pick.oneOf(["deposit", "credit"] as const);
     const method = pick.oneOf(PAYMENT_METHODS);
-    const held = from === "deposit" ? world.held[customerId]!.deposits : world.held[customerId]!.credit;
+    const held =
+      from === "deposit"
+        ? world.held[customerId]!.deposits
+        : world.held[customerId]!.credit;
     if (held === 0 && !pick.chance(20)) return null;
     const amount = amountUpTo(pick, held);
     return {
@@ -207,11 +291,17 @@ const refund: HarnessEvent = {
       run: (w) => {
         const id = `ref${w.refunds.length + 1}`;
         const meta = entryMeta(w, "refund", id);
-        const journal = post(w.journal, { ...meta, lines: postings.refund({ customerId, from, method, amount }) });
+        const journal = post(w.journal, {
+          ...meta,
+          lines: postings.refund({ customerId, from, method, amount }),
+        });
         return {
           ...w,
           journal,
-          refunds: [...w.refunds, { id, customerId, from, amount, active: true, entryId: meta.id }],
+          refunds: [
+            ...w.refunds,
+            { id, customerId, from, amount, active: true, entryId: meta.id },
+          ],
           held: takeHeld(w, customerId, from, amount),
         };
       },
@@ -232,12 +322,26 @@ const writeOff: HarnessEvent = {
         const amount = invoiceBalance(current);
         const id = `wo${w.writeOffs.length + 1}`;
         const meta = entryMeta(w, "write-off", id);
-        const journal = post(w.journal, { ...meta, lines: postings.writeOff({ customerId: current.customerId, amount }) });
+        const journal = post(w.journal, {
+          ...meta,
+          lines: postings.writeOff({ customerId: current.customerId, amount }),
+        });
         return {
           ...w,
           journal,
-          invoices: replaceById(w.invoices, current.id, { writtenOff: current.writtenOff + amount }),
-          writeOffs: [...w.writeOffs, { id, invoiceId: current.id, amount, active: true, entryId: meta.id }],
+          invoices: replaceById(w.invoices, current.id, {
+            writtenOff: current.writtenOff + amount,
+          }),
+          writeOffs: [
+            ...w.writeOffs,
+            {
+              id,
+              invoiceId: current.id,
+              amount,
+              active: true,
+              entryId: meta.id,
+            },
+          ],
         };
       },
     };
@@ -257,7 +361,9 @@ const undoWriteOff: HarnessEvent = {
         return {
           ...w,
           journal: reverse(w.journal, wo.entryId, correction(w)),
-          invoices: replaceById(w.invoices, invoice.id, { writtenOff: invoice.writtenOff - wo.amount }),
+          invoices: replaceById(w.invoices, invoice.id, {
+            writtenOff: invoice.writtenOff - wo.amount,
+          }),
           writeOffs: replaceById(w.writeOffs, wo.id, { active: false }),
         };
       },
@@ -280,15 +386,21 @@ const cancelPayment: HarnessEvent = {
           if (w.writeOffs.some((x) => x.active && x.invoiceId === invoice.id)) {
             throw new Refused(`undo the Write-off on ${invoice.id} first`);
           }
-          invoices = replaceById(invoices, invoice.id, { applied: invoice.applied - part.amount });
+          invoices = replaceById(invoices, invoice.id, {
+            applied: invoice.applied - part.amount,
+          });
         }
         const h = w.held[payment.customerId]!;
         return {
           ...w,
           // The ledger refuses this if the Deposit or Credit it brought in has been used or refunded.
           // Later entries of the same save are reversed first, newest first.
-          journal: [...(payment.laterEntryIds ?? []).slice().reverse(), payment.entryId].reduce(
-            (j, entryId) => reverse(j, entryId, correction({ ...w, journal: j })),
+          journal: [
+            ...(payment.laterEntryIds ?? []).slice().reverse(),
+            payment.entryId,
+          ].reduce(
+            (j, entryId) =>
+              reverse(j, entryId, correction({ ...w, journal: j })),
             w.journal,
           ),
           invoices,
@@ -314,7 +426,8 @@ const cancelUnpaidInvoice: HarnessEvent = {
       run: (w) => {
         const current = w.invoices.find((i) => i.id === invoice.id)!;
         // Cancelling with money applied returns it to Deposit or Credit: added by the cancel ticket.
-        if (current.applied > 0 || current.writtenOff > 0) throw new Refused(`${current.id} has money applied`);
+        if (current.applied > 0 || current.writtenOff > 0)
+          throw new Refused(`${current.id} has money applied`);
         return {
           ...w,
           journal: reverse(w.journal, current.entryId, correction(w)),
@@ -329,7 +442,10 @@ const daysPass: HarnessEvent = {
   name: "Days pass",
   plan: (_, pick) => {
     const days = pick.int(1, 40);
-    return { describe: `${days} days pass`, run: (w) => ({ ...w, day: w.day + days }) };
+    return {
+      describe: `${days} days pass`,
+      run: (w) => ({ ...w, day: w.day + days }),
+    };
   },
 };
 

@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { useColours } from './theme';
-import { radius, size, space } from './tokens';
+import type { ReactNode } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
+import { useColours } from "./theme";
+import { radius, size, space } from "./tokens";
 
 // A tab's own scrolling list. Only the rows near the screen are drawn, so a
 // tab with hundreds of records opens and scrolls as quickly as one with ten.
@@ -42,7 +42,9 @@ export function TabList<T>({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[styles.main, clearOfNew && styles.clearOfNew]}
       ListHeaderComponent={
-        <View style={[styles.group, items.length > 0 && { paddingBottom: gap }]}>
+        <View
+          style={[styles.group, items.length > 0 && { paddingBottom: gap }]}
+        >
           {top}
           {header}
         </View>
@@ -59,7 +61,11 @@ export function TabList<T>({
           {row(item, index === 0)}
         </View>
       )}
-      ListFooterComponent={footer ? <View style={[styles.group, styles.footer]}>{footer}</View> : undefined}
+      ListFooterComponent={
+        footer ? (
+          <View style={[styles.group, styles.footer]}>{footer}</View>
+        ) : undefined
+      }
     />
   );
 }
@@ -69,7 +75,19 @@ const styles = StyleSheet.create({
   clearOfNew: { paddingBottom: size.fab + space.s8 + space.s4 },
   group: { gap: space.s4 },
   footer: { paddingTop: space.s4 },
-  piece: { borderLeftWidth: size.hairline, borderRightWidth: size.hairline, overflow: 'hidden' },
-  first: { borderTopWidth: size.hairline, borderTopLeftRadius: radius.r, borderTopRightRadius: radius.r },
-  last: { borderBottomWidth: size.hairline, borderBottomLeftRadius: radius.r, borderBottomRightRadius: radius.r },
+  piece: {
+    borderLeftWidth: size.hairline,
+    borderRightWidth: size.hairline,
+    overflow: "hidden",
+  },
+  first: {
+    borderTopWidth: size.hairline,
+    borderTopLeftRadius: radius.r,
+    borderTopRightRadius: radius.r,
+  },
+  last: {
+    borderBottomWidth: size.hairline,
+    borderBottomLeftRadius: radius.r,
+    borderBottomRightRadius: radius.r,
+  },
 });

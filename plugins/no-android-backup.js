@@ -3,12 +3,28 @@
 // in app.config.js stops Auto Backup and adb backup; on Android 12 and later
 // phone-to-phone transfer ignores it, so these data extraction rules leave
 // every folder out of both cloud backup and device transfer.
-const fs = require('node:fs');
-const path = require('node:path');
-const { AndroidConfig, withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  AndroidConfig,
+  withAndroidManifest,
+  withDangerousMod,
+} = require("expo/config-plugins");
 
-const DOMAINS = ['root', 'file', 'database', 'sharedpref', 'external', 'device_root', 'device_file', 'device_database', 'device_sharedpref'];
-const excludeAll = DOMAINS.map((d) => `    <exclude domain="${d}" path="." />`).join('\n');
+const DOMAINS = [
+  "root",
+  "file",
+  "database",
+  "sharedpref",
+  "external",
+  "device_root",
+  "device_file",
+  "device_database",
+  "device_sharedpref",
+];
+const excludeAll = DOMAINS.map(
+  (d) => `    <exclude domain="${d}" path="." />`,
+).join("\n");
 
 const rulesXml = `<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
@@ -21,13 +37,20 @@ ${excludeAll}
 </data-extraction-rules>
 `;
 
-const RULES = 'mhizha_no_backup';
+const RULES = "mhizha_no_backup";
 
 function withNoAndroidBackup(config) {
   config = withDangerousMod(config, [
-    'android',
+    "android",
     async (c) => {
-      const dir = path.join(c.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res', 'xml');
+      const dir = path.join(
+        c.modRequest.platformProjectRoot,
+        "app",
+        "src",
+        "main",
+        "res",
+        "xml",
+      );
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, `${RULES}.xml`), rulesXml);
       return c;
@@ -35,9 +58,9 @@ function withNoAndroidBackup(config) {
   ]);
   return withAndroidManifest(config, (c) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults);
-    app.$['android:allowBackup'] = 'false';
-    app.$['android:dataExtractionRules'] = `@xml/${RULES}`;
-    delete app.$['android:fullBackupContent'];
+    app.$["android:allowBackup"] = "false";
+    app.$["android:dataExtractionRules"] = `@xml/${RULES}`;
+    delete app.$["android:fullBackupContent"];
     return c;
   });
 }

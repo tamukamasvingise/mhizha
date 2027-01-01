@@ -15,16 +15,17 @@ export type DetailGroup = {
 /** A group's summary: the prefix and the trimmed value ("Tax 12345"), or '' while the value is empty. */
 export function summaryOf(prefix: string, value: string): string {
   const v = value.trim();
-  return v ? `${prefix}${v}` : '';
+  return v ? `${prefix}${v}` : "";
 }
 
 const MAX_LINES = 3;
 
-const filled = (groups: DetailGroup[]) => groups.filter((g) => g.summary.trim() !== '');
+const filled = (groups: DetailGroup[]) =>
+  groups.filter((g) => g.summary.trim() !== "");
 
 /** The grey line under the row while nothing is filled: "Email, address, note". */
 export function emptyLine(groups: DetailGroup[]): string {
-  const line = groups.map((g) => g.name).join(', ');
+  const line = groups.map((g) => g.name).join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
@@ -41,14 +42,23 @@ export function addedLine(groups: DetailGroup[]): string {
 }
 
 /** The first field in the sheet with a problem, and what the row says about it ("Check Email"). */
-export function rowProblem(groups: DetailGroup[], problems: Record<string, string>): { key: string; text: string } | null {
+export function rowProblem(
+  groups: DetailGroup[],
+  problems: Record<string, string>,
+): { key: string; text: string } | null {
   for (const g of groups)
-    for (const f of g.fields) if (problems[f.key]) return { key: f.key, text: `Check ${f.label}` };
+    for (const f of g.fields)
+      if (problems[f.key]) return { key: f.key, text: `Check ${f.label}` };
   return null;
 }
 
 /** Only the problems that belong to fields in the sheet. */
-export function sheetProblems(groups: DetailGroup[], problems: Record<string, string>): Record<string, string> {
+export function sheetProblems(
+  groups: DetailGroup[],
+  problems: Record<string, string>,
+): Record<string, string> {
   const keys = new Set(groups.flatMap((g) => g.fields.map((f) => f.key)));
-  return Object.fromEntries(Object.entries(problems).filter(([k]) => keys.has(k)));
+  return Object.fromEntries(
+    Object.entries(problems).filter(([k]) => keys.has(k)),
+  );
 }

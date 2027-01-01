@@ -1,12 +1,12 @@
-import { useReducer } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Toggle } from '../../ui/fields';
-import { List } from '../../ui/forms';
-import { SubTopBar, styles as parts } from '../../ui/parts';
-import { useColours } from '../../ui/theme';
-import { useProblems } from '../../ui/problems';
-import { size, space } from '../../ui/tokens';
-import { usePayments } from './PaymentScreen';
+import { useReducer } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Toggle } from "../../ui/fields";
+import { List } from "../../ui/forms";
+import { SubTopBar, styles as parts } from "../../ui/parts";
+import { useColours } from "../../ui/theme";
+import { useProblems } from "../../ui/problems";
+import { size, space } from "../../ui/tokens";
+import { usePayments } from "./PaymentScreen";
 
 /** Settings > Payment methods: hide the ones the Business never uses. */
 export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
@@ -26,10 +26,23 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
         </Text>
         <List>
           {pay.methods().map((m, i) => (
-            <View key={m.code} style={[styles.row, i > 0 && { borderTopWidth: size.hairline, borderTopColor: c.line }]}>
+            <View
+              key={m.code}
+              style={[
+                styles.row,
+                i > 0 && {
+                  borderTopWidth: size.hairline,
+                  borderTopColor: c.line,
+                },
+              ]}
+            >
               <Toggle
                 label={m.name}
-                hint={m.code === 'other' ? 'You say how they paid each time' : undefined}
+                hint={
+                  m.code === "other"
+                    ? "You say how they paid each time"
+                    : undefined
+                }
                 value={!m.hidden}
                 onChange={(on) => set(m.code, on)}
               />
@@ -37,7 +50,10 @@ export function PaymentMethodsScreen({ onBack }: { onBack: () => void }) {
           ))}
         </List>
         {problem ? (
-          <Text accessibilityLiveRegion="polite" style={[parts.small, parts.problem, { color: c.bad }]}>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[parts.small, parts.problem, { color: c.bad }]}
+          >
             {`! ${problem}`}
           </Text>
         ) : null}

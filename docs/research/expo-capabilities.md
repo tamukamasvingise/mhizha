@@ -14,18 +14,18 @@ Recommendation: make plain Gradle on GitHub Actions the main build route, and us
 
 "Expo Go" means the docs list the package as included in Expo Go.
 
-| Need | Support and limits | Expo Go |
-|---|---|---|
-| SQLite | `expo-sqlite`; data persists across restarts [1] | Yes |
-| Migrations | Documented pattern: `PRAGMA user_version` in `onInit`. You write the steps; add your own transactions [1] | Yes |
-| Database encryption | SQLCipher, `useSQLCipher: true`, then `PRAGMA key`. A build without SQLCipher silently stores **unencrypted** data; query `PRAGMA cipher_version` first [1] | No |
-| Biometric or phone PIN | `expo-local-authentication`; falls back to the device passcode by default. With no screen lock set it returns `not_enrolled` [2][3] | Yes |
-| Key storage | `expo-secure-store`; lost on uninstall, and cannot be decrypted after an Android Auto Backup restore [4] | Yes, but `requireAuthentication` is not when biometrics are available |
-| Scheduled local notifications | `expo-notifications`; needs notification permission on Android 13+, and listens for reboot to restore schedules [5][6] | Yes (local only; push is not) |
-| Contacts import | `expo-contacts`; `Contact.presentPicker()` picks one person. The package adds read and write contacts permissions [7] | Yes |
-| Dialler | `Linking.openURL('tel:...')` [8] | Yes (inferred: core API) |
-| WhatsApp | `https://wa.me/<number>?text=...`; international number, no plus, leading zeroes or punctuation [9]. Opening a URL with `startActivity` needs no `<queries>` entry [10] | Yes (inferred: ordinary link) |
-| Background tasks | `expo-background-task` on WorkManager, 15-minute minimum, inexact [11] | Yes |
+| Need                          | Support and limits                                                                                                                                                      | Expo Go                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| SQLite                        | `expo-sqlite`; data persists across restarts [1]                                                                                                                        | Yes                                                                   |
+| Migrations                    | Documented pattern: `PRAGMA user_version` in `onInit`. You write the steps; add your own transactions [1]                                                               | Yes                                                                   |
+| Database encryption           | SQLCipher, `useSQLCipher: true`, then `PRAGMA key`. A build without SQLCipher silently stores **unencrypted** data; query `PRAGMA cipher_version` first [1]             | No                                                                    |
+| Biometric or phone PIN        | `expo-local-authentication`; falls back to the device passcode by default. With no screen lock set it returns `not_enrolled` [2][3]                                     | Yes                                                                   |
+| Key storage                   | `expo-secure-store`; lost on uninstall, and cannot be decrypted after an Android Auto Backup restore [4]                                                                | Yes, but `requireAuthentication` is not when biometrics are available |
+| Scheduled local notifications | `expo-notifications`; needs notification permission on Android 13+, and listens for reboot to restore schedules [5][6]                                                  | Yes (local only; push is not)                                         |
+| Contacts import               | `expo-contacts`; `Contact.presentPicker()` picks one person. The package adds read and write contacts permissions [7]                                                   | Yes                                                                   |
+| Dialler                       | `Linking.openURL('tel:...')` [8]                                                                                                                                        | Yes (inferred: core API)                                              |
+| WhatsApp                      | `https://wa.me/<number>?text=...`; international number, no plus, leading zeroes or punctuation [9]. Opening a URL with `startActivity` needs no `<queries>` entry [10] | Yes (inferred: ordinary link)                                         |
+| Background tasks              | `expo-background-task` on WorkManager, 15-minute minimum, inexact [11]                                                                                                  | Yes                                                                   |
 
 Consequences:
 
@@ -46,13 +46,13 @@ Consequences:
 
 ### Expo cloud builds, Free plan
 
-| Limit | Value |
-|---|---|
-| Android builds | **15 a month** (15 iOS separately) [20] |
-| Priority and timeout | Low priority queue; 45 minutes per build [20] |
-| CI/CD Workflows | 60 minutes a month [20] |
-| Over quota | No charge; new builds blocked until the first of next month [21] |
-| Output | APK via `distribution: internal` or `android.buildType: apk`; the default AAB cannot be installed directly [22] |
+| Limit                | Value                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Android builds       | **15 a month** (15 iOS separately) [20]                                                                         |
+| Priority and timeout | Low priority queue; 45 minutes per build [20]                                                                   |
+| CI/CD Workflows      | 60 minutes a month [20]                                                                                         |
+| Over quota           | No charge; new builds blocked until the first of next month [21]                                                |
+| Output               | APK via `distribution: internal` or `android.buildType: apk`; the default AAB cannot be installed directly [22] |
 
 **Policy blocker.** The acceptable use policy (updated 2 November 2026) restricts the Free plan to "pre-revenue startups, proof of concepts, and hobby and student projects". It says "All commercial projects with >$1,500 USD in monthly revenue are required to be on a paid plan", and that Expo may change or discontinue the plan [23]. Its commercial examples include apps that request and process payment, or advertise a product or service. The cheapest paid plan is Starter, $19 a month plus usage [20]. The policy does not say whether a private, in-house client app counts, or whose revenue is measured.
 

@@ -7,7 +7,7 @@
 // `version` is the latest released app version, three whole numbers. Other
 // fields are ignored, so the site may add some later.
 
-export const SITE_URL = 'https://tamukamasvingise.github.io/mhizha/';
+export const SITE_URL = "https://tamukamasvingise.github.io/mhizha/";
 export const VERSION_FILE_URL = `${SITE_URL}version.json`;
 
 export type VersionFile = { version: string };
@@ -22,12 +22,14 @@ export function parseVersionFile(text: string): VersionFile | null {
   } catch {
     return null;
   }
-  if (typeof data !== 'object' || data === null) return null;
+  if (typeof data !== "object" || data === null) return null;
   const version = (data as { version?: unknown }).version;
-  return typeof version === 'string' && VERSION.test(version) ? { version } : null;
+  return typeof version === "string" && VERSION.test(version)
+    ? { version }
+    : null;
 }
 
-const parts = (v: string) => v.split('.').map(Number);
+const parts = (v: string) => v.split(".").map(Number);
 
 /** Whether version `a` comes after version `b`. */
 export function isNewer(a: string, b: string): boolean {
@@ -42,5 +44,5 @@ export function isNewer(a: string, b: string): boolean {
 
 /** How a version reads to the User: 1.2.0 is "1.2". */
 export function shortVersion(v: string): string {
-  return v.endsWith('.0') && v.split('.').length === 3 ? v.slice(0, -2) : v;
+  return v.endsWith(".0") && v.split(".").length === 3 ? v.slice(0, -2) : v;
 }

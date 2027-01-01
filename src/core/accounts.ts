@@ -5,21 +5,86 @@
 export const ACCOUNTS = {
   "1010": { name: "Cash", normal: "debit", perCustomer: false, hidden: false },
   "1020": { name: "Bank", normal: "debit", perCustomer: false, hidden: false },
-  "1030": { name: "EcoCash", normal: "debit", perCustomer: false, hidden: false },
-  "1040": { name: "InnBucks", normal: "debit", perCustomer: false, hidden: false },
-  "1090": { name: "Other money", normal: "debit", perCustomer: false, hidden: false },
-  "1100": { name: "Customers owe", normal: "debit", perCustomer: true, hidden: false },
-  "1200": { name: "Unbilled work", normal: "debit", perCustomer: false, hidden: true },
-  "2100": { name: "Deposits held", normal: "credit", perCustomer: true, hidden: false },
-  "2200": { name: "Credit held", normal: "credit", perCustomer: true, hidden: false },
-  "2300": { name: "Unearned income", normal: "credit", perCustomer: false, hidden: true },
-  "3000": { name: "Owner's equity", normal: "credit", perCustomer: false, hidden: false },
-  "3100": { name: "Opening balances", normal: "credit", perCustomer: false, hidden: false },
-  "4000": { name: "Sales", normal: "credit", perCustomer: false, hidden: false },
-  "5000": { name: "Bad debts", normal: "debit", perCustomer: false, hidden: false },
+  "1030": {
+    name: "EcoCash",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1040": {
+    name: "InnBucks",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1090": {
+    name: "Other money",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1100": {
+    name: "Customers owe",
+    normal: "debit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "1200": {
+    name: "Unbilled work",
+    normal: "debit",
+    perCustomer: false,
+    hidden: true,
+  },
+  "2100": {
+    name: "Deposits held",
+    normal: "credit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "2200": {
+    name: "Credit held",
+    normal: "credit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "2300": {
+    name: "Unearned income",
+    normal: "credit",
+    perCustomer: false,
+    hidden: true,
+  },
+  "3000": {
+    name: "Owner's equity",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "3100": {
+    name: "Opening balances",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "4000": {
+    name: "Sales",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "5000": {
+    name: "Bad debts",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
 } as const satisfies Record<
   string,
-  { name: string; normal: "debit" | "credit"; perCustomer: boolean; hidden: boolean }
+  {
+    name: string;
+    normal: "debit" | "credit";
+    perCustomer: boolean;
+    hidden: boolean;
+  }
 >;
 
 export type AccountCode = keyof typeof ACCOUNTS;
@@ -42,7 +107,14 @@ export const ACCOUNT = {
   badDebts: "5000",
 } as const satisfies Record<string, AccountCode>;
 
-export const PAYMENT_METHODS = ["cash", "bank-transfer", "card", "ecocash", "innbucks", "other"] as const;
+export const PAYMENT_METHODS = [
+  "cash",
+  "bank-transfer",
+  "card",
+  "ecocash",
+  "innbucks",
+  "other",
+] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 const MONEY_ACCOUNT: Record<PaymentMethod, AccountCode> = {
@@ -59,7 +131,9 @@ export function moneyAccountFor(method: PaymentMethod): AccountCode {
   return MONEY_ACCOUNT[method];
 }
 
-export const MONEY_ACCOUNTS: readonly AccountCode[] = [...new Set(Object.values(MONEY_ACCOUNT))];
+export const MONEY_ACCOUNTS: readonly AccountCode[] = [
+  ...new Set(Object.values(MONEY_ACCOUNT)),
+];
 
 /** Each Payment method as the User sees it, and as the Receipt prints it. */
 export const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {

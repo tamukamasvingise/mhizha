@@ -4,39 +4,48 @@
 // Android's AlarmManager and expo-notifications' own boot receiver deliver.
 // Each entry below is removed from the merged manifest with
 // tools:node="remove"; scripts/ci/check-manifest.sh proves they are gone.
-const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
+const { AndroidConfig, withAndroidManifest } = require("expo/config-plugins");
 
 const PERMISSIONS = [
-  'com.google.android.c2dm.permission.RECEIVE',
-  'android.permission.WAKE_LOCK',
-  'android.permission.ACCESS_NETWORK_STATE',
+  "com.google.android.c2dm.permission.RECEIVE",
+  "android.permission.WAKE_LOCK",
+  "android.permission.ACCESS_NETWORK_STATE",
 ];
 
 const COMPONENTS = {
   receiver: [
-    'com.google.firebase.iid.FirebaseInstanceIdReceiver',
-    'com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver',
+    "com.google.firebase.iid.FirebaseInstanceIdReceiver",
+    "com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver",
   ],
   service: [
-    'com.google.firebase.messaging.FirebaseMessagingService',
-    'expo.modules.notifications.service.ExpoFirebaseMessagingService',
-    'com.google.firebase.components.ComponentDiscoveryService',
-    'com.google.android.datatransport.runtime.backends.TransportBackendDiscovery',
-    'com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService',
+    "com.google.firebase.messaging.FirebaseMessagingService",
+    "expo.modules.notifications.service.ExpoFirebaseMessagingService",
+    "com.google.firebase.components.ComponentDiscoveryService",
+    "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",
+    "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
   ],
-  provider: ['com.google.firebase.provider.FirebaseInitProvider'],
+  provider: ["com.google.firebase.provider.FirebaseInitProvider"],
 };
 
-const removed = (name) => ({ $: { 'android:name': name, 'tools:node': 'remove' } });
+const removed = (name) => ({
+  $: { "android:name": name, "tools:node": "remove" },
+});
 
 function withNoPush(config) {
   return withAndroidManifest(config, (c) => {
     const manifest = AndroidConfig.Manifest.ensureToolsAvailable(c.modResults);
-    const perms = (manifest.manifest['uses-permission'] ??= []).filter((p) => !PERMISSIONS.includes(p.$['android:name']));
-    manifest.manifest['uses-permission'] = [...perms, ...PERMISSIONS.map(removed)];
+    const perms = (manifest.manifest["uses-permission"] ??= []).filter(
+      (p) => !PERMISSIONS.includes(p.$["android:name"]),
+    );
+    manifest.manifest["uses-permission"] = [
+      ...perms,
+      ...PERMISSIONS.map(removed),
+    ];
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
     for (const [tag, names] of Object.entries(COMPONENTS)) {
-      const kept = (app[tag] ?? []).filter((x) => !names.includes(x.$['android:name']));
+      const kept = (app[tag] ?? []).filter(
+        (x) => !names.includes(x.$["android:name"]),
+      );
       app[tag] = [...kept, ...names.map(removed)];
     }
     c.modResults = manifest;

@@ -44,8 +44,13 @@ export function dateReceivedProblem(
   date: string,
   today: string,
 ): { kind: "error" | "warning"; message: string } | null {
-  if (!isAccountingDate(date)) return { kind: "error", message: "Pick the day the money was received." };
-  if (date > today) return { kind: "error", message: "The date received can't be after today." };
+  if (!isAccountingDate(date))
+    return { kind: "error", message: "Pick the day the money was received." };
+  if (date > today)
+    return {
+      kind: "error",
+      message: "The date received can't be after today.",
+    };
   const year = date.slice(0, 4);
   if (year < today.slice(0, 4)) {
     return {

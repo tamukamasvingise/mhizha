@@ -1,42 +1,73 @@
 // A Quotation's life after issue: accepted, declined, taken back, cancelled,
 // revised, and invoiced from.
-import { InputError, isAccountingDate } from '../core';
-import type { Row } from '../db';
-import { depositHeld, moveDepositToCredit } from './deposits';
-import { longDate, todayAt } from '../dates';
-import type { Rows } from './rows';
-import type { Drafts } from './drafts';
-import type { Issuing } from './issuing';
-import type { List } from './list';
-import type { FromQuotation, Quotation } from './types';
+import { InputError, isAccountingDate } from "../core";
+import type { Row } from "../db";
+import { depositHeld, moveDepositToCredit } from "./deposits";
+import { longDate, todayAt } from "../dates";
+import type { Rows } from "./rows";
+import type { Drafts } from "./drafts";
+import type { Issuing } from "./issuing";
+import type { List } from "./list";
+import type { FromQuotation, Quotation } from "./types";
 
-export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List) {
-  const { db, clock, row, lines, touch, lastEvent, laterRevision, statusOf, invoicesFrom, quotationRow, share } = k;
+export function quotations(
+  k: Rows,
+  drafts: Drafts,
+  issuing: Issuing,
+  list: List,
+) {
+  const {
+    db,
+    clock,
+    row,
+    lines,
+    touch,
+    lastEvent,
+    laterRevision,
+    statusOf,
+    invoicesFrom,
+    quotationRow,
+    share,
+  } = k;
 
   function refuseIfInvoiced(q: Row, doing: string) {
     const n = invoicesFrom(String(q.id)).length;
     if (n > 0)
       throw new InputError({
-        quotation: `${String(q.printed_number)} has ${n === 1 ? 'an Invoice' : `${n} Invoices`} from it, so it can't be ${doing} now.`,
+        quotation: `${String(q.printed_number)} has ${n === 1 ? "an Invoice" : `${n} Invoices`} from it, so it can't be ${doing} now.`,
       });
   }
 
-  function event(q: Row, kind: 'accepted' | 'declined' | 'undone' | 'cancelled', date: string, reason = '') {
-    db.insert('quotation_event', { document_id: String(q.id), kind, event_date: date, reason: reason.trim() });
+  function event(
+    q: Row,
+    kind: "accepted" | "declined" | "undone" | "cancelled",
+    date: string,
+    reason = "",
+  ) {
+    db.insert("quotation_event", {
+      document_id: String(q.id),
+      kind,
+      event_date: date,
+      reason: reason.trim(),
+    });
   }
 
   function answerDate(q: Row, date: string): string {
     const today = todayAt(clock());
-    if (!isAccountingDate(date)) throw new InputError({ date: 'Pick the day.' });
-    if (date > today) throw new InputError({ date: 'The day can’t be later than today.' });
+    if (!isAccountingDate(date))
+      throw new InputError({ date: "Pick the day." });
+    if (date > today)
+      throw new InputError({ date: "The day can’t be later than today." });
     if (date < String(q.issue_date))
-      throw new InputError({ date: `The day can’t be before the Quotation was issued, ${longDate(String(q.issue_date))}.` });
+      throw new InputError({
+        date: `The day can’t be before the Quotation was issued, ${longDate(String(q.issue_date))}.`,
+      });
     return date;
   }
 
   function copyLines(from: string, to: string) {
     lines(from).forEach((l, i) =>
-      db.insert('document_line', {
+      db.insert("document_line", {
         document_id: to,
         position: i + 1,
         price_list_item_id: l.priceListItemId,
@@ -59,7 +90,10 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
       const kind = e ? String(e.kind) : null;
       const later = laterRevision(r);
       const revisions = db
-        .all("SELECT * FROM document WHERE type = 'QUO' AND number = ? AND deleted_at IS NULL ORDER BY revision", [Number(r.number)])
+        .all(
+          "SELECT * FROM document WHERE type = 'QUO' AND number = ? AND deleted_at IS NULL ORDER BY revision",
+          [Number(r.number)],
+        )
         .map((x) => ({
           id: String(x.id),
           number: String(x.printed_number),
@@ -73,13 +107,22 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
         [Number(r.number)],
       );
       const invoices = list.list({ quotationId: id });
-      const invoiced = invoicesFrom(id).reduce((n, x) => n + Number(x.total), 0);
+      const invoiced = invoicesFrom(id).reduce(
+        (n, x) => n + Number(x.total),
+        0,
+      );
       return {
         ...base,
         validUntil: String(r.valid_until),
         status: statusOf(r, today),
-        answer: kind === 'accepted' || kind === 'declined' ? { kind, date: String(e!.event_date) } : null,
-        cancelled: kind === 'cancelled' ? { date: String(e!.event_date), reason: String(e!.reason) } : null,
+        answer:
+          kind === "accepted" || kind === "declined"
+            ? { kind, date: String(e!.event_date) }
+            : null,
+        cancelled:
+          kind === "cancelled"
+            ? { date: String(e!.event_date), reason: String(e!.reason) }
+            : null,
         revisions,
         supersededBy: later ? String(later.printed_number) : null,
         draftRevisionId: draftRevision ? String(draftRevision.id) : null,
@@ -94,7 +137,9 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
     acceptWarning(id: string, date: string): string | null {
       const r = quotationRow(id);
       const until = String(r.valid_until);
-      return date > until ? `It expired on ${longDate(until)}. Check the prices still hold.` : null;
+      return date > until
+        ? `It expired on ${longDate(until)}. Check the prices still hold.`
+        : null;
     },
 
     /** Marks the latest version Accepted on a day from its issue to today. A Declined one can become Accepted. */
@@ -102,10 +147,16 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
       db.transaction(() => {
         const r = quotationRow(id);
         const status = statusOf(r, todayAt(clock()));
-        if (status === 'superseded' || status === 'cancelled')
-          throw new InputError({ quotation: 'Only the latest version of a Quotation that is not Cancelled can be accepted.' });
-        if (status === 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is already accepted.` });
-        event(r, 'accepted', answerDate(r, date));
+        if (status === "superseded" || status === "cancelled")
+          throw new InputError({
+            quotation:
+              "Only the latest version of a Quotation that is not Cancelled can be accepted.",
+          });
+        if (status === "accepted")
+          throw new InputError({
+            quotation: `${String(r.printed_number)} is already accepted.`,
+          });
+        event(r, "accepted", answerDate(r, date));
       });
     },
 
@@ -114,12 +165,18 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
       db.transaction(() => {
         const r = quotationRow(id);
         const status = statusOf(r, todayAt(clock()));
-        if (status === 'superseded' || status === 'cancelled' || status === 'declined')
-          throw new InputError({ quotation: `${String(r.printed_number)} can't be declined now.` });
-        refuseIfInvoiced(r, 'declined');
+        if (
+          status === "superseded" ||
+          status === "cancelled" ||
+          status === "declined"
+        )
+          throw new InputError({
+            quotation: `${String(r.printed_number)} can't be declined now.`,
+          });
+        refuseIfInvoiced(r, "declined");
         const on = answerDate(r, date);
         moveDepositToCredit(db, id, clock(), todayAt(clock()));
-        event(r, 'declined', on);
+        event(r, "declined", on);
       });
     },
 
@@ -127,10 +184,13 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
     undoAccept(id: string) {
       db.transaction(() => {
         const r = quotationRow(id);
-        if (statusOf(r, todayAt(clock())) !== 'accepted') throw new InputError({ quotation: `${String(r.printed_number)} is not accepted.` });
-        refuseIfInvoiced(r, 'taken back');
+        if (statusOf(r, todayAt(clock())) !== "accepted")
+          throw new InputError({
+            quotation: `${String(r.printed_number)} is not accepted.`,
+          });
+        refuseIfInvoiced(r, "taken back");
         moveDepositToCredit(db, id, clock(), todayAt(clock()));
-        event(r, 'undone', todayAt(clock()));
+        event(r, "undone", todayAt(clock()));
       });
     },
 
@@ -139,12 +199,15 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
       db.transaction(() => {
         const r = quotationRow(id);
         const status = statusOf(r, todayAt(clock()));
-        if (status === 'superseded' || status === 'cancelled')
-          throw new InputError({ quotation: `${String(r.printed_number)} can't be cancelled now.` });
-        if (reason.trim() === '') throw new InputError({ reason: 'Say why it is cancelled.' });
-        refuseIfInvoiced(r, 'cancelled');
+        if (status === "superseded" || status === "cancelled")
+          throw new InputError({
+            quotation: `${String(r.printed_number)} can't be cancelled now.`,
+          });
+        if (reason.trim() === "")
+          throw new InputError({ reason: "Say why it is cancelled." });
+        refuseIfInvoiced(r, "cancelled");
         moveDepositToCredit(db, id, clock(), todayAt(clock()));
-        event(r, 'cancelled', todayAt(clock()), reason);
+        event(r, "cancelled", todayAt(clock()), reason);
       });
     },
 
@@ -157,13 +220,16 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
       return db.transaction(() => {
         const r = quotationRow(id);
         const status = statusOf(r, todayAt(clock()));
-        if (status === 'superseded' || status === 'cancelled')
-          throw new InputError({ quotation: 'Only the latest version of a Quotation that is not Cancelled can be revised.' });
-        if (status === 'accepted') refuseIfInvoiced(r, 'revised');
+        if (status === "superseded" || status === "cancelled")
+          throw new InputError({
+            quotation:
+              "Only the latest version of a Quotation that is not Cancelled can be revised.",
+          });
+        if (status === "accepted") refuseIfInvoiced(r, "revised");
         const started = self.quotation(id).draftRevisionId;
         if (started) return started;
-        const draftId = db.insert('document', {
-          type: 'QUO',
+        const draftId = db.insert("document", {
+          type: "QUO",
           customer_id: String(r.customer_id),
           job_id: String(r.job_id),
           revises_id: id,
@@ -185,17 +251,22 @@ export function quotations(k: Rows, drafts: Drafts, issuing: Issuing, list: List
     invoiceFrom(quotationId: string): string {
       return db.transaction(() => {
         const q = quotationRow(quotationId);
-        if (statusOf(q, todayAt(clock())) !== 'accepted')
-          throw new InputError({ accept: `Mark ${String(q.printed_number)} Accepted first, then make the Invoice.` });
-        const draftId = db.insert('document', {
-          type: 'INV',
+        if (statusOf(q, todayAt(clock())) !== "accepted")
+          throw new InputError({
+            accept: `Mark ${String(q.printed_number)} Accepted first, then make the Invoice.`,
+          });
+        const draftId = db.insert("document", {
+          type: "INV",
           customer_id: String(q.customer_id),
           job_id: String(q.job_id),
           quotation_id: quotationId,
         });
         copyLines(quotationId, draftId);
         if (Number(q.discount_cents) > 0)
-          touch(draftId, { discount_kind: 'amount', discount_value: share(q, Number(q.subtotal)).suggested });
+          touch(draftId, {
+            discount_kind: "amount",
+            discount_value: share(q, Number(q.subtotal)).suggested,
+          });
         return draftId;
       });
     },

@@ -39,7 +39,7 @@ Labels: **Act** = statute text I read; **ZIMRA** = its own page or notice; **sec
 
 - VAT falls on a "registered operator" (s 6(1)(a)), but that includes someone **required** to be registered (s 2). [A]
 - s 62(1)(f) makes it an offence for a supplier to declare that tax "has been included in or will be added to the price", "where in fact no tax is payable", or without reasonable cause to add such tax. [A]
-- Tender exception: since 1 January 2025, s 70(2) says a price quoted by a person who is **not** registered, for taxable supplies "with an aggregate tender value exceeding the amount specified in section 23(1)", "shall include tax in the tender-quoted price". [F24] *Inference:* this concerns tender quotes; it is not permission to collect VAT on ordinary Invoices. Its fit with s 62 is unclear, so ask before any tender over US$25,000.
+- Tender exception: since 1 January 2025, s 70(2) says a price quoted by a person who is **not** registered, for taxable supplies "with an aggregate tender value exceeding the amount specified in section 23(1)", "shall include tax in the tender-quoted price". [F24] _Inference:_ this concerns tender quotes; it is not permission to collect VAT on ordinary Invoices. Its fit with s 62 is unclear, so ask before any tender over US$25,000.
 - VAT paid on purchases cannot be claimed back while unregistered.
 
 ### 2. When registration is compulsory
@@ -48,7 +48,7 @@ Labels: **Act** = statute text I read; **ZIMRA** = its own page or notice; **sec
 - **Looking ahead**, s 23(1)(b): liable at the start of any month when there are reasonable grounds to believe the next 12 months will exceed it. One large signed Job can trigger this. [A]
 - "Exceeds" means exactly US$25,000 does not trigger the Act's test. ZIMRA's wording is looser ("exceed or are likely to reach") [Z2].
 - Count supplies without tax (ss 9(2), 23(6)). Include standard-rated and zero-rated; leave out exempt (s 2, "taxable supply"). Labour and parts both count: turnover, not profit. [A]
-- *Inference:* count by time of supply, so unpaid Invoices count and unapplied Deposits do not yet.
+- _Inference:_ count by time of supply, so unpaid Invoices count and unapplied Deposits do not yet.
 - The Commissioner may disregard an excess caused **solely** by winding down, replacing plant or capital assets, or temporary abnormal circumstances (s 23(1) proviso). It is not automatic. [A]
 - Splitting one trade between people can be undone by a direction (s 52). [A]
 - Local-currency sales are converted at an equivalent rate, but the texts differ: [A] says the prevailing rate; [F23] says the auction rate on the date of "service of the order". The practical rule is unsettled.
@@ -60,7 +60,7 @@ Labels: **Act** = statute text I read; **ZIMRA** = its own page or notice; **sec
 - Apply within 30 days of becoming liable; an incomplete application does not count (s 23(2)). [A]
 - If the Business applies, it starts "with effect from such date as the Commissioner may determine" (s 23(4)(a)). If it does not, it starts from when it **first became liable**, unless a later date is allowed (s 23(4)(b)). [A]
 - ZIMRA's online form guidance gives the effective date as "The first day of the next month after reaching of threshold" [Z1]. Use the date ZIMRA confirms, not the application date. It may be earlier than the day the Business is told.
-- *Inference:* in that gap the Business may owe VAT but have no VAT number or fiscal device. Ask ZIMRA promptly and set money aside.
+- _Inference:_ in that gap the Business may owe VAT but have no VAT number or fiscal device. Ask ZIMRA promptly and set money aside.
 
 ### 4. Time of supply
 
@@ -74,34 +74,34 @@ Normal rule, s 8(1) as replaced by Act 1 of 2019 [A]: the earliest of
 Exceptions that matter:
 
 - **Deposits** (s 2, "consideration"): a deposit "whether refundable or not" "shall not be considered as payment made for the supply unless and until the supplier applies the deposit as consideration for the supply or such deposit is forfeited" [A]. This fits the app's meaning of Deposit and Applied. Calling a part-payment a Deposit does not make it one.
-- **Stage payments** (s 8(3)(b)): where goods are supplied progressively, or goods or services are supplied directly in construction, repair, improvement or erection, and the agreement makes payment due in instalments **for progress**, each stage is a separate supply. Its time is the earliest of payment due, payment received, or an invoice for only that payment. Performance is not a trigger here. [A] *Inference:* fencing, gate, borehole and plumbing contracts with agreed stages can fall here.
+- **Stage payments** (s 8(3)(b)): where goods are supplied progressively, or goods or services are supplied directly in construction, repair, improvement or erection, and the agreement makes payment due in instalments **for progress**, each stage is a separate supply. Its time is the earliest of payment due, payment received, or an invoice for only that payment. Performance is not a trigger here. [A] _Inference:_ fencing, gate, borehole and plumbing contracts with agreed stages can fall here.
 - Connected persons have a special rule (s 8(2)(a)). [A]
 
 VAT is on the **invoice basis** (s 14): the Business can owe it before the Customer pays. A payments basis is possible only if regulations allow it and the Business applies; I did not read those regulations. [A]
 
 ### 5. Which Invoices carry VAT around registration
 
-*R* is the effective registration date. Section 82 covers only the 2004 start of VAT. The table is **inference** from ss 2, 6 and 8; "firm" means close to the text.
+_R_ is the effective registration date. Section 82 covers only the 2004 start of VAT. The table is **inference** from ss 2, 6 and 8; "firm" means close to the text.
 
-| Situation | VAT? | Strength |
-|---|---|---|
-| Work done and Invoice issued before R, paid after | No; later payment does not move the supply | Firm |
-| Invoice issued before R, part-paid, balance after | No | Firm for one-off work |
-| Invoice before R for work to be done after R | No on literal s 8(1)(a) | Weak. Do not invoice early to avoid VAT: s 77 lets ZIMRA undo schemes |
-| Work fully finished before R (not stage-billed), Invoice after | No; performance, removal or possession came first | Good, but keep proof of completion |
-| Deposit held at R; work and Invoice after | Yes, on the **full** price | Firm if truly a Deposit |
-| Deposit Applied before R | Literally counts as payment before R | Uncertain if the work is after R |
-| Real part-payment (not Deposit) before R, all work after | "Any payment" literally fixes the supply before R | Uncertain whether for the whole price |
-| Single-price work under way, no invoice or payment, finished after R | Yes on the whole price unless apportioned | Uncertain |
-| Agreed stage due, paid or invoiced before R | No on that stage | Good |
-| Agreed stage first due, paid or invoiced after R | Yes | Good; ask about apportionment if that stage's work was before R |
-| Work, payment and Invoice wholly after R | Yes if standard-rated | Firm |
+| Situation                                                            | VAT?                                              | Strength                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
+| Work done and Invoice issued before R, paid after                    | No; later payment does not move the supply        | Firm                                                                  |
+| Invoice issued before R, part-paid, balance after                    | No                                                | Firm for one-off work                                                 |
+| Invoice before R for work to be done after R                         | No on literal s 8(1)(a)                           | Weak. Do not invoice early to avoid VAT: s 77 lets ZIMRA undo schemes |
+| Work fully finished before R (not stage-billed), Invoice after       | No; performance, removal or possession came first | Good, but keep proof of completion                                    |
+| Deposit held at R; work and Invoice after                            | Yes, on the **full** price                        | Firm if truly a Deposit                                               |
+| Deposit Applied before R                                             | Literally counts as payment before R              | Uncertain if the work is after R                                      |
+| Real part-payment (not Deposit) before R, all work after             | "Any payment" literally fixes the supply before R | Uncertain whether for the whole price                                 |
+| Single-price work under way, no invoice or payment, finished after R | Yes on the whole price unless apportioned         | Uncertain                                                             |
+| Agreed stage due, paid or invoiced before R                          | No on that stage                                  | Good                                                                  |
+| Agreed stage first due, paid or invoiced after R                     | Yes                                               | Good; ask about apportionment if that stage's work was before R       |
+| Work, payment and Invoice wholly after R                             | Yes if standard-rated                             | Firm                                                                  |
 
 **Apportionment:** s 73(2) splits work spanning the date tax is "imposed" or its rate changes, and does not tax work wholly provided before tax is imposed. It reads as a rule for changes in the law; whether a trader's own registration counts is not stated. The same doubt affects s 72, which lets a registered operator add newly imposed VAT to an accepted price unless a written agreement says otherwise. [A] Do not rely on either without advice.
 
-**Quotations:** a Quotation is not a supply. After R its price must include tax and say so (s 70(1)). If an accepted price says nothing, s 69 treats it as **including** VAT, so the Business may bear it: US$1,000 contains 1,000 x 15.5 / 115.5 = US$134.20. *Inference:* replace unaccepted Quotations with a Revision, and before R state in writing what happens to the price if the Business registers.
+**Quotations:** a Quotation is not a supply. After R its price must include tax and say so (s 70(1)). If an accepted price says nothing, s 69 treats it as **including** VAT, so the Business may bear it: US$1,000 contains 1,000 x 15.5 / 115.5 = US$134.20. _Inference:_ replace unaccepted Quotations with a Revision, and before R state in writing what happens to the price if the Business registers.
 
-**Credit and Receipts:** *inference:* Credit tied to no supply is not payment for a supply until Applied. A Receipt should not add VAT a second time.
+**Credit and Receipts:** _inference:_ Credit tied to no supply is not payment for a supply until Applied. A Receipt should not add VAT a second time.
 
 ### 6. Which supplies
 
@@ -109,7 +109,7 @@ VAT is on the **invoice basis** (s 14): the Business can owe it before the Custo
 - Zero rate (s 10) is mainly exports and related services. Regulation zero-rating was repealed from 1 January 2024. [A, Z2]
 - Exemptions (s 11) include letting a dwelling, education, medical and financial services, and supplies prescribed in regulations. Working **on** a house or school is not the same thing. [A]
 - SI 15 of 2024 exempts, among others, piped domestic water and agricultural equipment in **listed commodity codes** [S4]. I have not seen the code list or later amendments: check agricultural pumps and equipment.
-- 2025 additions reportedly cover prescribed agricultural goods and services, and electrification funded by the Rural Electrification Fund [S1]. Ordinary electrical installation work does not look like the latter (*inference*).
+- 2025 additions reportedly cover prescribed agricultural goods and services, and electrification funded by the Rural Electrification Fund [S1]. Ordinary electrical installation work does not look like the latter (_inference_).
 - If a price covers taxable and other things, only the part attributable to the taxable supply is taxed (s 9(21)). [A]
 
 ### 7. VAT claimed back
@@ -133,7 +133,7 @@ VAT is on the **invoice basis** (s 14): the Business can owe it before the Custo
 - Credit note contents (s 21(3)): "credit note"; supplier name, address and registration number; recipient name and address unless the stated exception applies; date; reduction in value and VAT (or VAT-inclusive reduction and tax or rate); brief reason; enough to identify the transaction. [A]
 - Before deducting VAT borne by an unregistered Customer, the Business must repay or credit it (s 21(2)). [A]
 - A credit note is not the app's **Credit** (money held).
-- *Inference:* a discount agreed before invoicing reduces the taxed price. One agreed later is a price change needing a credit note. A prompt-payment discount clearly stated on the tax invoice needs no credit note (s 21(3) proviso C). [A]
+- _Inference:_ a discount agreed before invoicing reduces the taxed price. One agreed later is a price change needing a credit note. A prompt-payment discount clearly stated on the tax invoice needs no credit note (s 21(3) proviso C). [A]
 
 ### 10. Bad debts
 
@@ -151,12 +151,12 @@ VAT is on the **invoice basis** (s 14): the Business can owe it before the Custo
 - Default is a two-month period (category A or B). Category C is monthly, including by direction when taxable supplies exceed or are likely to exceed US$240,000 (s 27). [A]
 - The old 25th deadline became the 15th in 2025 [F24]. Current ZIMRA notice: return by the **10th**, payment by the **15th** [Z4]. ZIMRA's Mechanics page still says 25th.
 
-| From | Standard rate | Source |
-|---|---|---|
-| Before 2020 (start not checked) | 15% | [S5] secondary |
-| 1 January 2020 | 14.5% | [S5] secondary |
-| 1 January 2023 | 15% | [S5] secondary |
-| 1 January 2026 | 15.5% | ZIMRA [Z3] |
+| From                            | Standard rate | Source         |
+| ------------------------------- | ------------- | -------------- |
+| Before 2020 (start not checked) | 15%           | [S5] secondary |
+| 1 January 2020                  | 14.5%         | [S5] secondary |
+| 1 January 2023                  | 15%           | [S5] secondary |
+| 1 January 2026                  | 15.5%         | ZIMRA [Z3]     |
 
 ZIMRA keeps the old rate where s 8 places a supply before the change [Z3].
 

@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Text } from 'react-native';
-import { useDb } from '../../shell/Records';
-import { Button, Sheet, styles as parts } from '../../ui/parts';
-import { useColours } from '../../ui/theme';
-import { askToNotify, notifyPermission, syncReminders, syncRemindersIfChanged } from '../expo';
-import { shouldExplain, WHY_NOTIFY } from '../permission';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { AppState, Text } from "react-native";
+import { useDb } from "../../shell/Records";
+import { Button, Sheet, styles as parts } from "../../ui/parts";
+import { useColours } from "../../ui/theme";
+import {
+  askToNotify,
+  notifyPermission,
+  syncReminders,
+  syncRemindersIfChanged,
+} from "../expo";
+import { shouldExplain, WHY_NOTIFY } from "../permission";
 
 /**
  * Keeps the phone's reminders in step with the records: set once when Mhizha
@@ -17,8 +28,8 @@ export function useKeepRemindersSet(): void {
   const db = useDb();
   useEffect(() => {
     syncReminders(db);
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') syncRemindersIfChanged(db);
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "background") syncRemindersIfChanged(db);
     });
     return () => sub.remove();
   }, [db]);
@@ -33,7 +44,10 @@ let askedThisSession = false;
  * a reminder is set, says why Mhizha would like to notify before Android asks.
  * Render `sheet` on the screen.
  */
-export function useReminderPermission(): { remindersChanged: () => void; sheet: ReactNode } {
+export function useReminderPermission(): {
+  remindersChanged: () => void;
+  sheet: ReactNode;
+} {
   const db = useDb();
   const c = useColours();
   const [open, setOpen] = useState(false);
@@ -44,9 +58,10 @@ export function useReminderPermission(): { remindersChanged: () => void; sheet: 
     syncReminders(db);
     notifyPermission()
       .then((p) => {
-        if (mounted.current && shouldExplain(p, askedThisSession)) setOpen(true);
+        if (mounted.current && shouldExplain(p, askedThisSession))
+          setOpen(true);
       })
-      .catch((e) => db.logError('reminders', e));
+      .catch((e) => db.logError("reminders", e));
   }, [db]);
 
   const close = () => {
@@ -57,7 +72,7 @@ export function useReminderPermission(): { remindersChanged: () => void; sheet: 
     close();
     askToNotify()
       .then(() => syncReminders(db))
-      .catch((e) => db.logError('reminders', e));
+      .catch((e) => db.logError("reminders", e));
   };
 
   const sheet = (

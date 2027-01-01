@@ -4,7 +4,7 @@ Researched 2026-11-25 for a sole trader not registered for VAT. Not legal advice
 
 ## Short answer
 
-**Must the Business fiscalise now? Probably not, on the statute we read, but ZIMRA says yes.** This assumes the Business (a sole trader) is neither registered nor *required* to be registered for VAT. Sections 80DD and 90 of the Income Tax Act let the Minister make rules by regulations; they do not themselves order anyone to fiscalise. The only regulations we found that use them, SI 88 of 2026, cover fuel operators. We found no general regulations for non-VAT traders, but our search of Statutory Instruments was incomplete, so this is not proof that none exist. Get a written answer from ZIMRA before relying on either view.
+**Must the Business fiscalise now? Probably not, on the statute we read, but ZIMRA says yes.** This assumes the Business (a sole trader) is neither registered nor _required_ to be registered for VAT. Sections 80DD and 90 of the Income Tax Act let the Minister make rules by regulations; they do not themselves order anyone to fiscalise. The only regulations we found that use them, SI 88 of 2026, cover fuel operators. We found no general regulations for non-VAT traders, but our search of Statutory Instruments was incomplete, so this is not proof that none exist. Get a written answer from ZIMRA before relying on either view.
 
 **Can a free phone app that works offline do it later? Technically yes for issuing, but not for ever without a connection.** ZIMRA's API is a free public download and permits queued receipts. Registration, sending and normal day closing need the internet. The app would need ZIMRA testing and approval, a device ID and certificate, signatures and strict numbering. ZIMRA also has a free Android POS. We found no statement on whether ZIMRA would approve a self-built offline app for a non-VAT sole trader.
 
@@ -24,16 +24,16 @@ Inference: 80DD is not limited to VAT operators, so the Minister could reach the
 
 A text search of [Finance Act 13 of 2023][fa23], [Finance (No. 2) Act 7 of 2024][fa24] and [Finance Act 7 of 2025][fa25] found no mention of 80D or 80DD. Not every Finance Act was checked.
 
-| Regulations | Who | What we read |
-|---|---|---|
+| Regulations                                                                   | Who                                                                                                               | What we read                                                                                                                                                   |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [SI 88 of 2026][si88], Income Tax (Fiscalised Recording of Fuel Transactions) | "all Fuel Operators and Approved Suppliers and Developers"; a Fuel Operator is authorised under the Petroleum Act | Read in part. Made "in terms of section 90 as read with section 80DD". Gazetted 15 May 2026; transmission within six months (s 7), extendable by notice (s 28) |
-| SI 104 of 2010, with SI 148 and SI 153 of 2016 | VAT registered operators, [according to ZIMRA][fe] | **Not read.** The only copy found was on zimlii, which refused the automated fetch |
+| SI 104 of 2010, with SI 148 and SI 153 of 2016                                | VAT registered operators, [according to ZIMRA][fe]                                                                | **Not read.** The only copy found was on zimlii, which refused the automated fetch                                                                             |
 
 SI 88 shows the income tax power being used for one sector. ZIMRA's "all taxpayers" page names no such regulations for others. A search summary mentioned general "Fiscalisation Regulations, 2026"; we traced that to SI 88's words "the Zimbabwe Revenue Authority's Fiscalisation Data Management System", so it was a misreading.
 
 The [Veritas SI list][sil] (15 index pages, back from SI 159 of 2026) shows no other income tax fiscalisation instrument in its 2025 and 2026 titles. It has gaps, so this is weak evidence.
 
-**VAT Act: registered *or required to be registered*.**
+**VAT Act: registered _or required to be registered_.**
 
 - "Registered operator" means "any person who is or is required to be registered under this Act" ([VAT Act, a-tla consolidation to 1 December 2024][vat], s 2, read). Not registering is no defence for somebody who should.
 - [ZIMRA][mech] gives the threshold: taxable supplies that "exceed or are likely to reach US$25,000.00 or ZiG equivalent" in 12 months, from 1 January 2024.
@@ -61,7 +61,7 @@ The [Veritas SI list][sil] (15 index pages, back from SI 159 of 2026) shows no o
 - Non-VAT traders: no penalty found. SI 88's penalties are for Fuel Operators.
 - Separate and already binding: Income Tax Act 37B requires invoices and books to be kept for six years from the last entry (read).
 
-**Effect on customers.** Income Tax Act 15(2a) (read, 2024 consolidation) bars a *tax invoice for goods or services subject to VAT* as proof of expenditure unless it is a fiscal tax invoice from a registered operator. How this treats an ordinary invoice from a non-VAT trader is unclear. [Lucent][luc16] (secondary) says ZIMRA disallows such purchases, so business customers may ask for a fiscal invoice anyway. [PN 63/2025][pn63] ties tax clearance to fiscalisation for taxpayers "registered for VAT".
+**Effect on customers.** Income Tax Act 15(2a) (read, 2024 consolidation) bars a _tax invoice for goods or services subject to VAT_ as proof of expenditure unless it is a fiscal tax invoice from a registered operator. How this treats an ordinary invoice from a non-VAT trader is unclear. [Lucent][luc16] (secondary) says ZIMRA disallows such purchases, so business customers may ask for a fiscal invoice anyway. [PN 63/2025][pn63] ties tax clearance to fiscalisation for taxpayers "registered for VAT".
 
 ### 4. Free API and mobile point of sale
 
@@ -82,12 +82,12 @@ A virtual solution "can be developed in-house or through engaging third party" (
 
 ### 6. Offline, fiscal days and numbering
 
-| Topic | Online mode | Offline mode |
-|---|---|---|
-| Who chooses | Only a ZIMRA officer can change it | Same |
-| Open day | Can be done without internet; sent late, before receipts | On device; sent by file later |
-| Issue | Can be queued; sent one by one in order once connected | Stored; sent as JSON files up to 3 MB, one day per file |
-| Close day | **Internet required**; all receipts sent first | On device; file sent by API or uploaded on the portal |
+| Topic       | Online mode                                              | Offline mode                                            |
+| ----------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| Who chooses | Only a ZIMRA officer can change it                       | Same                                                    |
+| Open day    | Can be done without internet; sent late, before receipts | On device; sent by file later                           |
+| Issue       | Can be queued; sent one by one in order once connected   | Stored; sent as JSON files up to 3 MB, one day per file |
+| Close day   | **Internet required**; all receipts sent first           | On device; file sent by API or uploaded on the portal   |
 
 - A day must be open before issuing. ZIMRA sets its maximum length (`taxPayerDayMaxHrs`); the app must warn beforehand and block issue afterwards. The value for the Business is unknown.
 - Inference: in Online mode a phone offline past that limit must stop issuing, because it cannot close the day and open another. Longer offline use needs ZIMRA to set Offline mode; its conditions are not stated.
@@ -103,7 +103,7 @@ A virtual solution "can be developed in-house or through engaging third party" (
 A fiscal document is a `FiscalInvoice`, `CreditNote` or `DebitNote`, with currency, numbers, local date-time, tax-inclusive flag, lines, tax totals, payments, total and signature. Buyer, notes (on invoices) and user are optional.
 
 - **Line:** sale or discount, number, name (up to 200 characters), quantity above 0, optional unit price, total, tax ID. If a price is sent, total = price x quantity. An invoice discount line has a negative price. HS code is mandatory only for VAT payers; others may send 4 or 8 digits.
-- **Totals** must match lines, tax totals *and* payments. Payment types: Cash, Card, MobileWallet, Coupon, Credit, BankTransfer, Other. Inference: an unpaid Invoice would use Credit, which the API does not define.
+- **Totals** must match lines, tax totals _and_ payments. Payment types: Cash, Card, MobileWallet, Coupon, Credit, BankTransfer, Other. Inference: an unpaid Invoice would use Credit, which the API does not define.
 - **Tax:** every line needs a tax ID from ZIMRA's `getConfig`, even with no VAT. The right one for the Business is unknown.
 - **Buyer:** if sent, name and TIN are required. Any address needs province, city, street and house number. [PN 30/2025][pn30] tells VAT operators to put a buyer with no TIN elsewhere on the receipt.
 - **Printed** as a 48-column receipt or A4: taxpayer name, TIN, branch address, numbers, device ID and serial, date-time, lines, currency, total, payments, QR or its text code, and validation URL. Non-VAT taxpayers omit the tax block.
@@ -150,10 +150,10 @@ Later, add an optional fiscal record per Invoice or note: device, day, numbers, 
 [ita]: https://a-tla.org/zimbabwe/income-tax-act-chapter-2306
 [vat]: https://a-tla.org/sites/default/files/2026-05/Zimbabwe%20-%20Valued%20Added%20Tax%20Act%2C%20Chapter%2023-12%2C%20updated%20Dec%201st%202024%20C.pdf
 [fa23]: https://www.veritaszim.net/sites/veritas_d/files/Finance%20Act%202024%20Act%2013%20of%202023.pdf
-[fa24]: <https://www.veritaszim.net/sites/veritas_d/files/Finance%20(No.%202)%20Act,%20Act%20No.%207%20of%202024.pdf>
+[fa24]: https://www.veritaszim.net/sites/veritas_d/files/Finance%20(No.%202)%20Act,%20Act%20No.%207%20of%202024.pdf
 [fa25]: https://www.veritaszim.net/sites/veritas_d/files/Finance%20Act,%20Act%20No.%207%20of%202025.pdf
 [fb27]: https://www.veritaszim.net/node/8153
-[si88]: <https://www.veritaszim.net/sites/veritas_d/files/SI%202026-088%20Income%20Tax%20(Fiscalised%20Recording%20of%20Fuel%20Transactions)%20Regulations,%202026.pdf>
+[si88]: https://www.veritaszim.net/sites/veritas_d/files/SI%202026-088%20Income%20Tax%20(Fiscalised%20Recording%20of%20Fuel%20Transactions)%20Regulations,%202026.pdf
 [sil]: https://www.veritaszim.net/statutoryinst
 [fe]: https://www.zimra.co.zw/domestic-taxes/corporate/fiscalisation-explained
 [mech]: https://www.zimra.co.zw/domestic-taxes/vat/mechanics-of-vat

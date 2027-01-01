@@ -2,7 +2,13 @@
 export const reloadAppAsync = async () => {};
 export const requireOptionalNativeModule = () => null;
 export function requireNativeModule(name: string): never {
-  return new Proxy({}, {
-    get: (_, key) => () => Promise.reject(new Error(`${name}.${String(key)} is not in screen tests`)),
-  }) as never;
+  return new Proxy(
+    {},
+    {
+      get: (_, key) => () =>
+        Promise.reject(
+          new Error(`${name}.${String(key)} is not in screen tests`),
+        ),
+    },
+  ) as never;
 }

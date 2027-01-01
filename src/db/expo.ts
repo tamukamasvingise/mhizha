@@ -1,11 +1,13 @@
 // SqlPlatform on expo-sqlite: the app's real database files.
-import { File } from 'expo-file-system';
-import * as SQLite from 'expo-sqlite';
-import type { Row, SqlConnection, SqlPlatform, SqlValue } from './sql';
+import { File } from "expo-file-system";
+import * as SQLite from "expo-sqlite";
+import type { Row, SqlConnection, SqlPlatform, SqlValue } from "./sql";
 
 /** `prefix` keeps the emulator self-test's files apart from the real records. */
-export function expoPlatform(prefix = ''): SqlPlatform {
-  const dir = String(SQLite.defaultDatabaseDirectory).replace(/^file:\/\//, '').replace(/\/$/, '');
+export function expoPlatform(prefix = ""): SqlPlatform {
+  const dir = String(SQLite.defaultDatabaseDirectory)
+    .replace(/^file:\/\//, "")
+    .replace(/\/$/, "");
   return {
     open(name) {
       return connect(SQLite.openDatabaseSync(prefix + name));
@@ -20,7 +22,7 @@ export function expoPlatform(prefix = ''): SqlPlatform {
     },
     replace(from, to) {
       const file = (name: string) => new File(`file://${dir}/${prefix}${name}`);
-      for (const suffix of ['-journal', '-wal', '-shm']) {
+      for (const suffix of ["-journal", "-wal", "-shm"]) {
         const f = file(to + suffix);
         if (f.exists) f.delete();
       }

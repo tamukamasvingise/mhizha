@@ -1,14 +1,26 @@
-import Svg, { Circle, Path, Polyline } from 'react-native-svg';
-import { MARK } from '../brand/mark';
-import { size } from './tokens';
+import Svg, { Circle, Path, Polyline } from "react-native-svg";
+import { MARK } from "../brand/mark";
+import { size } from "./tokens";
 
 // Lucide-style outline icons from the Main screens prototype: viewBox 24,
 // stroke 2, round caps and joins. Icons are decoration: the control that holds
 // one carries the accessible name.
 
 export type IconName =
-  | 'home' | 'people' | 'doc' | 'wallet' | 'plus' | 'back' | 'next' | 'gear' | 'close'
-  | 'phone' | 'chat' | 'search' | 'calendar' | 'restore';
+  | "home"
+  | "people"
+  | "doc"
+  | "wallet"
+  | "plus"
+  | "back"
+  | "next"
+  | "gear"
+  | "close"
+  | "phone"
+  | "chat"
+  | "search"
+  | "calendar"
+  | "restore";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: (
@@ -73,7 +85,15 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export function Icon({ name, colour, px = size.icon }: { name: IconName; colour: string; px?: number }) {
+export function Icon({
+  name,
+  colour,
+  px = size.icon,
+}: {
+  name: IconName;
+  colour: string;
+  px?: number;
+}) {
   return (
     <Svg
       width={px}

@@ -10,19 +10,19 @@
 // from that lot (from_kind 'credit', or 'opening-credit' with from_id the
 // item): to an Invoice when applied, to a Refund when paid back. What is left of a lot is its
 // amount less its live uses, so every use names the Receipt the money came in on.
-import { postings, type Cents, type PaymentMethod } from '../core';
-import type { Db } from '../db';
-import { postEntry } from '../ledger';
-import { todayAt } from '../dates';
-import { appliedTo } from '../ledger/allocations';
-import { LIVE } from './deposits';
-import { issueReceipt, type Reentry } from './receipts';
+import { postings, type Cents, type PaymentMethod } from "../core";
+import type { Db } from "../db";
+import { postEntry } from "../ledger";
+import { todayAt } from "../dates";
+import { appliedTo } from "../ledger/allocations";
+import { LIVE } from "./deposits";
+import { issueReceipt, type Reentry } from "./receipts";
 
 export type CreditLot = {
   /** The allocation that brought the Credit in, or the Opening balance item. */
   id: string;
   /** Where its uses come from: an allocation lot ('credit') or an Opening balance item ('opening-credit'). */
-  useKind: 'credit' | 'opening-credit';
+  useKind: "credit" | "opening-credit";
   /** The money Receipt the money came in on; null for Credit from an Opening balance. */
   receiptNumber: string | null;
   /** The day the money came in: its Date received, or the Start date. */
@@ -40,7 +40,10 @@ export function creditLots(db: Db, customerId: string): CreditLot[] {
   return [...openingLots(db, customerId), ...moneyLots(db, customerId)];
 }
 
-const hasOpening = (db: Db) => db.get("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'opening_balance_item'") !== undefined;
+const hasOpening = (db: Db) =>
+  db.get(
+    "SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'opening_balance_item'",
+  ) !== undefined;
 
 /** Opening balance items of Credit, not Cancelled, dated at the Start date. */
 function openingLots(db: Db, customerId: string): CreditLot[] {
@@ -50,7 +53,7 @@ function openingLots(db: Db, customerId: string): CreditLot[] {
       `SELECT o.id, o.amount,
          (SELECT e.accounting_date FROM journal_entry e WHERE e.source_kind = 'opening-balance' AND e.source_id = o.id
            AND e.reverses_id IS NULL ORDER BY e.rowid LIMIT 1) AS dated,
-         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'opening-credit' AND u.from_id = o.id AND ${LIVE('u')}) AS used
+         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'opening-credit' AND u.from_id = o.id AND ${LIVE("u")}) AS used
        FROM opening_balance_item o
        WHERE o.customer_id = ? AND o.kind = 'credit' AND o.cancelled_on IS NULL
        ORDER BY o.rowid`,
@@ -58,7 +61,7 @@ function openingLots(db: Db, customerId: string): CreditLot[] {
     )
     .map((r) => ({
       id: String(r.id),
-      useKind: 'opening-credit' as const,
+      useKind: "opening-credit" as const,
       receiptNumber: null,
       dateReceived: String(r.dated),
       heldFrom: String(r.dated),
@@ -74,20 +77,20 @@ function moneyLots(db: Db, customerId: string): CreditLot[] {
       `SELECT a.id, a.amount, e.accounting_date, d.printed_number,
          coalesce(p.method_code, lp.method_code) AS method,
          coalesce(p.date_received, lp.date_received, le.accounting_date) AS received,
-         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'credit' AND u.from_id = a.id AND ${LIVE('u')}) AS used
+         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'credit' AND u.from_id = a.id AND ${LIVE("u")}) AS used
        FROM allocation a JOIN journal_entry e ON e.id = a.journal_entry_id
          LEFT JOIN payment p ON a.from_kind = 'payment' AND p.id = a.from_id
          LEFT JOIN allocation lot ON a.from_kind = 'deposit' AND lot.id = a.from_id
          LEFT JOIN journal_entry le ON le.id = lot.journal_entry_id
          LEFT JOIN payment lp ON lot.from_kind = 'payment' AND lp.id = lot.from_id
          LEFT JOIN document d ON d.id = coalesce(p.receipt_id, lp.receipt_id)
-       WHERE a.to_kind = 'credit' AND a.to_id = ? AND a.from_kind IN ('payment', 'deposit') AND ${LIVE('a')}
+       WHERE a.to_kind = 'credit' AND a.to_id = ? AND a.from_kind IN ('payment', 'deposit') AND ${LIVE("a")}
        ORDER BY e.accounting_date, a.rowid`,
       [customerId],
     )
     .map((r) => ({
       id: String(r.id),
-      useKind: 'credit' as const,
+      useKind: "credit" as const,
       receiptNumber: r.printed_number == null ? null : String(r.printed_number),
       dateReceived: String(r.received),
       heldFrom: String(r.accounting_date),
@@ -103,7 +106,11 @@ export function creditHeld(db: Db, customerId: string): Cents {
 }
 
 /** The lots `amount` would take, oldest first, and how much of each. */
-export function creditTaken(db: Db, customerId: string, amount: Cents): { lot: CreditLot; take: Cents }[] {
+export function creditTaken(
+  db: Db,
+  customerId: string,
+  amount: Cents,
+): { lot: CreditLot; take: Cents }[] {
   let rest = amount;
   const out: { lot: CreditLot; take: Cents }[] = [];
   for (const lot of creditLots(db, customerId)) {
@@ -113,7 +120,8 @@ export function creditTaken(db: Db, customerId: string, amount: Cents): { lot: C
     out.push({ lot, take });
     rest -= take;
   }
-  if (rest > 0) throw new Error(`Customer ${customerId} holds less Credit than is used`);
+  if (rest > 0)
+    throw new Error(`Customer ${customerId} holds less Credit than is used`);
   return out;
 }
 
@@ -122,10 +130,10 @@ export function takeCredit(
   db: Db,
   customerId: string,
   amount: Cents,
-  to: { kind: 'invoice' | 'refund'; id: string; entryId: string },
+  to: { kind: "invoice" | "refund"; id: string; entryId: string },
 ) {
   for (const { lot, take } of creditTaken(db, customerId, amount)) {
-    db.insert('allocation', {
+    db.insert("allocation", {
       journal_entry_id: to.entryId,
       from_kind: lot.useKind,
       from_id: lot.id,
@@ -143,10 +151,15 @@ export function takeCredit(
  * again gives `reentry`: the Receipt's own number and the day it was first
  * issued, which the Receipt and its entry are dated. Returns the Receipt id.
  */
-export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: number; reentry?: Reentry }): string {
-  const inv = db.get('SELECT * FROM document WHERE id = ?', [a.invoiceId])!;
+export function applyCredit(
+  db: Db,
+  a: { invoiceId: string; amount: Cents; at: number; reentry?: Reentry },
+): string {
+  const inv = db.get("SELECT * FROM document WHERE id = ?", [a.invoiceId])!;
   const customerId = String(inv.customer_id);
-  const jobTitle = (JSON.parse(String(inv.frozen)) as { job: { title: string } }).job.title;
+  const jobTitle = (
+    JSON.parse(String(inv.frozen)) as { job: { title: string } }
+  ).job.title;
   const receipt = issueReceipt(db, {
     customerId,
     jobIds: [String(inv.job_id)],
@@ -158,11 +171,15 @@ export function applyCredit(db: Db, a: { invoiceId: string; amount: Cents; at: n
   const entryId = postEntry(db, {
     accountingDate: a.reentry?.issueDate ?? todayAt(a.at),
     recordedAt: new Date(a.at).toISOString(),
-    source: { kind: 'receipt', id: receipt.id },
-    lines: postings.applied({ customerId, from: 'credit', amount: a.amount }),
+    source: { kind: "receipt", id: receipt.id },
+    lines: postings.applied({ customerId, from: "credit", amount: a.amount }),
   });
-  takeCredit(db, customerId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
-  db.insert('receipt_line', {
+  takeCredit(db, customerId, a.amount, {
+    kind: "invoice",
+    id: a.invoiceId,
+    entryId,
+  });
+  db.insert("receipt_line", {
     receipt_id: receipt.id,
     position: 1,
     invoice_id: a.invoiceId,
@@ -189,7 +206,11 @@ export function appliesCredit(db: Db, receiptId: string): boolean {
 }
 
 /** Where the Credit a Document used came from, oldest first: each money Receipt, or (number null) an Opening balance. */
-export function creditFrom(db: Db, documentId: string, toKind: 'invoice' | 'refund'): { number: string | null; dateReceived: string }[] {
+export function creditFrom(
+  db: Db,
+  documentId: string,
+  toKind: "invoice" | "refund",
+): { number: string | null; dateReceived: string }[] {
   const ids = new Set(
     db
       .all(
@@ -199,7 +220,9 @@ export function creditFrom(db: Db, documentId: string, toKind: 'invoice' | 'refu
       )
       .map((r) => String(r.from_id)),
   );
-  const customer = db.get('SELECT customer_id FROM document WHERE id = ?', [documentId]);
+  const customer = db.get("SELECT customer_id FROM document WHERE id = ?", [
+    documentId,
+  ]);
   if (!customer) return [];
   const seen = new Set<string>();
   return creditLots(db, String(customer.customer_id))

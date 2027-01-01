@@ -2,8 +2,8 @@
 // JavaScript off, so the page cannot measure itself: the app breaks lines and
 // pages here, from each font's own character widths, and errs on the wide side
 // so the page never holds more than was planned.
-import type { FontName } from '../setup/store';
-import { FONT_WIDTHS, WIDTH_FIRST } from './fontWidths';
+import type { FontName } from "../setup/store";
+import { FONT_WIDTHS, WIDTH_FIRST } from "./fontWidths";
 
 export type TextStyle = {
   font: FontName;
@@ -29,7 +29,8 @@ function charWidth(font: FontName, ch: string): number {
 export function textWidth(text: string, style: TextStyle): number {
   const t = style.upper ? text.toUpperCase() : text;
   let ems = 0;
-  for (const ch of t) ems += charWidth(style.font, ch) / 1000 + (style.spacing ?? 0);
+  for (const ch of t)
+    ems += charWidth(style.font, ch) / 1000 + (style.spacing ?? 0);
   return ems * style.size * SAFETY;
 }
 
@@ -38,10 +39,14 @@ export function textWidth(text: string, style: TextStyle): number {
  * spaces, and inside a word only when the word alone is too wide (the page
  * uses `overflow-wrap: anywhere`). Empty text takes no lines.
  */
-export function lineCount(text: string, width: number, style: TextStyle): number {
+export function lineCount(
+  text: string,
+  width: number,
+  style: TextStyle,
+): number {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return 0;
-  const space = textWidth(' ', style);
+  const space = textWidth(" ", style);
   let lines = 1;
   let used = 0;
   for (const word of words) {

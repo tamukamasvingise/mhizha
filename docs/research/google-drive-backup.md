@@ -12,16 +12,16 @@ Checked 2026-11-25 against first-party docs and source. Most pages were read thr
 
 ## Comparison
 
-| | Drive API `drive.file` | Drive API `drive.appdata` | Android Auto Backup | SAF folder |
-|---|---|---|---|---|
-| Size | 15 GB account; 5 TB per file | Same | 25 MB per app, latest copy only | Provider's limit |
-| OAuth / consent | Yes, once | Yes, once | None | None; folder picker |
-| Scope verification | Not mandatory | Not mandatory | n/a | n/a |
-| Automatic | Yes, best effort | Yes, best effort | Yes, system controlled | Local folder only, best effort |
-| Outside Play | Yes (inference) | Yes (inference) | Yes; restore has conditions | Yes |
-| New phone | Sign in, pick file, password (test) | Same | Via phone setup only | Copy the file yourself |
-| Password | App-made encryption | App-made encryption | Screen lock, or encrypt file first | App-made encryption |
-| User can see file | Yes | No | No | Yes |
+|                    | Drive API `drive.file`              | Drive API `drive.appdata` | Android Auto Backup                | SAF folder                     |
+| ------------------ | ----------------------------------- | ------------------------- | ---------------------------------- | ------------------------------ |
+| Size               | 15 GB account; 5 TB per file        | Same                      | 25 MB per app, latest copy only    | Provider's limit               |
+| OAuth / consent    | Yes, once                           | Yes, once                 | None                               | None; folder picker            |
+| Scope verification | Not mandatory                       | Not mandatory             | n/a                                | n/a                            |
+| Automatic          | Yes, best effort                    | Yes, best effort          | Yes, system controlled             | Local folder only, best effort |
+| Outside Play       | Yes (inference)                     | Yes (inference)           | Yes; restore has conditions        | Yes                            |
+| New phone          | Sign in, pick file, password (test) | Same                      | Via phone setup only               | Copy the file yourself         |
+| Password           | App-made encryption                 | App-made encryption       | Screen lock, or encrypt file first | App-made encryption            |
+| User can see file  | Yes                                 | No                        | No                                 | Yes                            |
 
 ## Verified facts
 
@@ -36,11 +36,11 @@ Checked 2026-11-25 against first-party docs and source. Most pages were read thr
 - An Android OAuth client needs the package name and SHA-1 of the signing certificate; Google documents self-managed keys, not just Play signing. "Verify app ownership" is optional and Play-only ([Android authorization](https://developer.android.com/identity/authorization)). Fingerprint commands: [client auth](https://developers.google.com/android/guides/client-auth). A test build signed with another key therefore needs its own client (inference).
 - Browser sign-in with a custom URI scheme is no longer supported on Android; loopback is deprecated too ([native apps](https://developers.google.com/identity/protocols/oauth2/native-app)). Use the Play services API.
 
-| User type / status | Who | Expiry | Verification |
-|---|---|---|---|
-| External, Testing | Up to 100 listed testers | **7 days** for Drive scopes | Exempt |
-| External, In production | Any Google account | 7-day rule is stated for Testing only | Not mandatory for these scopes; name/logo need brand verification |
-| Personal | Only the account that created the project | Exempt from 7 days | Exempt; type can never be changed |
+| User type / status      | Who                                       | Expiry                                | Verification                                                      |
+| ----------------------- | ----------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- |
+| External, Testing       | Up to 100 listed testers                  | **7 days** for Drive scopes           | Exempt                                                            |
+| External, In production | Any Google account                        | 7-day rule is stated for Testing only | Not mandatory for these scopes; name/logo need brand verification |
+| Personal                | Only the account that created the project | Exempt from 7 days                    | Exempt; type can never be changed                                 |
 
 Source: [audience](https://support.google.com/cloud/answer/15549945), except the non-sensitive rule above. The 100-user lifetime cap applies to unapproved sensitive or restricted scopes, not these.
 

@@ -51,7 +51,10 @@ export function reverse(
   correction: { id: string; accountingDate: string; recordedAt: string },
 ): Journal {
   const original = journal.find((e) => e.id === entryId);
-  if (!original) throw new LedgerError(`Entry ${entryId} can't be reversed: there is no such entry.`);
+  if (!original)
+    throw new LedgerError(
+      `Entry ${entryId} can't be reversed: there is no such entry.`,
+    );
   const entry = reversalOf(original, isReversed(journal, entryId), correction);
   refuseUnlessValid(entry, fromJournal(journal));
   return [...journal, entry];
@@ -67,14 +70,22 @@ export function reversalOf(
   correction: { id: string; accountingDate: string; recordedAt: string },
 ): Entry {
   if (original.reverses !== undefined) {
-    throw new LedgerError(`Entry ${original.id} can't be reversed: it is itself a reversal.`);
+    throw new LedgerError(
+      `Entry ${original.id} can't be reversed: it is itself a reversal.`,
+    );
   }
-  if (alreadyReversed) throw new LedgerError(`Entry ${original.id} can't be reversed: it is already reversed.`);
+  if (alreadyReversed)
+    throw new LedgerError(
+      `Entry ${original.id} can't be reversed: it is already reversed.`,
+    );
   return {
     ...correction,
     source: original.source,
     reverses: original.id,
-    lines: original.lines.map((l) => ({ ...l, side: l.side === "debit" ? "credit" : "debit" })),
+    lines: original.lines.map((l) => ({
+      ...l,
+      side: l.side === "debit" ? "credit" : "debit",
+    })),
   };
 }
 
@@ -101,7 +112,8 @@ export interface PostedSoFar {
 function fromJournal(journal: Journal): PostedSoFar {
   return {
     idUsed: (id) => journal.some((e) => e.id === id),
-    balance: (account, customerId) => accountBalance(journal, account, { customerId }),
+    balance: (account, customerId) =>
+      accountBalance(journal, account, { customerId }),
   };
 }
 
@@ -111,7 +123,8 @@ export function checkEntry(entry: Entry, sofar: PostedSoFar): void {
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 /** True for a real calendar day written YYYY-MM-DD. */
 export function isAccountingDate(value: string): boolean {
@@ -127,20 +140,26 @@ function refuseUnlessValid(entry: Entry, sofar: PostedSoFar): void {
   };
   if (!entry.id) refuse("it has no id");
   if (sofar.idUsed(entry.id)) refuse("the id is already used");
-  if (!isAccountingDate(entry.accountingDate)) refuse("the accounting date is not a real YYYY-MM-DD day");
-  if (!TIME.test(entry.recordedAt) || Number.isNaN(Date.parse(entry.recordedAt))) {
+  if (!isAccountingDate(entry.accountingDate))
+    refuse("the accounting date is not a real YYYY-MM-DD day");
+  if (
+    !TIME.test(entry.recordedAt) ||
+    Number.isNaN(Date.parse(entry.recordedAt))
+  ) {
     refuse("the recorded time is not an ISO 8601 time with an offset");
   }
   if (entry.lines.length < 2) refuse("it needs at least two lines");
   let debits = 0;
   let credits = 0;
   for (const line of entry.lines) {
-    const account = ACCOUNTS[line.account as AccountCode] as (typeof ACCOUNTS)[AccountCode] | undefined;
+    const account = ACCOUNTS[line.account as AccountCode] as
+      (typeof ACCOUNTS)[AccountCode] | undefined;
     if (!account) refuse(`account ${line.account} does not exist`);
     if (!Number.isSafeInteger(line.amount) || line.amount <= 0) {
       refuse("every amount must be whole cents above zero");
     }
-    if (account!.perCustomer && !line.customerId) refuse(`${account!.name} needs a Customer`);
+    if (account!.perCustomer && !line.customerId)
+      refuse(`${account!.name} needs a Customer`);
     if (!account!.perCustomer && line.customerId !== undefined) {
       refuse(`${account!.name} is not kept per Customer`);
     }
@@ -148,7 +167,8 @@ function refuseUnlessValid(entry: Entry, sofar: PostedSoFar): void {
     else if (line.side === "credit") credits += line.amount;
     else refuse("every line is a debit or a credit");
   }
-  if (debits !== credits) refuse(`debits ${debits} do not equal credits ${credits}`);
+  if (debits !== credits)
+    refuse(`debits ${debits} do not equal credits ${credits}`);
 
   // Nothing applied beyond a balance: a Customer never owes less than nothing, and the Business
   // never holds less than nothing for a Customer.
@@ -157,12 +177,17 @@ function refuseUnlessValid(entry: Entry, sofar: PostedSoFar): void {
     if (l.customerId === undefined) continue;
     const key = `${l.account}|${l.customerId}`;
     const normal = ACCOUNTS[l.account].normal;
-    change.set(key, (change.get(key) ?? 0) + (l.side === normal ? l.amount : -l.amount));
+    change.set(
+      key,
+      (change.get(key) ?? 0) + (l.side === normal ? l.amount : -l.amount),
+    );
   }
   for (const [key, by] of change) {
     const [account, customerId] = key.split("|") as [AccountCode, string];
     if (sofar.balance(account, customerId) + by < 0) {
-      refuse(`${ACCOUNTS[account].name} for Customer ${customerId} would go below nothing`);
+      refuse(
+        `${ACCOUNTS[account].name} for Customer ${customerId} would go below nothing`,
+      );
     }
   }
 }
@@ -179,10 +204,15 @@ export function accountBalance(
   const normal = ACCOUNTS[account].normal;
   let total = 0;
   for (const entry of journal) {
-    if (options.onOrBefore && entry.accountingDate > options.onOrBefore) continue;
+    if (options.onOrBefore && entry.accountingDate > options.onOrBefore)
+      continue;
     for (const line of entry.lines) {
       if (line.account !== account) continue;
-      if (options.customerId !== undefined && line.customerId !== options.customerId) continue;
+      if (
+        options.customerId !== undefined &&
+        line.customerId !== options.customerId
+      )
+        continue;
       total += line.side === normal ? line.amount : -line.amount;
     }
   }

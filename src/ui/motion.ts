@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useSyncExternalStore } from "react";
+import { AccessibilityInfo } from "react-native";
 
 // Whether the phone is set to reduce motion ("Remove animations" on Android).
 // Asked once when the app opens, then followed, so the first sheet already
@@ -11,7 +11,7 @@ function set(on: boolean) {
   reduced = on;
   for (const tell of listeners) tell();
 }
-AccessibilityInfo.addEventListener('reduceMotionChanged', set);
+AccessibilityInfo.addEventListener("reduceMotionChanged", set);
 AccessibilityInfo.isReduceMotionEnabled().then(set, () => {});
 
 /** Whether to skip animations now, for code that runs outside drawing. */

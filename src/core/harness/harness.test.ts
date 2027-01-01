@@ -21,15 +21,23 @@ describe("random sequences of money events", () => {
             ...w,
             journal: post(w.journal, {
               ...entryMeta(w, "payment", "silent"),
-              lines: postings.payment({ customerId, method: "cash", toCredit: 100 }),
+              lines: postings.payment({
+                customerId,
+                method: "cash",
+                toCredit: 100,
+              }),
             }),
           }),
         };
       },
     };
-    expect(() => runSequences({ events: [...coreEvents, silentPayment], numRuns: 50, maxSteps: 10 })).toThrow(
-      /Rule [13]/,
-    );
+    expect(() =>
+      runSequences({
+        events: [...coreEvents, silentPayment],
+        numRuns: 50,
+        maxSteps: 10,
+      }),
+    ).toThrow(/Rule [13]/);
   });
 
   it("catch an event that erases an entry", () => {
@@ -38,8 +46,17 @@ describe("random sequences of money events", () => {
       plan: (world) =>
         world.journal.length === 0
           ? null
-          : { describe: "erase", run: (w) => ({ ...w, journal: w.journal.slice(0, -1) }) },
+          : {
+              describe: "erase",
+              run: (w) => ({ ...w, journal: w.journal.slice(0, -1) }),
+            },
     };
-    expect(() => runSequences({ events: [...coreEvents, eraser], numRuns: 50, maxSteps: 20 })).toThrow(/Rule 7/);
+    expect(() =>
+      runSequences({
+        events: [...coreEvents, eraser],
+        numRuns: 50,
+        maxSteps: 20,
+      }),
+    ).toThrow(/Rule 7/);
   });
 });

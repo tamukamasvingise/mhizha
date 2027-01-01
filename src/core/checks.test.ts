@@ -3,7 +3,10 @@ import { ACCOUNT } from "./accounts";
 import { checkLedger, customerBalances } from "./checks";
 import { emptyJournal, post, type Entry, type Journal } from "./ledger";
 
-const when = { accountingDate: "2026-11-27", recordedAt: "2026-11-27T09:00:00Z" };
+const when = {
+  accountingDate: "2026-11-27",
+  recordedAt: "2026-11-27T09:00:00Z",
+};
 
 const journal: Journal = post(
   post(emptyJournal, {
@@ -11,7 +14,12 @@ const journal: Journal = post(
     ...when,
     source: { kind: "invoice", id: "i1" },
     lines: [
-      { account: ACCOUNT.customersOwe, side: "debit", amount: 10000, customerId: "c1" },
+      {
+        account: ACCOUNT.customersOwe,
+        side: "debit",
+        amount: 10000,
+        customerId: "c1",
+      },
       { account: ACCOUNT.sales, side: "credit", amount: 10000 },
     ],
   }),
@@ -21,23 +29,48 @@ const journal: Journal = post(
     source: { kind: "payment", id: "p1" },
     lines: [
       { account: ACCOUNT.cash, side: "debit", amount: 6000 },
-      { account: ACCOUNT.customersOwe, side: "credit", amount: 4000, customerId: "c1" },
-      { account: ACCOUNT.depositsHeld, side: "credit", amount: 1500, customerId: "c1" },
-      { account: ACCOUNT.creditHeld, side: "credit", amount: 500, customerId: "c1" },
+      {
+        account: ACCOUNT.customersOwe,
+        side: "credit",
+        amount: 4000,
+        customerId: "c1",
+      },
+      {
+        account: ACCOUNT.depositsHeld,
+        side: "credit",
+        amount: 1500,
+        customerId: "c1",
+      },
+      {
+        account: ACCOUNT.creditHeld,
+        side: "credit",
+        amount: 500,
+        customerId: "c1",
+      },
     ],
   },
 );
 
 describe("Customer balances from the ledger", () => {
   it("reads what a Customer owes and what is held for them, kept apart", () => {
-    expect(customerBalances(journal, "c1")).toEqual({ owes: 6000, depositsHeld: 1500, creditHeld: 500 });
-    expect(customerBalances(journal, "c2")).toEqual({ owes: 0, depositsHeld: 0, creditHeld: 0 });
+    expect(customerBalances(journal, "c1")).toEqual({
+      owes: 6000,
+      depositsHeld: 1500,
+      creditHeld: 500,
+    });
+    expect(customerBalances(journal, "c2")).toEqual({
+      owes: 0,
+      depositsHeld: 0,
+      creditHeld: 0,
+    });
   });
 });
 
 describe("ledger checks", () => {
   it("pass when debits equal credits and the ledger agrees with the Customer balances", () => {
-    const expected = new Map([["c1", { owes: 6000, depositsHeld: 1500, creditHeld: 500 }]]);
+    const expected = new Map([
+      ["c1", { owes: 6000, depositsHeld: 1500, creditHeld: 500 }],
+    ]);
     expect(checkLedger(journal, expected)).toEqual([]);
   });
 

@@ -31,12 +31,12 @@ Pages were fetched that day. Nothing was tried on a phone and no account was ope
 
 ### Account choices
 
-| | Limited | Full | None (advanced flow) |
-|---|---|---|---|
-| Cost | Free [L] | $25 once [C] | Free: no account needed [F] |
-| ID check | No government ID [L] | Yes [G] | No [G] |
-| Devices | 50 authorised [B] | Unlimited [C] | Any phone that did the setup [F] |
-| Intended for | Students, hobbyists; "no commercial intent" [L] | Wide distribution [C] | Unverified developers [G] |
+|              | Limited                                         | Full                  | None (advanced flow)             |
+| ------------ | ----------------------------------------------- | --------------------- | -------------------------------- |
+| Cost         | Free [L]                                        | $25 once [C]          | Free: no account needed [F]      |
+| ID check     | No government ID [L]                            | Yes [G]               | No [G]                           |
+| Devices      | 50 authorised [B]                               | Unlimited [C]         | Any phone that did the setup [F] |
+| Intended for | Students, hobbyists; "no commercial intent" [L] | Wide distribution [C] | Unverified developers [G]        |
 
 - The console terms describe limited accounts as for "non-commercial purposes" and say extra terms may be presented at sign-up [T].
 - A limited account must be a personal account [S]. Organisation accounts are for commercial or professional activity and need a D-U-N-S number [A].
@@ -129,7 +129,7 @@ The setup is one-time. Developer options can be turned off afterwards. No ADB co
 - [U] https://support.google.com/android-developer-console/answer/16561738
 - [V] https://support.google.com/android/answer/17065026
 - [W] https://support.google.com/android/answer/17588095
-- [X] https://developer.android.com/tools/adb
+- [x] https://developer.android.com/tools/adb
 - [Y] https://support.google.com/googleplay/android-developer/answer/9306917
 - [Z] https://source.android.com/docs/security/features/apksigning/v3
 

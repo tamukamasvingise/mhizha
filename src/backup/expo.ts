@@ -1,39 +1,74 @@
 // Back up on the phone: the backup password in secure storage, AES from
 // expo-crypto, the Backup written to a temporary file that is shared through
 // the Share menu and then deleted. App only; the Backup itself is index.ts.
-import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, getRandomBytes } from 'expo-crypto';
-import { Directory, File, Paths } from 'expo-file-system';
-import * as SecureStore from 'expo-secure-store';
-import * as Sharing from 'expo-sharing';
-import type { Db } from '../db';
-import { expoPlatform } from '../db/expo';
-import { backupFailure, backupFileName, backupKey, makeBackup, type Aes, type BackupKey } from '.';
-import { copyDue, copyIfDue, copyState, folderNameOf, type BackupFolder, type CopyResult } from './copies';
+import {
+  AESEncryptionKey,
+  AESSealedData,
+  aesDecryptAsync,
+  aesEncryptAsync,
+  getRandomBytes,
+} from "expo-crypto";
+import { Directory, File, Paths } from "expo-file-system";
+import * as SecureStore from "expo-secure-store";
+import * as Sharing from "expo-sharing";
+import type { Db } from "../db";
+import { expoPlatform } from "../db/expo";
+import {
+  backupFailure,
+  backupFileName,
+  backupKey,
+  makeBackup,
+  type Aes,
+  type BackupKey,
+} from ".";
+import {
+  copyDue,
+  copyIfDue,
+  copyState,
+  folderNameOf,
+  type BackupFolder,
+  type CopyResult,
+} from "./copies";
 
 export const expoAes: Aes = {
   async seal(key, nonce, plain, aad) {
-    const sealed = await aesEncryptAsync(plain, await AESEncryptionKey.import(key), {
-      nonce: { bytes: nonce },
-      tagLength: 16,
-      additionalData: aad,
-    });
-    return sealed.ciphertext({ includeTag: true, encoding: 'bytes' });
+    const sealed = await aesEncryptAsync(
+      plain,
+      await AESEncryptionKey.import(key),
+      {
+        nonce: { bytes: nonce },
+        tagLength: 16,
+        additionalData: aad,
+      },
+    );
+    return sealed.ciphertext({ includeTag: true, encoding: "bytes" });
   },
   async open(key, nonce, sealed, aad) {
-    return aesDecryptAsync(AESSealedData.fromParts(nonce, sealed, 16), await AESEncryptionKey.import(key), {
-      output: 'bytes',
-      additionalData: aad,
-    });
+    return aesDecryptAsync(
+      AESSealedData.fromParts(nonce, sealed, 16),
+      await AESEncryptionKey.import(key),
+      {
+        output: "bytes",
+        additionalData: aad,
+      },
+    );
   },
 };
 
 // --- The backup password: kept in the phone's secure storage, never in the database or a Backup ---
 
-const PASSWORD_KEY = 'mhizha.backup-password';
+const PASSWORD_KEY = "mhizha.backup-password";
 
-type Stored = { password: string; salt: string; iterations: number; key: string };
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-const unhex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
+type Stored = {
+  password: string;
+  salt: string;
+  iterations: number;
+  key: string;
+};
+const hex = (b: Uint8Array) =>
+  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const unhex = (s: string) =>
+  Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
 
 async function stored(): Promise<Stored | null> {
   const text = await SecureStore.getItemAsync(PASSWORD_KEY);
@@ -59,19 +94,26 @@ export async function setBackupPassword(password: string): Promise<void> {
   // Let the screen show that it is working before the slow part.
   await new Promise((r) => setTimeout(r, 50));
   const k = backupKey(password, getRandomBytes);
-  const s: Stored = { password, salt: hex(k.salt), iterations: k.iterations, key: hex(k.key) };
-  await SecureStore.setItemAsync(PASSWORD_KEY, JSON.stringify(s), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  const s: Stored = {
+    password,
+    salt: hex(k.salt),
+    iterations: k.iterations,
+    key: hex(k.key),
+  };
+  await SecureStore.setItemAsync(PASSWORD_KEY, JSON.stringify(s), {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
 }
 
 async function storedKey(): Promise<BackupKey> {
   const s = await stored();
-  if (!s) throw new Error('No backup password is set');
+  if (!s) throw new Error("No backup password is set");
   return { key: unhex(s.key), salt: unhex(s.salt), iterations: s.iterations };
 }
 
 // --- Back up ---
 
-const TEMP = 'backup';
+const TEMP = "backup";
 
 /**
  * Makes the Backup in a temporary file and opens the Share menu with it.
@@ -105,7 +147,10 @@ export async function shareBackup(db: Db): Promise<number> {
     } finally {
       handle.close();
     }
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream', dialogTitle: 'Save the backup' });
+    await Sharing.shareAsync(file.uri, {
+      mimeType: "application/octet-stream",
+      dialogTitle: "Save the backup",
+    });
     return madeAt;
   } catch (e) {
     deleteBackupFile(db);
@@ -119,14 +164,17 @@ export function deleteBackupFile(db: Db): void {
     const dir = new Directory(Paths.cache, TEMP);
     if (dir.exists) dir.delete();
   } catch (e) {
-    db.logError('backup: delete the temporary file', e);
+    db.logError("backup: delete the temporary file", e);
   }
 }
 
 // --- Copies to a folder the User picked (copies.ts) ---
 
 /** Android's folder picker. Null if the User cancels. */
-export async function pickCopyFolder(): Promise<{ address: string; name: string } | null> {
+export async function pickCopyFolder(): Promise<{
+  address: string;
+  name: string;
+} | null> {
   try {
     const dir = await Directory.pickDirectoryAsync();
     return { address: dir.uri, name: folderNameOf(dir.uri) };
@@ -136,7 +184,7 @@ export async function pickCopyFolder(): Promise<{ address: string; name: string 
   }
 }
 
-const COPY_TEMP = 'backup-copy';
+const COPY_TEMP = "backup-copy";
 
 /**
  * The picked folder, through Android's storage access. Each copy is made in a
@@ -161,7 +209,7 @@ function expoFolder(address: string): BackupFolder {
         } finally {
           handle.close();
         }
-        const target = dir.createFile(name, 'application/octet-stream');
+        const target = dir.createFile(name, "application/octet-stream");
         await target.write(await file.bytes());
       } finally {
         if (temp.exists) temp.delete();
@@ -178,7 +226,7 @@ let copying = false;
 /** Writes a copy of the latest Backup to the picked folder if one is due. Never throws. */
 export async function copyBackupIfDue(db: Db): Promise<CopyResult> {
   const folder = copyState(db).folder;
-  if (copying || !folder || !copyDue(db, Date.now())) return 'not-due';
+  if (copying || !folder || !copyDue(db, Date.now())) return "not-due";
   copying = true;
   try {
     return await copyIfDue({
@@ -199,8 +247,8 @@ export async function copyBackupIfDue(db: Db): Promise<CopyResult> {
       clock: Date.now,
     });
   } catch (e) {
-    db.logError('backup: copy to the folder', e);
-    return 'failed';
+    db.logError("backup: copy to the folder", e);
+    return "failed";
   } finally {
     copying = false;
   }

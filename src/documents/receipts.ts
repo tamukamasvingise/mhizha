@@ -3,48 +3,64 @@
 // by money Receipts (a Payment), "Deposit applied" and "Credit applied"
 // Receipts (no new money) and Refunds. Call inside the save that makes what
 // the Document records.
-import { sumInWords, type Cents } from '../core';
-import type { Db } from '../db';
-import type { FrozenCopy } from '../pdf/frozen';
-import { noAddress, people } from '../people';
-import { InputError } from '../core';
-import { TIME_ZONE, todayAt } from '../dates';
-import { businessDetails } from '../setup/store';
-import { numbers } from '../numbers';
-import { signer, SIGNATURE_NEEDED } from '../setup/user';
+import { sumInWords, type Cents } from "../core";
+import type { Db } from "../db";
+import type { FrozenCopy } from "../pdf/frozen";
+import { noAddress, people } from "../people";
+import { InputError } from "../core";
+import { TIME_ZONE, todayAt } from "../dates";
+import { businessDetails } from "../setup/store";
+import { numbers } from "../numbers";
+import { signer, SIGNATURE_NEEDED } from "../setup/user";
 
-const NO_SITE: FrozenCopy['site'] = {
-  name: '',
+const NO_SITE: FrozenCopy["site"] = {
+  name: "",
   address: noAddress,
-  contactName: '',
-  contactPhone: '',
+  contactName: "",
+  contactPhone: "",
 };
 
 /** "INV-0001", "INV-0001 and INV-0002", "INV-0001, INV-0002 and INV-0003". */
 export function listed(items: readonly string[]): string {
-  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+  return items.length <= 1
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 /** As a Receipt line names an Opening balance: "Opening balance (invoice 1234)", or "Opening balance". */
 export function receiptName(x: { oldNumber: string }): string {
-  return x.oldNumber ? `Opening balance (invoice ${x.oldNumber})` : 'Opening balance';
+  return x.oldNumber
+    ? `Opening balance (invoice ${x.oldNumber})`
+    : "Opening balance";
 }
 
-type MoneyType = 'REC' | 'REF';
+type MoneyType = "REC" | "REF";
 
 /** Entered again after a Restore: the number it was first issued under, and the day. */
 export type Reentry = { number: number; issueDate: string };
 
-type Issue = { customerId: string; jobIds: readonly string[]; jobTitles: readonly string[]; amount: Cents; at: number; reentry?: Reentry };
+type Issue = {
+  customerId: string;
+  jobIds: readonly string[];
+  jobTitles: readonly string[];
+  amount: Cents;
+  at: number;
+  reentry?: Reentry;
+};
 
 /** Issues a Receipt Document of `amount` for the Customer, at `at`. Returns its id and number. */
-export const issueReceipt = (db: Db, r: Issue) => issueMoneyDocument(db, 'REC', r);
+export const issueReceipt = (db: Db, r: Issue) =>
+  issueMoneyDocument(db, "REC", r);
 
 /**
  * Issues a Receipt or a Refund Document of `amount` for the Customer, at `at`, signed by the User.
  * Throws InputError, before anything is saved, while no signature is drawn. Returns its id and number.
  */
-export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: string; number: string } {
+export function issueMoneyDocument(
+  db: Db,
+  type: MoneyType,
+  r: Issue,
+): { id: string; number: string } {
   const signedBy = signer(db);
   if (!signedBy) throw new InputError({ signature: SIGNATURE_NEEDED });
   const issuedAt = new Date(r.at).toISOString();
@@ -58,13 +74,19 @@ export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: str
   const frozen: FrozenCopy = {
     business: (businessDetails(db, issueDate) ?? businessDetails(db))!,
     customer: {
-      kind: cust.kind, name: cust.name, phones: cust.phones, whatsapp: cust.whatsapp, email: cust.email, address: cust.address, taxNumber: cust.taxNumber,
+      kind: cust.kind,
+      name: cust.name,
+      phones: cust.phones,
+      whatsapp: cust.whatsapp,
+      email: cust.email,
+      address: cust.address,
+      taxNumber: cust.taxNumber,
     },
     site: NO_SITE,
     job: { title: listed([...new Set(r.jobTitles)]) },
     signer: signedBy,
   };
-  const id = db.insert('document', {
+  const id = db.insert("document", {
     type,
     customer_id: r.customerId,
     job_id: jobs.length === 1 ? jobs[0]! : null,
@@ -74,7 +96,7 @@ export function issueMoneyDocument(db: Db, type: MoneyType, r: Issue): { id: str
     issued_at: issuedAt,
     time_zone: TIME_ZONE,
     issue_date: issueDate,
-    tax_status: 'not registered',
+    tax_status: "not registered",
     subtotal: r.amount,
     discount_cents: 0,
     total: r.amount,

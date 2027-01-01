@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { discountLabel, discountShare, documentTotals, lineAmount, MoneyError } from "./money";
+import {
+  discountLabel,
+  discountShare,
+  documentTotals,
+  lineAmount,
+  MoneyError,
+} from "./money";
 
 describe("line amount", () => {
   it("is quantity times unit price in whole cents", () => {
@@ -45,14 +51,20 @@ describe("Discount", () => {
   const lines = [{ quantity: 1000, unitPrice: 25800 }]; // US$258.00
 
   it("as an amount comes off the Subtotal: Subtotal - Discount + VAT = Total", () => {
-    const t = documentTotals({ lines, discount: { kind: "amount", cents: 800 } });
+    const t = documentTotals({
+      lines,
+      discount: { kind: "amount", cents: 800 },
+    });
     expect(t.subtotal).toBe(25800);
     expect(t.discount).toBe(800);
     expect(t.total).toBe(25000);
   });
 
   it("as a percentage rounds to the cent: 10% of US$258.00 = US$25.80", () => {
-    const t = documentTotals({ lines, discount: { kind: "percent", tenths: 100 } });
+    const t = documentTotals({
+      lines,
+      discount: { kind: "percent", tenths: 100 },
+    });
     expect(t.discount).toBe(2580);
     expect(t.total).toBe(23220);
     // 12.5% of US$0.20 = 2.5 cents, half up
@@ -65,27 +77,35 @@ describe("Discount", () => {
   });
 
   it("refuses a percentage outside 0 to 99.9", () => {
-    expect(() => documentTotals({ lines, discount: { kind: "percent", tenths: 1000 } })).toThrow(
-      "Enter a percentage from 0 to 99.9.",
-    );
-    expect(() => documentTotals({ lines, discount: { kind: "percent", tenths: -1 } })).toThrow(
-      "Enter a percentage from 0 to 99.9.",
-    );
-    expect(documentTotals({ lines, discount: { kind: "percent", tenths: 999 } }).discount).toBe(
-      25774,
-    );
+    expect(() =>
+      documentTotals({ lines, discount: { kind: "percent", tenths: 1000 } }),
+    ).toThrow("Enter a percentage from 0 to 99.9.");
+    expect(() =>
+      documentTotals({ lines, discount: { kind: "percent", tenths: -1 } }),
+    ).toThrow("Enter a percentage from 0 to 99.9.");
+    expect(
+      documentTotals({ lines, discount: { kind: "percent", tenths: 999 } })
+        .discount,
+    ).toBe(25774);
   });
 
   it("is never above the Subtotal", () => {
-    expect(() => documentTotals({ lines, discount: { kind: "amount", cents: 25801 } })).toThrow(
-      MoneyError,
-    );
-    expect(documentTotals({ lines, discount: { kind: "amount", cents: 25800 } }).total).toBe(0);
+    expect(() =>
+      documentTotals({ lines, discount: { kind: "amount", cents: 25801 } }),
+    ).toThrow(MoneyError);
+    expect(
+      documentTotals({ lines, discount: { kind: "amount", cents: 25800 } })
+        .total,
+    ).toBe(0);
   });
 
   it("prints as Discount (10%) or plain Discount", () => {
-    expect(discountLabel({ kind: "percent", tenths: 100 })).toBe("Discount (10%)");
-    expect(discountLabel({ kind: "percent", tenths: 125 })).toBe("Discount (12.5%)");
+    expect(discountLabel({ kind: "percent", tenths: 100 })).toBe(
+      "Discount (10%)",
+    );
+    expect(discountLabel({ kind: "percent", tenths: 125 })).toBe(
+      "Discount (12.5%)",
+    );
     expect(discountLabel({ kind: "amount", cents: 500 })).toBe("Discount");
   });
 });
@@ -95,8 +115,20 @@ describe("Discount shared across several Invoices from one Quotation", () => {
   const q = { discount: 1000, quotationSubtotal: 30000 };
 
   it("each takes Discount x Invoice Subtotal / Quotation Subtotal, and the last the leftover cents", () => {
-    const first = discountShare({ ...q, invoiceSubtotal: 10000, subtotalBefore: 0, alreadyTaken: 0, last: false });
-    const second = discountShare({ ...q, invoiceSubtotal: 10000, subtotalBefore: 10000, alreadyTaken: first, last: false });
+    const first = discountShare({
+      ...q,
+      invoiceSubtotal: 10000,
+      subtotalBefore: 0,
+      alreadyTaken: 0,
+      last: false,
+    });
+    const second = discountShare({
+      ...q,
+      invoiceSubtotal: 10000,
+      subtotalBefore: 10000,
+      alreadyTaken: first,
+      last: false,
+    });
     const third = discountShare({
       ...q,
       invoiceSubtotal: 10000,
@@ -108,8 +140,20 @@ describe("Discount shared across several Invoices from one Quotation", () => {
   });
 
   it("never adds up to more than the Discount, even when invoicing goes over", () => {
-    const first = discountShare({ ...q, invoiceSubtotal: 20000, subtotalBefore: 0, alreadyTaken: 0, last: false });
-    const second = discountShare({ ...q, invoiceSubtotal: 20000, subtotalBefore: 20000, alreadyTaken: first, last: false });
+    const first = discountShare({
+      ...q,
+      invoiceSubtotal: 20000,
+      subtotalBefore: 0,
+      alreadyTaken: 0,
+      last: false,
+    });
+    const second = discountShare({
+      ...q,
+      invoiceSubtotal: 20000,
+      subtotalBefore: 20000,
+      alreadyTaken: first,
+      last: false,
+    });
     expect(first).toBe(667);
     expect(second).toBe(333);
   });
@@ -138,6 +182,14 @@ describe("Discount shared across several Invoices from one Quotation", () => {
   });
 
   it("is never above the Invoice's own Subtotal", () => {
-    expect(discountShare({ ...q, invoiceSubtotal: 200, subtotalBefore: 0, alreadyTaken: 0, last: true })).toBe(200);
+    expect(
+      discountShare({
+        ...q,
+        invoiceSubtotal: 200,
+        subtotalBefore: 0,
+        alreadyTaken: 0,
+        last: true,
+      }),
+    ).toBe(200);
   });
 });

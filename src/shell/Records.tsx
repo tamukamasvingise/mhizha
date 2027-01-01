@@ -1,7 +1,13 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Db, OpenProblem, OpenResult } from '../db';
-import { checkOnOpen, type CheckRun } from '../health/checks';
-import { ProblemScreen } from './Problem';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Db, OpenProblem, OpenResult } from "../db";
+import { checkOnOpen, type CheckRun } from "../health/checks";
+import { ProblemScreen } from "./Problem";
 
 // Hands the open records to every screen, and runs the checks on open once,
 // just after the first screen shows, so they never hold it up.
@@ -11,15 +17,18 @@ import { ProblemScreen } from './Problem';
 const RecordsContext = createContext<Db | null>(null);
 const CheckContext = createContext(false);
 /** Puts other records in place of the open ones (after a Restore), with the checks already run on them. */
-export type ReplaceRecords = (opened: OpenResult, checks: CheckRun | null) => void;
+export type ReplaceRecords = (
+  opened: OpenResult,
+  checks: CheckRun | null,
+) => void;
 const ReplaceContext = createContext<ReplaceRecords>(() => {
-  throw new Error('useReplaceRecords outside Records');
+  throw new Error("useReplaceRecords outside Records");
 });
 
 /** The open records. Only screens inside `Records` may call it. */
 export function useDb(): Db {
   const db = useContext(RecordsContext);
-  if (!db) throw new Error('useDb outside Records');
+  if (!db) throw new Error("useDb outside Records");
   return db;
 }
 
@@ -34,10 +43,10 @@ export function useCheckFailed(): boolean {
 }
 
 const titles: Record<OpenProblem, string> = {
-  'too-new': 'Update Mhizha first',
-  'copy-failed': 'Mhizha could not update',
-  'rolled-back': 'Mhizha could not update',
-  failed: 'Mhizha could not start',
+  "too-new": "Update Mhizha first",
+  "copy-failed": "Mhizha could not update",
+  "rolled-back": "Mhizha could not update",
+  failed: "Mhizha could not start",
 };
 
 type Props = {
@@ -53,18 +62,47 @@ type Props = {
   generation?: number;
 };
 
-export function Records({ opened, children, failCheckForTest, onReplaced, checked, generation }: Props) {
-  if (!opened.ok) return <ProblemScreen title={titles[opened.problem]} body={opened.message} db={opened.db} />;
+export function Records({
+  opened,
+  children,
+  failCheckForTest,
+  onReplaced,
+  checked,
+  generation,
+}: Props) {
+  if (!opened.ok)
+    return (
+      <ProblemScreen
+        title={titles[opened.problem]}
+        body={opened.message}
+        db={opened.db}
+      />
+    );
   return (
     <ReplaceContext.Provider value={onReplaced}>
-      <OpenRecords key={generation ?? 0} db={opened.db} checked={checked ?? null} failCheckForTest={failCheckForTest}>
+      <OpenRecords
+        key={generation ?? 0}
+        db={opened.db}
+        checked={checked ?? null}
+        failCheckForTest={failCheckForTest}
+      >
         {children}
       </OpenRecords>
     </ReplaceContext.Provider>
   );
 }
 
-function OpenRecords({ db, checked, children, failCheckForTest }: { db: Db; checked: CheckRun | null; children: ReactNode; failCheckForTest?: boolean }) {
+function OpenRecords({
+  db,
+  checked,
+  children,
+  failCheckForTest,
+}: {
+  db: Db;
+  checked: CheckRun | null;
+  children: ReactNode;
+  failCheckForTest?: boolean;
+}) {
   const [failed, setFailed] = useState(checked?.failed ?? false);
   useEffect(() => {
     if (checked) return;
@@ -80,7 +118,9 @@ function OpenRecords({ db, checked, children, failCheckForTest }: { db: Db; chec
   }, [db, checked]);
   return (
     <RecordsContext.Provider value={db}>
-      <CheckContext.Provider value={failed || failCheckForTest === true}>{children}</CheckContext.Provider>
+      <CheckContext.Provider value={failed || failCheckForTest === true}>
+        {children}
+      </CheckContext.Provider>
     </RecordsContext.Provider>
   );
 }

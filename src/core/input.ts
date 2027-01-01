@@ -29,7 +29,11 @@ export function refusal(save: () => void): InputError | null {
  * some `fields` clears just those once saved, and adds its refusal's problems
  * to the ones shown.
  */
-export function problemsAfter(shown: Problems, refused: InputError | null, fields?: readonly string[]): Problems {
+export function problemsAfter(
+  shown: Problems,
+  refused: InputError | null,
+  fields?: readonly string[],
+): Problems {
   if (!fields) return refused ? refused.problems : {};
   if (refused) return { ...shown, ...refused.problems };
   const left = { ...shown };
@@ -38,13 +42,17 @@ export function problemsAfter(shown: Problems, refused: InputError | null, field
 }
 
 /** What was typed, read: the values to save, or what the User must fix, by field. */
-export type Read<T> = { ok: true; value: T } | { ok: false; problems: Problems };
+export type Read<T> =
+  { ok: true; value: T } | { ok: false; problems: Problems };
 
 /** What was typed, read as values to save. */
 export const done = <T>(value: T): Read<T> => ({ ok: true, value });
 
 /** What was typed, refused with the problems to show. */
-export const refused = <T>(problems: Problems): Read<T> => ({ ok: false, problems });
+export const refused = <T>(problems: Problems): Read<T> => ({
+  ok: false,
+  problems,
+});
 
 /** An amount typed in US$; blank is nothing. */
 export function typedAmount(text: string): ParsedAmount {

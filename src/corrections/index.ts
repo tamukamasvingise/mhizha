@@ -25,17 +25,33 @@
 // A Write-off closes the remainder of an Invoice or Opening balance item owed
 // with a reason: Bad debts / Customers owe. It can be undone, must be undone
 // before later money is applied, and is reversed if its Invoice is Cancelled.
-import { formatUsd, InputError, LedgerError, postings, type Cents } from '../core';
-import type { Db, Row } from '../db';
-import { documents } from '../documents';
-import { lastRecordedAt, postEntry, reverseEntry } from '../ledger';
-import { receiptName } from '../documents/receipts';
-import { appliedTo } from '../ledger/allocations';
-import { creditHeld } from '../documents/credit';
-import { LIVE, moveDepositToCredit, quotationFamily } from '../documents/deposits';
-import { longDateTime, todayAt } from '../dates';
-import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
-import { isCancelled, undoWriteOffRecord, undoWriteOffsOn, writeOffsOf, writtenOff } from '../ledger/corrections';
+import {
+  formatUsd,
+  InputError,
+  LedgerError,
+  postings,
+  type Cents,
+} from "../core";
+import type { Db, Row } from "../db";
+import { documents } from "../documents";
+import { lastRecordedAt, postEntry, reverseEntry } from "../ledger";
+import { receiptName } from "../documents/receipts";
+import { appliedTo } from "../ledger/allocations";
+import { creditHeld } from "../documents/credit";
+import {
+  LIVE,
+  moveDepositToCredit,
+  quotationFamily,
+} from "../documents/deposits";
+import { longDateTime, todayAt } from "../dates";
+import { DOCUMENT_TYPES, type DocumentType } from "../numbers";
+import {
+  isCancelled,
+  undoWriteOffRecord,
+  undoWriteOffsOn,
+  writeOffsOf,
+  writtenOff,
+} from "../ledger/corrections";
 
 /** Something to undo before a Cancel can go ahead, and the Document to open to undo it. */
 export type Blocker = { text: string; documentId: string | null };
@@ -44,7 +60,8 @@ export type Blocker = { text: string; documentId: string | null };
 export type CancelCheck = {
   /** "INV-0001" */
   number: string;
-  kind: 'invoice' | 'quotation' | 'money-receipt' | 'applied-receipt' | 'refund';
+  kind:
+    "invoice" | "quotation" | "money-receipt" | "applied-receipt" | "refund";
   blockers: Blocker[];
   effects: string[];
 };
@@ -60,12 +77,16 @@ export type Replacement = {
   creditHeld: Cents;
 };
 
-export const WRITE_OFF_SOURCE = 'write-off';
+export const WRITE_OFF_SOURCE = "write-off";
 
 export function corrections(db: Db, clock: () => number) {
   const docs = documents(db, clock);
   const today = () => todayAt(clock());
-  const correction = (reason: string) => ({ accountingDate: today(), recordedAt: new Date(clock()).toISOString(), reason });
+  const correction = (reason: string) => ({
+    accountingDate: today(),
+    recordedAt: new Date(clock()).toISOString(),
+    reason,
+  });
 
   function clockProblem(): string | null {
     const last = lastRecordedAt(db);
@@ -75,19 +96,29 @@ export function corrections(db: Db, clock: () => number) {
   }
 
   function issuedRow(id: string): Row {
-    const r = db.get('SELECT * FROM document WHERE id = ? AND number IS NOT NULL AND deleted_at IS NULL', [id]);
+    const r = db.get(
+      "SELECT * FROM document WHERE id = ? AND number IS NOT NULL AND deleted_at IS NULL",
+      [id],
+    );
     if (!r) throw new Error(`No Issued Document ${id}`);
     return r;
   }
 
-  const numberOf = (id: string): string => String(db.get('SELECT printed_number FROM document WHERE id = ?', [id])?.printed_number ?? '');
+  const numberOf = (id: string): string =>
+    String(
+      db.get("SELECT printed_number FROM document WHERE id = ?", [id])
+        ?.printed_number ?? "",
+    );
 
   /** The live allocations matching a condition, oldest first. */
   const live = (where: string, params: readonly string[]): Row[] =>
-    db.all(`SELECT a.* FROM allocation a WHERE ${where} AND ${LIVE('a')} ORDER BY a.rowid`, params);
+    db.all(
+      `SELECT a.* FROM allocation a WHERE ${where} AND ${LIVE("a")} ORDER BY a.rowid`,
+      params,
+    );
 
   function reverseAllocation(a: Row, entryId: string) {
-    db.insert('allocation', {
+    db.insert("allocation", {
       journal_entry_id: entryId,
       from_kind: String(a.from_kind),
       from_id: String(a.from_id),
@@ -112,7 +143,10 @@ export function corrections(db: Db, clock: () => number) {
    * Reverses each entry, in an order the ledger accepts at every step (no
    * balance ever below nothing). Returns each entry's reversal.
    */
-  function reverseAll(ids: readonly string[], reason: string): Map<string, string> {
+  function reverseAll(
+    ids: readonly string[],
+    reason: string,
+  ): Map<string, string> {
     const done = new Map<string, string>();
     let rest = [...ids];
     while (rest.length > 0) {
@@ -127,14 +161,21 @@ export function corrections(db: Db, clock: () => number) {
           if (!(e instanceof LedgerError)) throw e;
         }
       }
-      if (next === undefined) throw new InputError({ reason: 'This money has been used since. Undo that first.' });
+      if (next === undefined)
+        throw new InputError({
+          reason: "This money has been used since. Undo that first.",
+        });
       rest = rest.filter((x) => x !== next);
     }
     return done;
   }
 
-  function cancelRecord(id: string, reason: string, released: { credit?: Cents; deposit?: Cents } = {}) {
-    db.insert('cancellation', {
+  function cancelRecord(
+    id: string,
+    reason: string,
+    released: { credit?: Cents; deposit?: Cents } = {},
+  ) {
+    db.insert("cancellation", {
       document_id: id,
       cancel_date: today(),
       reason: reason.trim(),
@@ -143,25 +184,37 @@ export function corrections(db: Db, clock: () => number) {
     });
   }
 
-  function kindOf(r: Row): CancelCheck['kind'] {
-    if (r.type !== 'REC') return DOCUMENT_TYPES[r.type as DocumentType].name.toLowerCase() as 'invoice' | 'quotation' | 'refund';
-    return db.get('SELECT 1 AS x FROM payment WHERE receipt_id = ?', [String(r.id)]) ? 'money-receipt' : 'applied-receipt';
+  function kindOf(r: Row): CancelCheck["kind"] {
+    if (r.type !== "REC")
+      return DOCUMENT_TYPES[r.type as DocumentType].name.toLowerCase() as
+        "invoice" | "quotation" | "refund";
+    return db.get("SELECT 1 AS x FROM payment WHERE receipt_id = ?", [
+      String(r.id),
+    ])
+      ? "money-receipt"
+      : "applied-receipt";
   }
 
   // --- Applied Receipts ---
 
   /** Releases a "Deposit applied" or "Credit applied" Receipt's application. Returns what went back to Deposits and to Credit. */
-  function releaseApplied(receiptId: string, reason: string): { deposit: Cents; credit: Cents } {
+  function releaseApplied(
+    receiptId: string,
+    reason: string,
+  ): { deposit: Cents; credit: Cents } {
     const allocations = db.all(
       `SELECT a.* FROM allocation a JOIN journal_entry e ON e.id = a.journal_entry_id
-       WHERE e.source_kind = 'receipt' AND e.source_id = ? AND a.to_kind = 'invoice' AND ${LIVE('a')} ORDER BY a.rowid`,
+       WHERE e.source_kind = 'receipt' AND e.source_id = ? AND a.to_kind = 'invoice' AND ${LIVE("a")} ORDER BY a.rowid`,
       [receiptId],
     );
     const reversed = reverseAll(standingEntries(receiptId), reason);
     const released = { deposit: 0, credit: 0 };
     for (const a of allocations) {
-      reverseAllocation(a, reversed.get(String(a.journal_entry_id)) ?? [...reversed.values()][0]!);
-      if (a.from_kind === 'deposit') released.deposit += Number(a.amount);
+      reverseAllocation(
+        a,
+        reversed.get(String(a.journal_entry_id)) ?? [...reversed.values()][0]!,
+      );
+      if (a.from_kind === "deposit") released.deposit += Number(a.amount);
       else released.credit += Number(a.amount);
     }
     return released;
@@ -169,7 +222,10 @@ export function corrections(db: Db, clock: () => number) {
 
   // --- Invoices ---
 
-  function cancelInvoice(r: Row, reason: string): { credit: Cents; deposit: Cents } {
+  function cancelInvoice(
+    r: Row,
+    reason: string,
+  ): { credit: Cents; deposit: Cents } {
     const id = String(r.id);
     const number = String(r.printed_number);
     const because = `${number} was cancelled: ${reason.trim()}`;
@@ -179,7 +235,7 @@ export function corrections(db: Db, clock: () => number) {
     const applied = db
       .all(
         `SELECT DISTINCT e.source_id FROM allocation a JOIN journal_entry e ON e.id = a.journal_entry_id
-         WHERE a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind IN ('deposit', 'credit', 'opening-credit') AND ${LIVE('a')}`,
+         WHERE a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind IN ('deposit', 'credit', 'opening-credit') AND ${LIVE("a")}`,
         [id],
       )
       .map((x) => String(x.source_id));
@@ -190,18 +246,29 @@ export function corrections(db: Db, clock: () => number) {
       cancelRecord(receipt, `Its Invoice ${number} was cancelled.`);
     }
     // Money its Payments put on it becomes Credit; the Payments stay.
-    for (const a of live("a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind = 'payment'", [id])) {
-      const payment = db.get('SELECT customer_id, receipt_id FROM payment WHERE id = ?', [String(a.from_id)])!;
+    for (const a of live(
+      "a.to_kind = 'invoice' AND a.to_id = ? AND a.from_kind = 'payment'",
+      [id],
+    )) {
+      const payment = db.get(
+        "SELECT customer_id, receipt_id FROM payment WHERE id = ?",
+        [String(a.from_id)],
+      )!;
       const customerId = String(payment.customer_id);
       const amount = Number(a.amount);
       const entry = postEntry(db, {
         ...correction(because),
-        source: { kind: 'receipt', id: String(payment.receipt_id) },
+        source: { kind: "receipt", id: String(payment.receipt_id) },
         lines: postings.paidToCredit({ customerId, amount }),
       });
       reverseAllocation(a, entry);
-      db.insert('allocation', {
-        journal_entry_id: entry, from_kind: 'payment', from_id: String(a.from_id), to_kind: 'credit', to_id: customerId, amount,
+      db.insert("allocation", {
+        journal_entry_id: entry,
+        from_kind: "payment",
+        from_id: String(a.from_id),
+        to_kind: "credit",
+        to_id: customerId,
+        amount,
       });
       released.credit += amount;
     }
@@ -216,107 +283,157 @@ export function corrections(db: Db, clock: () => number) {
     return db
       .all(
         `SELECT a.to_kind, a.to_id, a.amount, e.source_id FROM allocation a JOIN journal_entry e ON e.id = a.journal_entry_id
-         WHERE a.from_kind = 'credit' AND a.from_id = ? AND ${LIVE('a')} ORDER BY a.rowid`,
+         WHERE a.from_kind = 'credit' AND a.from_id = ? AND ${LIVE("a")} ORDER BY a.rowid`,
         [lotId],
       )
       .map((u) => {
         const by = String(u.source_id);
         const amount = formatUsd(Number(u.amount));
-        return u.to_kind === 'refund'
-          ? { text: `${numberOf(by)} refunded ${amount} of ${what}. Cancel ${numberOf(by)} first.`, documentId: by }
-          : { text: `${numberOf(by)} applied ${amount} of ${what} to ${numberOf(String(u.to_id))}. Cancel ${numberOf(by)} first.`, documentId: by };
+        return u.to_kind === "refund"
+          ? {
+              text: `${numberOf(by)} refunded ${amount} of ${what}. Cancel ${numberOf(by)} first.`,
+              documentId: by,
+            }
+          : {
+              text: `${numberOf(by)} applied ${amount} of ${what} to ${numberOf(String(u.to_id))}. Cancel ${numberOf(by)} first.`,
+              documentId: by,
+            };
       });
   }
 
   /** What stops a money Receipt being Cancelled: uses of the money it brought in, and Write-offs on what it paid. */
   function paymentBlockers(payment: Row): Blocker[] {
     const out: Blocker[] = [];
-    for (const a of live("a.from_kind = 'payment' AND a.from_id = ?", [String(payment.id)])) {
+    for (const a of live("a.from_kind = 'payment' AND a.from_id = ?", [
+      String(payment.id),
+    ])) {
       const to = String(a.to_id);
-      if (a.to_kind === 'invoice' || a.to_kind === 'opening-balance') {
+      if (a.to_kind === "invoice" || a.to_kind === "opening-balance") {
         if (writtenOff(db, to) > 0) {
           const name =
-            a.to_kind === 'invoice'
+            a.to_kind === "invoice"
               ? numberOf(to)
-              : `The ${receiptName({ oldNumber: String(db.get('SELECT old_number FROM opening_balance_item WHERE id = ?', [to])!.old_number) }).replace(/^O/, 'o')}`;
-          out.push({ text: `${name} is written off. Undo the Write-off first.`, documentId: a.to_kind === 'invoice' ? to : null });
+              : `The ${receiptName({ oldNumber: String(db.get("SELECT old_number FROM opening_balance_item WHERE id = ?", [to])!.old_number) }).replace(/^O/, "o")}`;
+          out.push({
+            text: `${name} is written off. Undo the Write-off first.`,
+            documentId: a.to_kind === "invoice" ? to : null,
+          });
         }
-      } else if (a.to_kind === 'quotation') {
+      } else if (a.to_kind === "quotation") {
         const deposit = `the Deposit on ${numberOf(to)}`;
         for (const u of db.all(
           `SELECT u.id, u.to_kind, u.to_id, u.amount, e.source_id FROM allocation u JOIN journal_entry e ON e.id = u.journal_entry_id
-           WHERE u.from_kind = 'deposit' AND u.from_id = ? AND ${LIVE('u')} ORDER BY u.rowid`,
+           WHERE u.from_kind = 'deposit' AND u.from_id = ? AND ${LIVE("u")} ORDER BY u.rowid`,
           [String(a.id)],
         )) {
           const by = String(u.source_id);
           const amount = formatUsd(Number(u.amount));
-          if (u.to_kind === 'credit') out.push(...creditUses(String(u.id), `${deposit}, moved to Credit,`));
-          else if (u.to_kind === 'refund') out.push({ text: `${numberOf(by)} refunded ${amount} of ${deposit}. Cancel ${numberOf(by)} first.`, documentId: by });
-          else out.push({ text: `${numberOf(by)} applied ${amount} of ${deposit} to ${numberOf(String(u.to_id))}. Cancel ${numberOf(by)} first.`, documentId: by });
+          if (u.to_kind === "credit")
+            out.push(
+              ...creditUses(String(u.id), `${deposit}, moved to Credit,`),
+            );
+          else if (u.to_kind === "refund")
+            out.push({
+              text: `${numberOf(by)} refunded ${amount} of ${deposit}. Cancel ${numberOf(by)} first.`,
+              documentId: by,
+            });
+          else
+            out.push({
+              text: `${numberOf(by)} applied ${amount} of ${deposit} to ${numberOf(String(u.to_id))}. Cancel ${numberOf(by)} first.`,
+              documentId: by,
+            });
         }
-      } else if (a.to_kind === 'credit') out.push(...creditUses(String(a.id), 'the Credit from this Payment'));
+      } else if (a.to_kind === "credit")
+        out.push(...creditUses(String(a.id), "the Credit from this Payment"));
     }
     return out;
   }
 
   function cancelMoneyReceipt(receiptId: string, payment: Row, reason: string) {
     const blockers = paymentBlockers(payment);
-    if (blockers.length > 0) throw new InputError({ uses: `Undo these first: ${blockers.map((b) => b.text).join(' ')}` });
+    if (blockers.length > 0)
+      throw new InputError({
+        uses: `Undo these first: ${blockers.map((b) => b.text).join(" ")}`,
+      });
     const customerId = String(payment.customer_id);
     const entries = standingEntries(receiptId);
-    const allocations = live("a.from_kind = 'payment' AND a.from_id = ?", [String(payment.id)]);
+    const allocations = live("a.from_kind = 'payment' AND a.from_id = ?", [
+      String(payment.id),
+    ]);
     // A Deposit of it moved to Credit, and not used: taken back from the Credit first.
-    for (const lot of allocations.filter((a) => a.to_kind === 'quotation')) {
-      for (const moved of live("a.from_kind = 'deposit' AND a.from_id = ? AND a.to_kind = 'credit'", [String(lot.id)])) {
+    for (const lot of allocations.filter((a) => a.to_kind === "quotation")) {
+      for (const moved of live(
+        "a.from_kind = 'deposit' AND a.from_id = ? AND a.to_kind = 'credit'",
+        [String(lot.id)],
+      )) {
         const entry = postEntry(db, {
           ...correction(reason.trim()),
-          source: { kind: 'receipt', id: receiptId },
-          lines: postings.creditToDeposit({ customerId, amount: Number(moved.amount) }),
+          source: { kind: "receipt", id: receiptId },
+          lines: postings.creditToDeposit({
+            customerId,
+            amount: Number(moved.amount),
+          }),
         });
         reverseAllocation(moved, entry);
       }
     }
     const reversed = reverseAll(entries, reason.trim());
     const any = [...reversed.values()][0]!;
-    for (const a of allocations) reverseAllocation(a, reversed.get(String(a.journal_entry_id)) ?? any);
+    for (const a of allocations)
+      reverseAllocation(a, reversed.get(String(a.journal_entry_id)) ?? any);
   }
 
   // --- Refunds ---
 
   function cancelRefund(r: Row, reason: string) {
     const id = String(r.id);
-    const refund = db.get('SELECT * FROM refund WHERE document_id = ?', [id])!;
+    const refund = db.get("SELECT * FROM refund WHERE document_id = ?", [id])!;
     const allocations = live("a.to_kind = 'refund' AND a.to_id = ?", [id]);
     const reversed = reverseAll(standingEntries(id), reason.trim());
     const any = [...reversed.values()][0]!;
-    for (const a of allocations) reverseAllocation(a, reversed.get(String(a.journal_entry_id)) ?? any);
-    if (refund.from_kind === 'deposit') {
+    for (const a of allocations)
+      reverseAllocation(a, reversed.get(String(a.journal_entry_id)) ?? any);
+    if (refund.from_kind === "deposit") {
       // The Deposit goes back to its Quotation; to Credit when that no longer takes a Deposit.
       const family = quotationFamily(db, String(refund.quotation_id));
       const latest = db.get(
-        `SELECT id FROM document WHERE id IN (${family.map(() => '?').join(', ')}) ORDER BY revision DESC LIMIT 1`,
+        `SELECT id FROM document WHERE id IN (${family.map(() => "?").join(", ")}) ORDER BY revision DESC LIMIT 1`,
         family,
       )!;
-      if (docs.quotation(String(latest.id)).status !== 'accepted') moveDepositToCredit(db, String(latest.id), clock(), today());
+      if (docs.quotation(String(latest.id)).status !== "accepted")
+        moveDepositToCredit(db, String(latest.id), clock(), today());
     }
   }
 
   // --- Write-offs ---
 
   /** An Issued Invoice not Cancelled, or an Opening balance item owed not Cancelled: what is owed on it and its name. */
-  function owedOn(toId: string): { kind: 'invoice' | 'opening-balance'; customerId: string; name: string; owed: Cents } | null {
+  function owedOn(toId: string): {
+    kind: "invoice" | "opening-balance";
+    customerId: string;
+    name: string;
+    owed: Cents;
+  } | null {
     const inv = db.get(
       `SELECT * FROM document WHERE id = ? AND type = 'INV' AND number IS NOT NULL AND deleted_at IS NULL
        AND id NOT IN (SELECT document_id FROM cancellation)`,
       [toId],
     );
     if (inv) {
-      return { kind: 'invoice', customerId: String(inv.customer_id), name: String(inv.printed_number), owed: Number(inv.total) - appliedTo(db, toId) - writtenOff(db, toId) };
+      return {
+        kind: "invoice",
+        customerId: String(inv.customer_id),
+        name: String(inv.printed_number),
+        owed: Number(inv.total) - appliedTo(db, toId) - writtenOff(db, toId),
+      };
     }
-    const o = db.get("SELECT * FROM opening_balance_item WHERE id = ? AND kind = 'owed' AND cancelled_on IS NULL", [toId]);
+    const o = db.get(
+      "SELECT * FROM opening_balance_item WHERE id = ? AND kind = 'owed' AND cancelled_on IS NULL",
+      [toId],
+    );
     if (o) {
       return {
-        kind: 'opening-balance',
+        kind: "opening-balance",
         customerId: String(o.customer_id),
         name: receiptName({ oldNumber: String(o.old_number) }),
         owed: Number(o.amount) - appliedTo(db, toId) - writtenOff(db, toId),
@@ -333,28 +450,57 @@ export function corrections(db: Db, clock: () => number) {
       const kind = kindOf(r);
       const blockers: Blocker[] = [];
       const effects: string[] = [];
-      if (kind === 'invoice') {
+      if (kind === "invoice") {
         const paid = appliedTo(db, id);
         const off = writtenOff(db, id);
-        if (paid > 0) effects.push(`${formatUsd(paid)} paid or applied on it goes back to the Deposit it came from, or to the Customer's Credit. Its Payments and their Receipts stay.`);
-        else effects.push('Nothing has been paid on it, so no money moves.');
-        if (off > 0) effects.push(`Its Write-off of ${formatUsd(off)} is undone.`);
-      } else if (kind === 'quotation') {
+        if (paid > 0)
+          effects.push(
+            `${formatUsd(paid)} paid or applied on it goes back to the Deposit it came from, or to the Customer's Credit. Its Payments and their Receipts stay.`,
+          );
+        else effects.push("Nothing has been paid on it, so no money moves.");
+        if (off > 0)
+          effects.push(`Its Write-off of ${formatUsd(off)} is undone.`);
+      } else if (kind === "quotation") {
         const held = docs.quotation(id).depositHeld;
-        const n = docs.quotation(id).invoices.filter((i) => !i.draft && i.status !== 'cancelled').length;
-        if (n > 0) blockers.push({ text: `${number} has ${n === 1 ? 'an Invoice' : `${n} Invoices`} from it. Cancel ${n === 1 ? 'that Invoice' : 'them'} first.`, documentId: null });
-        effects.push(held > 0 ? `The ${formatUsd(held)} Deposit on it moves to the Customer's Credit.` : 'It stays in your records, marked Cancelled.');
-      } else if (kind === 'money-receipt') {
-        const payment = db.get('SELECT * FROM payment WHERE receipt_id = ?', [id])!;
+        const n = docs
+          .quotation(id)
+          .invoices.filter((i) => !i.draft && i.status !== "cancelled").length;
+        if (n > 0)
+          blockers.push({
+            text: `${number} has ${n === 1 ? "an Invoice" : `${n} Invoices`} from it. Cancel ${n === 1 ? "that Invoice" : "them"} first.`,
+            documentId: null,
+          });
+        effects.push(
+          held > 0
+            ? `The ${formatUsd(held)} Deposit on it moves to the Customer's Credit.`
+            : "It stays in your records, marked Cancelled.",
+        );
+      } else if (kind === "money-receipt") {
+        const payment = db.get("SELECT * FROM payment WHERE receipt_id = ?", [
+          id,
+        ])!;
         blockers.push(...paymentBlockers(payment));
-        effects.push('Its Payment is cancelled, and what it paid is owed again. Any Deposit or Credit it brought in is taken back.');
-      } else if (kind === 'applied-receipt') {
-        effects.push('Only this use of the Deposit or Credit is undone: the money goes back to be held for the Customer, and the Invoice is owed again.');
+        effects.push(
+          "Its Payment is cancelled, and what it paid is owed again. Any Deposit or Credit it brought in is taken back.",
+        );
+      } else if (kind === "applied-receipt") {
+        effects.push(
+          "Only this use of the Deposit or Credit is undone: the money goes back to be held for the Customer, and the Invoice is owed again.",
+        );
       } else {
-        effects.push('The money goes back to the Deposit or Credit it was paid back from.');
+        effects.push(
+          "The money goes back to the Deposit or Credit it was paid back from.",
+        );
       }
-      const already = kind === 'quotation' ? docs.quotation(id).status === 'cancelled' : isCancelled(db, id);
-      if (already) blockers.unshift({ text: `${number} is already Cancelled.`, documentId: null });
+      const already =
+        kind === "quotation"
+          ? docs.quotation(id).status === "cancelled"
+          : isCancelled(db, id);
+      if (already)
+        blockers.unshift({
+          text: `${number} is already Cancelled.`,
+          documentId: null,
+        });
       return { number, kind, blockers, effects };
     },
 
@@ -366,17 +512,24 @@ export function corrections(db: Db, clock: () => number) {
       db.transaction(() => {
         const r = issuedRow(id);
         const kind = kindOf(r);
-        if (kind === 'quotation') return docs.cancelQuotation(id, reason);
+        if (kind === "quotation") return docs.cancelQuotation(id, reason);
         const number = String(r.printed_number);
-        if (isCancelled(db, id)) throw new InputError({ reason: `${number} is already Cancelled.` });
-        if (reason.trim() === '') throw new InputError({ reason: 'Say why it is cancelled.' });
+        if (isCancelled(db, id))
+          throw new InputError({ reason: `${number} is already Cancelled.` });
+        if (reason.trim() === "")
+          throw new InputError({ reason: "Say why it is cancelled." });
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
-        if (kind === 'invoice') cancelRecord(id, reason, cancelInvoice(r, reason));
-        else if (kind === 'money-receipt') {
-          cancelMoneyReceipt(id, db.get('SELECT * FROM payment WHERE receipt_id = ?', [id])!, reason);
+        if (kind === "invoice")
+          cancelRecord(id, reason, cancelInvoice(r, reason));
+        else if (kind === "money-receipt") {
+          cancelMoneyReceipt(
+            id,
+            db.get("SELECT * FROM payment WHERE receipt_id = ?", [id])!,
+            reason,
+          );
           cancelRecord(id, reason);
-        } else if (kind === 'applied-receipt') {
+        } else if (kind === "applied-receipt") {
           releaseApplied(id, reason.trim());
           cancelRecord(id, reason);
         } else {
@@ -393,25 +546,39 @@ export function corrections(db: Db, clock: () => number) {
     cancelAndReplace(id: string, reason: string): string {
       return db.transaction(() => {
         const r = issuedRow(id);
-        if (r.type !== 'INV') throw new Error('Only an Invoice is Cancelled and replaced');
+        if (r.type !== "INV")
+          throw new Error("Only an Invoice is Cancelled and replaced");
         this.cancel(id, reason);
-        const due = r.due_date == null || String(r.due_date) <= today() || String(r.due_date) === String(r.issue_date) ? null : String(r.due_date);
-        const draft = db.insert('document', {
-          type: 'INV',
+        const due =
+          r.due_date == null ||
+          String(r.due_date) <= today() ||
+          String(r.due_date) === String(r.issue_date)
+            ? null
+            : String(r.due_date);
+        const draft = db.insert("document", {
+          type: "INV",
           customer_id: String(r.customer_id),
           job_id: r.job_id == null ? null : String(r.job_id),
           quotation_id: r.quotation_id == null ? null : String(r.quotation_id),
           replaces_id: id,
-          discount_kind: r.discount_kind == null ? null : String(r.discount_kind),
-          discount_value: r.discount_value == null ? null : Number(r.discount_value),
+          discount_kind:
+            r.discount_kind == null ? null : String(r.discount_kind),
+          discount_value:
+            r.discount_value == null ? null : Number(r.discount_value),
           order_no: String(r.order_no),
           due_date: due,
         });
-        db.all('SELECT * FROM document_line WHERE document_id = ? AND deleted_at IS NULL ORDER BY position', [id]).forEach((l, i) =>
-          db.insert('document_line', {
+        db.all(
+          "SELECT * FROM document_line WHERE document_id = ? AND deleted_at IS NULL ORDER BY position",
+          [id],
+        ).forEach((l, i) =>
+          db.insert("document_line", {
             document_id: draft,
             position: i + 1,
-            price_list_item_id: l.price_list_item_id == null ? null : String(l.price_list_item_id),
+            price_list_item_id:
+              l.price_list_item_id == null
+                ? null
+                : String(l.price_list_item_id),
             description: String(l.description),
             unit: String(l.unit),
             quantity: Number(l.quantity),
@@ -425,9 +592,15 @@ export function corrections(db: Db, clock: () => number) {
 
     /** For a Draft made by Cancel and replace: what its Cancelled Invoice released, to suggest at issue. Null for any other Draft. */
     replacement(draftId: string): Replacement | null {
-      const r = db.get('SELECT customer_id, replaces_id FROM document WHERE id = ?', [draftId]);
+      const r = db.get(
+        "SELECT customer_id, replaces_id FROM document WHERE id = ?",
+        [draftId],
+      );
       if (!r || r.replaces_id == null) return null;
-      const c = db.get('SELECT released_credit, released_deposit FROM cancellation WHERE document_id = ?', [String(r.replaces_id)]);
+      const c = db.get(
+        "SELECT released_credit, released_deposit FROM cancellation WHERE document_id = ?",
+        [String(r.replaces_id)],
+      );
       return {
         replacesId: String(r.replaces_id),
         replaces: numberOf(String(r.replaces_id)),
@@ -450,17 +623,28 @@ export function corrections(db: Db, clock: () => number) {
     writeOff(toId: string, reason: string): string {
       return db.transaction(() => {
         const target = owedOn(toId);
-        if (!target) throw new InputError({ reason: 'Only an Issued Invoice or an opening balance owed can be written off.' });
-        if (target.owed <= 0) throw new InputError({ reason: `Nothing is owed on ${target.name}.` });
-        if (reason.trim() === '') throw new InputError({ reason: 'Say why it will never be paid.' });
+        if (!target)
+          throw new InputError({
+            reason:
+              "Only an Issued Invoice or an opening balance owed can be written off.",
+          });
+        if (target.owed <= 0)
+          throw new InputError({
+            reason: `Nothing is owed on ${target.name}.`,
+          });
+        if (reason.trim() === "")
+          throw new InputError({ reason: "Say why it will never be paid." });
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
         const entry = postEntry(db, {
           ...correction(reason.trim()),
           source: { kind: WRITE_OFF_SOURCE, id: toId },
-          lines: postings.writeOff({ customerId: target.customerId, amount: target.owed }),
+          lines: postings.writeOff({
+            customerId: target.customerId,
+            amount: target.owed,
+          }),
         });
-        return db.insert('write_off', {
+        return db.insert("write_off", {
           customer_id: target.customerId,
           to_kind: target.kind,
           to_id: toId,
@@ -475,19 +659,21 @@ export function corrections(db: Db, clock: () => number) {
     /** Undoes a Write-off on today's date: what it closed is owed again. */
     undoWriteOff(writeOffId: string) {
       db.transaction(() => {
-        const w = db.get('SELECT * FROM write_off WHERE id = ?', [writeOffId]);
+        const w = db.get("SELECT * FROM write_off WHERE id = ?", [writeOffId]);
         if (!w) throw new Error(`No Write-off ${writeOffId}`);
-        if (w.undone_on != null) throw new InputError({ writeOff: 'This Write-off is already undone.' });
+        if (w.undone_on != null)
+          throw new InputError({
+            writeOff: "This Write-off is already undone.",
+          });
         const clockIsWrong = clockProblem();
         if (clockIsWrong) throw new InputError({ clock: clockIsWrong });
-        undoWriteOffRecord(db, writeOffId, correction('Write-off undone'));
+        undoWriteOffRecord(db, writeOffId, correction("Write-off undone"));
       });
     },
 
     /** Every Write-off of an Invoice or Opening balance item, undone ones too. */
     writeOffs: (toId: string) => writeOffsOf(db, toId),
   };
-
 }
 
 export type Corrections = ReturnType<typeof corrections>;

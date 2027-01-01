@@ -37,7 +37,8 @@ export interface Totals {
 }
 
 /** One per Quotation or Invoice. A percentage is held in tenths: 12.5% is 125. */
-export type Discount = { kind: "amount"; cents: Cents } | { kind: "percent"; tenths: number };
+export type Discount =
+  { kind: "amount"; cents: Cents } | { kind: "percent"; tenths: number };
 
 const PERCENT_MESSAGE = "Enter a percentage from 0 to 99.9.";
 
@@ -46,13 +47,15 @@ export function discountAmount(discount: Discount, subtotal: Cents): Cents {
   let cents: Cents;
   if (discount.kind === "percent") {
     const t = discount.tenths;
-    if (!Number.isInteger(t) || t < 0 || t > 999) throw new MoneyError(PERCENT_MESSAGE);
+    if (!Number.isInteger(t) || t < 0 || t > 999)
+      throw new MoneyError(PERCENT_MESSAGE);
     cents = Number((BigInt(subtotal) * BigInt(t) + 500n) / 1000n);
   } else {
     wholeNonNegative(discount.cents, "Discount in cents");
     cents = discount.cents;
   }
-  if (cents > subtotal) throw new MoneyError("The Discount can't be more than the subtotal.");
+  if (cents > subtotal)
+    throw new MoneyError("The Discount can't be more than the subtotal.");
   return cents;
 }
 
@@ -65,11 +68,24 @@ export function discountLabel(discount: Discount): string {
 }
 
 /** Lines, Subtotal, Discount, VAT and Total of a Quotation or Invoice. */
-export function documentTotals(input: { lines: readonly Line[]; discount?: Discount }): Totals {
-  const lineAmounts = input.lines.map((l) => lineAmount(l.quantity, l.unitPrice));
+export function documentTotals(input: {
+  lines: readonly Line[];
+  discount?: Discount;
+}): Totals {
+  const lineAmounts = input.lines.map((l) =>
+    lineAmount(l.quantity, l.unitPrice),
+  );
   const subtotal = lineAmounts.reduce((a, b) => a + b, 0);
-  const discount = input.discount ? discountAmount(input.discount, subtotal) : 0;
-  return { lineAmounts, subtotal, discount, vat: null, total: subtotal - discount };
+  const discount = input.discount
+    ? discountAmount(input.discount, subtotal)
+    : 0;
+  return {
+    lineAmounts,
+    subtotal,
+    discount,
+    vat: null,
+    total: subtotal - discount,
+  };
 }
 
 /**
@@ -89,7 +105,14 @@ export function discountShare(input: {
   alreadyTaken: Cents;
   last: boolean;
 }): Cents {
-  const { discount, quotationSubtotal, invoiceSubtotal, subtotalBefore, alreadyTaken, last } = input;
+  const {
+    discount,
+    quotationSubtotal,
+    invoiceSubtotal,
+    subtotalBefore,
+    alreadyTaken,
+    last,
+  } = input;
   for (const [v, what] of [
     [discount, "Discount"],
     [quotationSubtotal, "Quotation subtotal"],
@@ -104,9 +127,17 @@ export function discountShare(input: {
     last || quotationSubtotal === 0
       ? left
       : Number(
-          (BigInt(discount) * BigInt(invoiceSubtotal) * 2n + BigInt(quotationSubtotal)) /
+          (BigInt(discount) * BigInt(invoiceSubtotal) * 2n +
+            BigInt(quotationSubtotal)) /
             (2n * BigInt(quotationSubtotal)),
         );
-  const notYetInvoiced = Math.max(0, quotationSubtotal - subtotalBefore - invoiceSubtotal);
-  return Math.min(Math.max(share, left - notYetInvoiced), left, invoiceSubtotal);
+  const notYetInvoiced = Math.max(
+    0,
+    quotationSubtotal - subtotalBefore - invoiceSubtotal,
+  );
+  return Math.min(
+    Math.max(share, left - notYetInvoiced),
+    left,
+    invoiceSubtotal,
+  );
 }

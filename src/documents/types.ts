@@ -1,8 +1,15 @@
 // The shapes the documents module hands its callers.
-import type { Cents, Discount, InvoiceStatus, QuotationStatus, Thousandths, Totals } from '../core';
-import type { FrozenCopy } from '../pdf/frozen';
-import type { Cancelled } from '../ledger/corrections';
-import type { DocumentType } from '../numbers';
+import type {
+  Cents,
+  Discount,
+  InvoiceStatus,
+  QuotationStatus,
+  Thousandths,
+  Totals,
+} from "../core";
+import type { FrozenCopy } from "../pdf/frozen";
+import type { Cancelled } from "../ledger/corrections";
+import type { DocumentType } from "../numbers";
 
 export type LineInput = {
   /** Kept when the line was edited, so the same record is changed. */
@@ -39,7 +46,13 @@ export type Draft = {
   /** For a replacement made by Cancel and replace: the Cancelled Invoice. */
   replacesId: string | null;
   /** For a Document entered again after a Restore: its number, the day it was first issued (once entered), and the days it can be. */
-  reentry: { number: number; printed: string; issueDate: string | null; from: string; to: string } | null;
+  reentry: {
+    number: number;
+    printed: string;
+    issueDate: string | null;
+    from: string;
+    to: string;
+  } | null;
   /** Worked out from the lines; `error` says why the Discount does not fit. */
   totals: Totals & { error?: string };
 };
@@ -55,7 +68,7 @@ export type Issued = {
   issueDate: string;
   dueDate: string;
   orderNo: string;
-  taxStatus: 'not registered';
+  taxStatus: "not registered";
   lines: Line[];
   subtotal: Cents;
   discount: Cents;
@@ -84,16 +97,22 @@ export type Issued = {
   reenteredOn: string | null;
 };
 
-export type QuotationAnswer = { kind: 'accepted' | 'declined'; date: string };
+export type QuotationAnswer = { kind: "accepted" | "declined"; date: string };
 
 /** An Issued Quotation with everything the User has recorded about it, and what was invoiced from it. */
-export type Quotation = Omit<Issued, 'status' | 'validUntil' | 'cancelled'> & {
+export type Quotation = Omit<Issued, "status" | "validUntil" | "cancelled"> & {
   validUntil: string;
   status: QuotationStatus;
   answer: QuotationAnswer | null;
   cancelled: { date: string; reason: string } | null;
   /** Every Issued version under this number, Rev 1 first. */
-  revisions: { id: string; number: string; revision: number; issueDate: string; status: QuotationStatus }[];
+  revisions: {
+    id: string;
+    number: string;
+    revision: number;
+    issueDate: string;
+    status: QuotationStatus;
+  }[];
   /** The later Revision that replaced this one. */
   supersededBy: string | null;
   /** A Revision of it not yet issued. */
@@ -126,7 +145,8 @@ export type FromQuotation = {
   depositHeld: Cents;
 };
 
-export type ListFilter = 'all' | 'drafts' | 'quotations' | 'invoices' | 'receipts';
+export type ListFilter =
+  "all" | "drafts" | "quotations" | "invoices" | "receipts";
 
 export type ListItem = {
   id: string;
@@ -140,7 +160,14 @@ export type ListItem = {
   date: string;
   total: Cents;
   /** Worked out: an Invoice's or Quotation's status; 'received' for a money Receipt, 'applied' for a "Deposit applied" or "Credit applied" one, 'refunded' for a Refund. */
-  status: InvoiceStatus | QuotationStatus | 'draft' | 'received' | 'applied' | 'refunded' | 'lost';
+  status:
+    | InvoiceStatus
+    | QuotationStatus
+    | "draft"
+    | "received"
+    | "applied"
+    | "refunded"
+    | "lost";
   /** An Issued Invoice's money Applied so far, shown with its status (an Overdue Invoice may be part paid). */
   applied?: Cents;
 };

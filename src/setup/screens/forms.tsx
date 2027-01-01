@@ -1,21 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { refusal, wholeNumber } from '../../core';
-import type { Db } from '../../db';
-import { Choice, FieldGroup, TextField, Toggle } from '../../ui/fields';
-import { useFormFocus } from '../../ui/forms';
-import { Button, Tappable, styles as parts } from '../../ui/parts';
-import { useColours } from '../../ui/theme';
-import { lineHeight, radius, size, space, type } from '../../ui/tokens';
-import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from '../colour';
-import { longDate, MONTHS, todayAt, type PlainDate } from '../../dates';
-import { expoPictures } from '../expoPictures';
-import { fileText, fileUri, keepSignature, pickPicture } from '../files';
-import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from '../period';
-import { SalesBeforeStartForm } from '../../opening/screens/OpeningParts';
-import { saveSalesTexts, salesTexts } from '../../opening/openingForm';
-import { SignaturePad } from './SignaturePad';
+import { useEffect, useRef, useState } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { SvgXml } from "react-native-svg";
+import { refusal, wholeNumber } from "../../core";
+import type { Db } from "../../db";
+import { Choice, FieldGroup, TextField, Toggle } from "../../ui/fields";
+import { useFormFocus } from "../../ui/forms";
+import { Button, Tappable, styles as parts } from "../../ui/parts";
+import { useColours } from "../../ui/theme";
+import { lineHeight, radius, size, space, type } from "../../ui/tokens";
+import { BRAND_COLOURS, PAPER, parseColour, textColourFor } from "../colour";
+import { longDate, MONTHS, todayAt, type PlainDate } from "../../dates";
+import { expoPictures } from "../expoPictures";
+import { fileText, fileUri, keepSignature, pickPicture } from "../files";
+import { PERIOD_CHOICES, periodLabel, type PeriodSetting } from "../period";
+import { SalesBeforeStartForm } from "../../opening/screens/OpeningParts";
+import { saveSalesTexts, salesTexts } from "../../opening/openingForm";
+import { SignaturePad } from "./SignaturePad";
 import {
   businessDetails,
   choosePeriod,
@@ -30,17 +30,37 @@ import {
   startDateLocked,
   type BusinessDetails,
   type FontName,
-} from '../store';
-import { numbers as documentNumbers, DOCUMENT_TYPES, formatNumber, type DocumentType } from '../../numbers';
-import { setSignature, theUser, userProblems, type UserDetails } from '../user';
-import { businessSetUpProblems, saveYourProfile, saveYourBusiness } from '../finishing';
-import { MoreDetailsRow, MoreDetailsSheet, useMoreDetails, type MoreDetails } from '../../ui/MoreDetails';
-import { people, type Address } from '../../people';
-import { untagged } from '../../people/phones';
-import { AddressFields } from '../../people/screens/AddressFields';
-import { PhoneList, phoneKeys } from '../../people/screens/PhoneList';
-import { clearFixed, stepProblems, type StepId } from '../wizard';
-import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom } from '../setupForm';
+} from "../store";
+import {
+  numbers as documentNumbers,
+  DOCUMENT_TYPES,
+  formatNumber,
+  type DocumentType,
+} from "../../numbers";
+import { setSignature, theUser, userProblems, type UserDetails } from "../user";
+import {
+  businessSetUpProblems,
+  saveYourProfile,
+  saveYourBusiness,
+} from "../finishing";
+import {
+  MoreDetailsRow,
+  MoreDetailsSheet,
+  useMoreDetails,
+  type MoreDetails,
+} from "../../ui/MoreDetails";
+import { people, type Address } from "../../people";
+import { untagged } from "../../people/phones";
+import { AddressFields } from "../../people/screens/AddressFields";
+import { PhoneList, phoneKeys } from "../../people/screens/PhoneList";
+import { clearFixed, stepProblems, type StepId } from "../wizard";
+import {
+  numberTexts,
+  saveStartingNumbers,
+  startFrom,
+  startTexts,
+  validityFrom,
+} from "../setupForm";
 
 // The setup forms. The wizard shows them one step at a time; Settings shows
 // the same forms on its own pages. `useSetupForm` holds what the User typed and
@@ -49,22 +69,44 @@ import { numberTexts, saveStartingNumbers, startFrom, startTexts, validityFrom }
 export const today = (): PlainDate => todayAt(Date.now());
 
 type Errors = Record<string, string>;
-const BUSINESS_STEPS: readonly StepId[] = ['name', 'look', 'payment', 'signature'];
+const BUSINESS_STEPS: readonly StepId[] = [
+  "name",
+  "look",
+  "payment",
+  "signature",
+];
 
 /** Runs a save; returns what the User must fix, in one line, or null once saved. */
-const notSaved = (save: () => void): string | null => refusal(save)?.message ?? null;
+const notSaved = (save: () => void): string | null =>
+  refusal(save)?.message ?? null;
 
 export function useSetupForm(db: Db) {
-  const [business, setBusiness] = useState<BusinessDetails>(() => businessDetails(db) ?? emptyBusiness());
-  const [numbers, setNumbers] = useState<Record<DocumentType, string>>(() => numberTexts(db));
-  const [start, setStart] = useState(() => startTexts(startDate(db)));
-  const [period, setPeriod] = useState<PeriodSetting>(() => pendingPeriod(db, today())?.setting ?? periodSetting(db, today()));
-  // The 12 months before the Start date; read again when the Start date moves.
-  const [sales, setSales] = useState<Record<string, string>>(() => salesTexts(db));
-  const [user, setUser] = useState<UserDetails>(
-    () => theUser(db) ?? { name: '', phones: [untagged('')], position: '', signatureFileId: null },
+  const [business, setBusiness] = useState<BusinessDetails>(
+    () => businessDetails(db) ?? emptyBusiness(),
   );
-  const [validDays, setValidDays] = useState(() => String(business.quotationValidDays));
+  const [numbers, setNumbers] = useState<Record<DocumentType, string>>(() =>
+    numberTexts(db),
+  );
+  const [start, setStart] = useState(() => startTexts(startDate(db)));
+  const [period, setPeriod] = useState<PeriodSetting>(
+    () => pendingPeriod(db, today())?.setting ?? periodSetting(db, today()),
+  );
+  // The 12 months before the Start date; read again when the Start date moves.
+  const [sales, setSales] = useState<Record<string, string>>(() =>
+    salesTexts(db),
+  );
+  const [user, setUser] = useState<UserDetails>(
+    () =>
+      theUser(db) ?? {
+        name: "",
+        phones: [untagged("")],
+        position: "",
+        signatureFileId: null,
+      },
+  );
+  const [validDays, setValidDays] = useState(() =>
+    String(business.quotationValidDays),
+  );
   const [dueDays, setDueDays] = useState(() => String(business.paymentDueDays));
   // The open form's More details, so Save can open it at a field left wrong.
   const moreRef = useRef<MoreDetails | null>(null);
@@ -91,16 +133,16 @@ export function useSetupForm(db: Db) {
   }
 
   /** Checks and saves one step. False, with the errors shown, if something must be fixed first. */
-  function commit(step: StepId | 'allBusiness'): boolean {
+  function commit(step: StepId | "allBusiness"): boolean {
     const ok = commitStep(step);
     if (!ok) setRefusals((n) => n + 1);
     return ok;
   }
 
-  function commitStep(step: StepId | 'allBusiness'): boolean {
+  function commitStep(step: StepId | "allBusiness"): boolean {
     setErrors({});
-    if (step === 'allBusiness') return saveBusiness(problemsWith(business));
-    if (step === 'business' || step === 'contact') {
+    if (step === "allBusiness") return saveBusiness(problemsWith(business));
+    if (step === "business" || step === "contact") {
       const problems = businessSetUpProblems(business) as Errors;
       if (Object.keys(problems).length) {
         setErrors(problems);
@@ -110,14 +152,17 @@ export function useSetupForm(db: Db) {
       if (problem) setErrors({ form: problem });
       return !problem;
     }
-    if (step === 'you') {
+    if (step === "you") {
       // The signature is kept as soon as it is drawn; Save keeps the rest.
-      const current = { ...user, signatureFileId: theUser(db)?.signatureFileId ?? null };
+      const current = {
+        ...user,
+        signatureFileId: theUser(db)?.signatureFileId ?? null,
+      };
       const problem = notSaved(() => saveYourProfile(db, current, today()));
       if (problem) setErrors(userErrors(current) ?? { form: problem });
       return !problem;
     }
-    if (step === 'validity') {
+    if (step === "validity") {
       const read = validityFrom({ validDays, dueDays }, business);
       if (!read.ok) {
         setErrors(read.problems);
@@ -129,13 +174,14 @@ export function useSetupForm(db: Db) {
       if (problem) setErrors({ form: problem });
       return !problem;
     }
-    if (BUSINESS_STEPS.includes(step)) return saveBusiness(stepProblems(step, business));
-    if (step === 'numbers') {
+    if (BUSINESS_STEPS.includes(step))
+      return saveBusiness(stepProblems(step, business));
+    if (step === "numbers") {
       const found = saveStartingNumbers(db, numbers);
       setErrors(found);
       return Object.keys(found).length === 0;
     }
-    if (step === 'start') {
+    if (step === "start") {
       const read = startFrom(start);
       if (!read.ok) {
         setErrors(read.problems);
@@ -150,12 +196,12 @@ export function useSetupForm(db: Db) {
       setSales(salesTexts(db));
       return true;
     }
-    if (step === 'presales') {
+    if (step === "presales") {
       const found = saveSalesTexts(db, sales);
       setErrors(found);
       return Object.keys(found).length === 0;
     }
-    if (step === 'period') {
+    if (step === "period") {
       const problem = notSaved(() => choosePeriod(db, period, today()));
       if (problem) setErrors({ period: problem });
       return !problem;
@@ -169,7 +215,29 @@ export function useSetupForm(db: Db) {
   };
 
   return {
-    db, moreRef, business, edit, user, editUser, validDays, setValidDays, dueDays, setDueDays, numbers, setNumbers, start, setStart, period, setPeriod, sales, setSales, errors, setErrors, commit, done, refusals,
+    db,
+    moreRef,
+    business,
+    edit,
+    user,
+    editUser,
+    validDays,
+    setValidDays,
+    dueDays,
+    setDueDays,
+    numbers,
+    setNumbers,
+    start,
+    setStart,
+    period,
+    setPeriod,
+    sales,
+    setSales,
+    errors,
+    setErrors,
+    commit,
+    done,
+    refusals,
   };
 }
 
@@ -180,7 +248,11 @@ export type SetupForm = ReturnType<typeof useSetupForm>;
  * the last field's Done runs the page's Save, and a refused Save lands on the
  * first field with a problem.
  */
-function usePageFocus(form: SetupForm, order: readonly string[], untyped?: readonly string[]) {
+function usePageFocus(
+  form: SetupForm,
+  order: readonly string[],
+  untyped?: readonly string[],
+) {
   const focus = useFormFocus(order, () => form.done.current(), untyped);
   const shown = useRef(form.refusals);
   useEffect(() => {
@@ -188,7 +260,10 @@ function usePageFocus(form: SetupForm, order: readonly string[], untyped?: reado
     shown.current = form.refusals;
     // A problem with the phone list as a whole shows under the first number.
     const { errors } = form;
-    focus.showFirst({ ...(errors.phones ? { 'phones.0': errors.phones } : {}), ...errors });
+    focus.showFirst({
+      ...(errors.phones ? { "phones.0": errors.phones } : {}),
+      ...errors,
+    });
   });
   return focus;
 }
@@ -209,8 +284,11 @@ export function Lead({ children }: { children: string }) {
 export function FormError({ text }: { text?: string }) {
   const c = useColours();
   return (
-    <Text accessibilityLiveRegion="polite" style={[local.error, { color: c.bad }]}>
-      {text ? `! ${text}` : ''}
+    <Text
+      accessibilityLiveRegion="polite"
+      style={[local.error, { color: c.bad }]}
+    >
+      {text ? `! ${text}` : ""}
     </Text>
   );
 }
@@ -222,34 +300,65 @@ export function FormError({ text }: { text?: string }) {
  * address); `name` is Name and logo; `contact` is Contact and address. On each,
  * the optional fields of that part sit behind More details.
  */
-export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 'name' | 'contact' }) {
+export function BusinessForm({
+  form,
+  part,
+}: {
+  form: SetupForm;
+  part: "setup" | "name" | "contact";
+}) {
   const { business: b, edit, errors } = form;
   const [places] = useState(() => people(form.db, today).places());
   const addressProps = {
     value: b.address,
     onChange: (address: Address) => {
       // Only the address fields typed in lose their error.
-      const changed = (Object.keys(address) as (keyof Address)[]).filter((k) => address[k] !== b.address[k]);
-      edit({ address }, Object.fromEntries(changed.map((k) => [`address.${k}`, true])));
+      const changed = (Object.keys(address) as (keyof Address)[]).filter(
+        (k) => address[k] !== b.address[k],
+      );
+      edit(
+        { address },
+        Object.fromEntries(changed.map((k) => [`address.${k}`, true])),
+      );
     },
     learned: places,
     errors,
   };
-  const naming = part !== 'contact';
-  const contact = part !== 'name';
+  const naming = part !== "contact";
+  const contact = part !== "name";
   const more = useMoreDetails({
     groups: [
       ...(naming
         ? [
-            { name: 'trading name', summary: b.tradingAs ? `Trading as ${b.tradingAs}` : '', fields: [{ key: 'tradingAs', label: 'Trading as' }] },
-            { name: 'what you do', summary: b.whatWeDo, fields: [{ key: 'whatWeDo', label: 'What you do' }] },
+            {
+              name: "trading name",
+              summary: b.tradingAs ? `Trading as ${b.tradingAs}` : "",
+              fields: [{ key: "tradingAs", label: "Trading as" }],
+            },
+            {
+              name: "what you do",
+              summary: b.whatWeDo,
+              fields: [{ key: "whatWeDo", label: "What you do" }],
+            },
           ]
         : []),
       ...(contact
         ? [
-            { name: 'building', summary: b.address.building, fields: [{ key: 'building', label: 'Building or complex' }] },
-            { name: 'email', summary: b.email, fields: [{ key: 'email', label: 'Email' }] },
-            { name: 'tax number', summary: b.taxNumber ? `Tax number ${b.taxNumber}` : '', fields: [{ key: 'taxNumber', label: 'Tax number' }] },
+            {
+              name: "building",
+              summary: b.address.building,
+              fields: [{ key: "building", label: "Building or complex" }],
+            },
+            {
+              name: "email",
+              summary: b.email,
+              fields: [{ key: "email", label: "Email" }],
+            },
+            {
+              name: "tax number",
+              summary: b.taxNumber ? `Tax number ${b.taxNumber}` : "",
+              fields: [{ key: "taxNumber", label: "Tax number" }],
+            },
           ]
         : []),
     ],
@@ -257,32 +366,65 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
   });
   form.moreRef.current = more;
   const focus = usePageFocus(form, [
-    ...(naming ? ['name'] : []),
-    ...(contact ? [...phoneKeys(b.phones), 'address.lines', 'address.suburb', 'address.city'] : []),
+    ...(naming ? ["name"] : []),
+    ...(contact
+      ? [
+          ...phoneKeys(b.phones),
+          "address.lines",
+          "address.suburb",
+          "address.city",
+        ]
+      : []),
   ]);
   const sheet = useFormFocus(
-    [...(naming ? ['tradingAs', 'whatWeDo'] : []), ...(contact ? ['address.building', 'email', 'taxNumber'] : [])],
+    [
+      ...(naming ? ["tradingAs", "whatWeDo"] : []),
+      ...(contact ? ["address.building", "email", "taxNumber"] : []),
+    ],
     () => more.done(),
   );
   return (
     <>
       {naming ? (
-        <TextField {...focus.field('name')} label="Business name" value={b.name} onChange={(name) => edit({ name })} error={errors.name} autoCapitalize="words" />
+        <TextField
+          {...focus.field("name")}
+          label="Business name"
+          value={b.name}
+          onChange={(name) => edit({ name })}
+          error={errors.name}
+          autoCapitalize="words"
+        />
       ) : null}
-      {part === 'name' ? <LogoPicker form={form} /> : null}
+      {part === "name" ? <LogoPicker form={form} /> : null}
       {contact ? (
         <>
-          <PhoneList phones={b.phones} onChange={(phones) => edit({ phones })} errors={errors} error={errors.phones} focus={focus.field} />
-          <AddressFields {...addressProps} parts={['lines', 'suburb', 'city']} order={focus.field} />
+          <PhoneList
+            phones={b.phones}
+            onChange={(phones) => edit({ phones })}
+            errors={errors}
+            error={errors.phones}
+            focus={focus.field}
+          />
+          <AddressFields
+            {...addressProps}
+            parts={["lines", "suburb", "city"]}
+            order={focus.field}
+          />
         </>
       ) : null}
       <MoreDetailsRow more={more} />
       <MoreDetailsSheet more={more}>
         {naming ? (
           <>
-            <TextField {...sheet.field('tradingAs')} label="Trading as" hint="Printed above your business name." value={b.tradingAs} onChange={(tradingAs) => edit({ tradingAs })} />
             <TextField
-              {...sheet.field('whatWeDo')}
+              {...sheet.field("tradingAs")}
+              label="Trading as"
+              hint="Printed above your business name."
+              value={b.tradingAs}
+              onChange={(tradingAs) => edit({ tradingAs })}
+            />
+            <TextField
+              {...sheet.field("whatWeDo")}
               label="What you do"
               hint={'For example "Plumbing, tiling and building"'}
               value={b.whatWeDo}
@@ -292,18 +434,28 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
         ) : null}
         {contact ? (
           <>
-            <AddressFields {...addressProps} parts={['building']} order={sheet.field} />
+            <AddressFields
+              {...addressProps}
+              parts={["building"]}
+              order={sheet.field}
+            />
             <TextField
-              {...sheet.field('email')}
+              {...sheet.field("email")}
               label="Email"
               value={b.email}
               onChange={(email) => edit({ email })}
               error={more.problems.email}
-              autoFocus={more.focus === 'email'}
+              autoFocus={more.focus === "email"}
               keyboardType="email-address"
               autoCapitalize="none"
             />
-            <TextField {...sheet.field('taxNumber')} label="Tax number" value={b.taxNumber} onChange={(taxNumber) => edit({ taxNumber })} autoCapitalize="characters" />
+            <TextField
+              {...sheet.field("taxNumber")}
+              label="Tax number"
+              value={b.taxNumber}
+              onChange={(taxNumber) => edit({ taxNumber })}
+              autoCapitalize="characters"
+            />
           </>
         ) : null}
       </MoreDetailsSheet>
@@ -314,12 +466,36 @@ export function BusinessForm({ form, part }: { form: SetupForm; part: 'setup' | 
 /** Settings › You: the User's name, phones, position and signature. */
 export function YouForm({ form }: { form: SetupForm }) {
   const { user: u, editUser, errors } = form;
-  const focus = usePageFocus(form, ['name', ...phoneKeys(u.phones), 'position']);
+  const focus = usePageFocus(form, [
+    "name",
+    ...phoneKeys(u.phones),
+    "position",
+  ]);
   return (
     <>
-      <TextField {...focus.field('name')} label="Your name" value={u.name} onChange={(name) => editUser({ name })} error={errors.name} autoCapitalize="words" />
-      <PhoneList phones={u.phones} onChange={(phones) => editUser({ phones })} errors={errors} error={errors.phones} focus={focus.field} />
-      <TextField {...focus.field('position')} label="Position" hint="Printed under your signature" value={u.position} onChange={(position) => editUser({ position })} autoCapitalize="words" />
+      <TextField
+        {...focus.field("name")}
+        label="Your name"
+        value={u.name}
+        onChange={(name) => editUser({ name })}
+        error={errors.name}
+        autoCapitalize="words"
+      />
+      <PhoneList
+        phones={u.phones}
+        onChange={(phones) => editUser({ phones })}
+        errors={errors}
+        error={errors.phones}
+        focus={focus.field}
+      />
+      <TextField
+        {...focus.field("position")}
+        label="Position"
+        hint="Printed under your signature"
+        value={u.position}
+        onChange={(position) => editUser({ position })}
+        autoCapitalize="words"
+      />
       <SignatureForm form={form} />
     </>
   );
@@ -327,12 +503,13 @@ export function YouForm({ form }: { form: SetupForm }) {
 
 /** Settings › Documents: how many days a new Quotation is valid for, and how many days after issue a new Invoice is due. */
 export function ValidityForm({ form }: { form: SetupForm }) {
-  const { validDays, setValidDays, dueDays, setDueDays, errors, setErrors } = form;
-  const focus = usePageFocus(form, ['quotationValidDays', 'paymentDueDays']);
+  const { validDays, setValidDays, dueDays, setDueDays, errors, setErrors } =
+    form;
+  const focus = usePageFocus(form, ["quotationValidDays", "paymentDueDays"]);
   return (
     <>
       <TextField
-        {...focus.field('quotationValidDays')}
+        {...focus.field("quotationValidDays")}
         label="Quotations are valid for"
         hint="Days from the issue date"
         value={validDays}
@@ -344,7 +521,7 @@ export function ValidityForm({ form }: { form: SetupForm }) {
         keyboardType="number-pad"
       />
       <TextField
-        {...focus.field('paymentDueDays')}
+        {...focus.field("paymentDueDays")}
         label="Payment due after"
         hint="Days after issue; 0 means the same day"
         value={dueDays}
@@ -368,7 +545,7 @@ export function LogoPicker({ form }: { form: SetupForm }) {
     let problem: string | null;
     try {
       // The pick settles first; reading it then throws its refusal, if any, for notSaved to give back.
-      const picked = await pickPicture(db, 'logo', expoPictures).then(
+      const picked = await pickPicture(db, "logo", expoPictures).then(
         (x) => () => x,
         (e: unknown) => () => {
           throw e;
@@ -378,7 +555,7 @@ export function LogoPicker({ form }: { form: SetupForm }) {
         id = picked();
       });
     } catch {
-      problem = 'Mhizha could not read that picture. Try another one.';
+      problem = "Mhizha could not read that picture. Try another one.";
     }
     if (problem) return setErrors({ logo: problem });
     if (id) edit({ logoFileId: id });
@@ -387,16 +564,34 @@ export function LogoPicker({ form }: { form: SetupForm }) {
     <View style={local.field}>
       <Text style={[local.label, { color: c.fg }]}>Logo</Text>
       <View style={local.row}>
-        <View style={[local.logo, { borderColor: c.line, backgroundColor: c.surface }]}>
+        <View
+          style={[
+            local.logo,
+            { borderColor: c.line, backgroundColor: c.surface },
+          ]}
+        >
           {uri ? (
-            <Image source={{ uri }} style={local.logoImage} resizeMode="contain" accessibilityLabel="Your logo" />
+            <Image
+              source={{ uri }}
+              style={local.logoImage}
+              resizeMode="contain"
+              accessibilityLabel="Your logo"
+            />
           ) : (
             <Text style={[parts.small, { color: c.label }]}>No logo</Text>
           )}
         </View>
         <View style={local.rowActions}>
-          <Button label={uri ? 'Change logo' : 'Choose logo'} onPress={choose} />
-          {uri ? <Button label="Remove logo" onPress={() => edit({ logoFileId: null, watermark: false })} /> : null}
+          <Button
+            label={uri ? "Change logo" : "Choose logo"}
+            onPress={choose}
+          />
+          {uri ? (
+            <Button
+              label="Remove logo"
+              onPress={() => edit({ logoFileId: null, watermark: false })}
+            />
+          ) : null}
         </View>
       </View>
       <FormError text={errors.logo} />
@@ -407,16 +602,24 @@ export function LogoPicker({ form }: { form: SetupForm }) {
 export function LookForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { business: b, edit, errors } = form;
-  const premade = BRAND_COLOURS.find((x) => x.hex === parseColour(b.brandColour));
-  const [own, setOwn] = useState(premade ? '' : b.brandColour);
+  const premade = BRAND_COLOURS.find(
+    (x) => x.hex === parseColour(b.brandColour),
+  );
+  const [own, setOwn] = useState(premade ? "" : b.brandColour);
   const colour = parseColour(b.brandColour);
   const textColour = colour ? textColourFor(colour) : null;
-  const focus = usePageFocus(form, ['brandColour']);
+  const focus = usePageFocus(form, ["brandColour"]);
   return (
     <>
-      <View style={local.field} accessibilityRole="radiogroup" accessibilityLabel="Brand colour">
+      <View
+        style={local.field}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Brand colour"
+      >
         <Text style={[local.label, { color: c.fg }]}>Brand colour</Text>
-        <Text style={[parts.small, { color: c.label }]}>Used for lines and headings on your Documents.</Text>
+        <Text style={[parts.small, { color: c.label }]}>
+          Used for lines and headings on your Documents.
+        </Text>
         <View style={local.swatches}>
           {BRAND_COLOURS.map((x) => {
             const on = premade?.hex === x.hex;
@@ -427,26 +630,35 @@ export function LookForm({ form }: { form: SetupForm }) {
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={x.name}
                 onPress={() => {
-                  setOwn('');
+                  setOwn("");
                   edit({ brandColour: x.hex });
                 }}
                 style={[local.swatchTarget, on && { borderColor: c.fg }]}
               >
-                <View style={[local.swatch, { backgroundColor: x.hex, borderColor: c.input }]} />
+                <View
+                  style={[
+                    local.swatch,
+                    { backgroundColor: x.hex, borderColor: c.input },
+                  ]}
+                />
               </Tappable>
             );
           })}
         </View>
-        <Text style={[parts.small, { color: c.label }]}>{premade ? `Chosen: ${premade.name}` : 'Chosen: your own colour'}</Text>
+        <Text style={[parts.small, { color: c.label }]}>
+          {premade ? `Chosen: ${premade.name}` : "Chosen: your own colour"}
+        </Text>
       </View>
       <TextField
-        {...focus.field('brandColour')}
+        {...focus.field("brandColour")}
         label="Or your own colour"
         hint="Its code, such as #0F766E."
         value={own}
         onChange={(t) => {
           setOwn(t);
-          edit({ brandColour: t.trim() ? t : (premade?.hex ?? BRAND_COLOURS[0]!.hex) });
+          edit({
+            brandColour: t.trim() ? t : (premade?.hex ?? BRAND_COLOURS[0]!.hex),
+          });
         }}
         error={errors.brandColour}
         autoCapitalize="characters"
@@ -459,7 +671,10 @@ export function LookForm({ form }: { form: SetupForm }) {
       ) : null}
       <Choice<FontName>
         label="Font on your Documents"
-        options={FONTS.map((f) => ({ value: f, label: f === 'Inter' ? 'Inter (usual)' : f }))}
+        options={FONTS.map((f) => ({
+          value: f,
+          label: f === "Inter" ? "Inter (usual)" : f,
+        }))}
         value={b.font}
         onChange={(font) => edit({ font })}
       />
@@ -477,23 +692,44 @@ export function LookForm({ form }: { form: SetupForm }) {
 
 export function PaymentForm({ form }: { form: SetupForm }) {
   const { business: b, edit } = form;
-  const focus = usePageFocus(form, ['bankName', 'accountName', 'accountNumber', 'branch', 'mobileMoney']);
+  const focus = usePageFocus(form, [
+    "bankName",
+    "accountName",
+    "accountNumber",
+    "branch",
+    "mobileMoney",
+  ]);
   return (
     <>
       <FieldGroup title="Bank">
-        <TextField {...focus.field('bankName')} label="Bank" value={b.bankName} onChange={(bankName) => edit({ bankName })} />
-        <TextField {...focus.field('accountName')} label="Account name" value={b.accountName} onChange={(accountName) => edit({ accountName })} />
         <TextField
-          {...focus.field('accountNumber')}
+          {...focus.field("bankName")}
+          label="Bank"
+          value={b.bankName}
+          onChange={(bankName) => edit({ bankName })}
+        />
+        <TextField
+          {...focus.field("accountName")}
+          label="Account name"
+          value={b.accountName}
+          onChange={(accountName) => edit({ accountName })}
+        />
+        <TextField
+          {...focus.field("accountNumber")}
           label="Account number"
           value={b.accountNumber}
           onChange={(accountNumber) => edit({ accountNumber })}
           keyboardType="number-pad"
         />
-        <TextField {...focus.field('branch')} label="Branch" value={b.branch} onChange={(branch) => edit({ branch })} />
+        <TextField
+          {...focus.field("branch")}
+          label="Branch"
+          value={b.branch}
+          onChange={(branch) => edit({ branch })}
+        />
       </FieldGroup>
       <TextField
-        {...focus.field('mobileMoney')}
+        {...focus.field("mobileMoney")}
         label="Mobile money"
         hint={'For example "EcoCash 077 123 4567"'}
         value={b.mobileMoney}
@@ -507,7 +743,9 @@ export function SignatureForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, errors, setErrors } = form;
   // The signature is the User's, kept as soon as it is drawn.
-  const [signatureId, setSignatureId] = useState(() => theUser(db)?.signatureFileId ?? null);
+  const [signatureId, setSignatureId] = useState(
+    () => theUser(db)?.signatureFileId ?? null,
+  );
   const [drawing, setDrawing] = useState(!signatureId);
   const svg = signatureId ? fileText(db, signatureId) : null;
   const keep = (id: string | null) => {
@@ -523,8 +761,18 @@ export function SignatureForm({ form }: { form: SetupForm }) {
     return (
       <View style={local.field}>
         <Text style={[local.label, { color: c.fg }]}>Your signature</Text>
-        <View style={[local.signature, { borderColor: c.line, backgroundColor: PAPER }]}>
-          <SvgXml xml={svg} width="100%" height="100%" accessibilityLabel="Your signature" />
+        <View
+          style={[
+            local.signature,
+            { borderColor: c.line, backgroundColor: PAPER },
+          ]}
+        >
+          <SvgXml
+            xml={svg}
+            width="100%"
+            height="100%"
+            accessibilityLabel="Your signature"
+          />
         </View>
         <View style={local.rowActions}>
           <Button label="Draw again" onPress={() => setDrawing(true)} />
@@ -541,8 +789,14 @@ export function SignatureForm({ form }: { form: SetupForm }) {
             const id = await keepSignature(db, text);
             if (keep(id)) setDrawing(false);
           } catch (e) {
-            console.warn('MHIZHA_SIGNATURE_ERROR ' + (e instanceof Error ? e.message : String(e)));
-            setErrors({ signature: 'Mhizha could not keep the signature. Try again, or send a problem report.' });
+            console.warn(
+              "MHIZHA_SIGNATURE_ERROR " +
+                (e instanceof Error ? e.message : String(e)),
+            );
+            setErrors({
+              signature:
+                "Mhizha could not keep the signature. Try again, or send a problem report.",
+            });
           }
         }}
       />
@@ -557,7 +811,10 @@ export function NumbersForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, numbers, setNumbers, errors } = form;
   const counters = documentNumbers(db).counters();
-  const focus = usePageFocus(form, counters.filter((x) => !x.locked).map((x) => x.type));
+  const focus = usePageFocus(
+    form,
+    counters.filter((x) => !x.locked).map((x) => x.type),
+  );
   return (
     <>
       {counters.map((counter) => {
@@ -565,8 +822,12 @@ export function NumbersForm({ form }: { form: SetupForm }) {
         if (counter.locked)
           return (
             <View key={counter.type} accessible style={local.field}>
-              <Text style={[local.label, { color: c.fg }]}>{`First ${name.slice(0, -1)} number`}</Text>
-              <Text style={[parts.body, { color: c.fg }]}>{formatNumber(counter.prefix, counter.startingNumber)}</Text>
+              <Text
+                style={[local.label, { color: c.fg }]}
+              >{`First ${name.slice(0, -1)} number`}</Text>
+              <Text style={[parts.body, { color: c.fg }]}>
+                {formatNumber(counter.prefix, counter.startingNumber)}
+              </Text>
               <Text style={[parts.small, { color: c.label }]}>
                 {`Locked: ${name} have been issued. Next is ${formatNumber(counter.prefix, counter.next)}.`}
               </Text>
@@ -579,7 +840,11 @@ export function NumbersForm({ form }: { form: SetupForm }) {
             {...focus.field(counter.type)}
             key={counter.type}
             label={`First ${name.slice(0, -1)} number`}
-            hint={n ? `Printed as ${formatNumber(counter.prefix, n)}` : 'Fixed once you issue the first one.'}
+            hint={
+              n
+                ? `Printed as ${formatNumber(counter.prefix, n)}`
+                : "Fixed once you issue the first one."
+            }
             value={text}
             onChange={(t) => setNumbers((x) => ({ ...x, [counter.type]: t }))}
             error={errors[counter.type]}
@@ -595,12 +860,16 @@ export function StartForm({ form }: { form: SetupForm }) {
   const c = useColours();
   const { db, start, setStart, errors } = form;
   // A wrong date is one problem, "start", shown under the three; Save lands on the Day.
-  const focus = usePageFocus(form, ['start', 'start.month', 'start.year']);
+  const focus = usePageFocus(form, ["start", "start.month", "start.year"]);
   if (startDateLocked(db))
     return (
       <View accessible style={local.field}>
-        <Text style={[parts.body, { color: c.fg }]}>{longDate(startDate(db))}</Text>
-        <Text style={[parts.small, { color: c.label }]}>Fixed once you issue a Document or add an Opening balance.</Text>
+        <Text style={[parts.body, { color: c.fg }]}>
+          {longDate(startDate(db))}
+        </Text>
+        <Text style={[parts.small, { color: c.label }]}>
+          Fixed once you issue a Document or add an Opening balance.
+        </Text>
       </View>
     );
   const read = startFrom(start);
@@ -609,16 +878,36 @@ export function StartForm({ form }: { form: SetupForm }) {
     <>
       <View style={local.dateRow}>
         <View style={local.dateDay}>
-          <TextField {...focus.field('start')} label="Day" value={start.day} onChange={(day) => setStart((s) => ({ ...s, day }))} keyboardType="number-pad" />
+          <TextField
+            {...focus.field("start")}
+            label="Day"
+            value={start.day}
+            onChange={(day) => setStart((s) => ({ ...s, day }))}
+            keyboardType="number-pad"
+          />
         </View>
         <View style={local.dateDay}>
-          <TextField {...focus.field('start.month')} label="Month" value={start.month} onChange={(month) => setStart((s) => ({ ...s, month }))} keyboardType="number-pad" />
+          <TextField
+            {...focus.field("start.month")}
+            label="Month"
+            value={start.month}
+            onChange={(month) => setStart((s) => ({ ...s, month }))}
+            keyboardType="number-pad"
+          />
         </View>
         <View style={local.dateYear}>
-          <TextField {...focus.field('start.year')} label="Year" value={start.year} onChange={(year) => setStart((s) => ({ ...s, year }))} keyboardType="number-pad" />
+          <TextField
+            {...focus.field("start.year")}
+            label="Year"
+            value={start.year}
+            onChange={(year) => setStart((s) => ({ ...s, year }))}
+            keyboardType="number-pad"
+          />
         </View>
       </View>
-      <Text style={[parts.body, { color: c.fg }]}>{date ? longDate(date) : ' '}</Text>
+      <Text style={[parts.body, { color: c.fg }]}>
+        {date ? longDate(date) : " "}
+      </Text>
       <FormError text={errors.start} />
     </>
   );
@@ -632,20 +921,31 @@ export function SalesForm({ form }: { form: SetupForm }) {
       focus={focus.field}
       texts={form.sales}
       problems={form.errors}
-      onChange={(month, text) => form.setSales((x) => ({ ...x, [month]: text }))}
+      onChange={(month, text) =>
+        form.setSales((x) => ({ ...x, [month]: text }))
+      }
     />
   );
 }
 
-export function PeriodForm({ form, afterSetup }: { form: SetupForm; afterSetup?: boolean }) {
+export function PeriodForm({
+  form,
+  afterSetup,
+}: {
+  form: SetupForm;
+  afterSetup?: boolean;
+}) {
   const c = useColours();
   const { db, period, setPeriod, errors } = form;
   const pending = afterSetup ? pendingPeriod(db, today()) : null;
   return (
     <>
-      <Choice<PeriodSetting['every']>
+      <Choice<PeriodSetting["every"]>
         label="Review"
-        options={PERIOD_CHOICES.map((p) => ({ value: p.every, label: p.label }))}
+        options={PERIOD_CHOICES.map((p) => ({
+          value: p.every,
+          label: p.label,
+        }))}
         value={period.every}
         onChange={(every) => setPeriod((p) => ({ ...p, every }))}
       />
@@ -656,7 +956,9 @@ export function PeriodForm({ form, afterSetup }: { form: SetupForm; afterSetup?:
         onChange={(yearStarts) => setPeriod((p) => ({ ...p, yearStarts }))}
       />
       <Text style={[parts.small, { color: c.label }]}>
-        {afterSetup ? 'A change starts from the next period.' : 'Most people keep January.'}
+        {afterSetup
+          ? "A change starts from the next period."
+          : "Most people keep January."}
       </Text>
       {afterSetup ? (
         <Text style={[parts.small, { color: c.label }]}>
@@ -672,33 +974,51 @@ export function PeriodForm({ form, afterSetup }: { form: SetupForm; afterSetup?:
 
 const local = StyleSheet.create({
   field: { gap: space.s2 },
-  label: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '600' },
-  error: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
+  label: {
+    fontSize: type.s,
+    lineHeight: lineHeight(type.s),
+    fontWeight: "600",
+  },
+  error: {
+    fontSize: type.s,
+    lineHeight: lineHeight(type.s),
+    fontWeight: "700",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: space.s3 },
   rowActions: { flex: 1, gap: space.s2 },
   logo: {
     width: size.logo,
     height: size.logo,
     borderWidth: size.hairline,
     borderRadius: radius.r,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
   },
   logoImage: { width: size.logo, height: size.logo },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s1 },
+  swatches: { flexDirection: "row", flexWrap: "wrap", gap: space.s1 },
   swatchTarget: {
     width: size.touch + space.s1,
     height: size.touch + space.s1,
     borderRadius: radius.pill,
     borderWidth: size.ring - 1,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  swatch: { width: size.touch - space.s2, height: size.touch - space.s2, borderRadius: radius.pill, borderWidth: size.hairline },
-  signature: { height: size.signatureH, borderWidth: size.hairline, borderRadius: radius.r, padding: space.s2 },
-  dateRow: { flexDirection: 'row', gap: space.s2 },
+  swatch: {
+    width: size.touch - space.s2,
+    height: size.touch - space.s2,
+    borderRadius: radius.pill,
+    borderWidth: size.hairline,
+  },
+  signature: {
+    height: size.signatureH,
+    borderWidth: size.hairline,
+    borderRadius: radius.r,
+    padding: space.s2,
+  },
+  dateRow: { flexDirection: "row", gap: space.s2 },
   dateDay: { flex: 1 },
   dateYear: { flex: 1.5 },
 });

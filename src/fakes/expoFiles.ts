@@ -1,12 +1,20 @@
 // A phone for tests: in-memory stand-ins for expo-file-system, expo-print and
 // expo-sharing, with only what the app uses. Not used by the app. A test file
 // takes them with vi.mock('expo-file-system', () => import('../fakes/expoFiles')).
-import { createHash } from 'node:crypto';
+import { createHash } from "node:crypto";
 
 /** Every file on the fake phone, by address, and every folder. */
-export const disk = { files: new Map<string, string>(), dirs: new Set<string>() };
+export const disk = {
+  files: new Map<string, string>(),
+  dirs: new Set<string>(),
+};
 /** What the Share menu was opened with, in order. */
-export const shared: { uri: string; name: string; text: string; options: unknown }[] = [];
+export const shared: {
+  uri: string;
+  name: string;
+  text: string;
+  options: unknown;
+}[] = [];
 
 export function wipePhone(): void {
   disk.files.clear();
@@ -16,7 +24,16 @@ export function wipePhone(): void {
 
 type Part = string | File | Directory;
 const join = (parts: Part[]) =>
-  parts.map((p, i) => (typeof p === 'string' ? (i === 0 ? p : p.replace(/^\/+/, '')) : p.uri).replace(/\/+$/, '')).join('/');
+  parts
+    .map((p, i) =>
+      (typeof p === "string"
+        ? i === 0
+          ? p
+          : p.replace(/^\/+/, "")
+        : p.uri
+      ).replace(/\/+$/, ""),
+    )
+    .join("/");
 
 export class Directory {
   uri: string;
@@ -24,7 +41,7 @@ export class Directory {
     this.uri = join(parts);
   }
   get name(): string {
-    return this.uri.split('/').pop()!;
+    return this.uri.split("/").pop()!;
   }
   get exists(): boolean {
     return disk.dirs.has(this.uri);
@@ -40,13 +57,13 @@ export class File {
     this.uri = join(parts);
   }
   get name(): string {
-    return this.uri.split('/').pop()!;
+    return this.uri.split("/").pop()!;
   }
   get exists(): boolean {
     return disk.files.has(this.uri);
   }
   get parentDirectory(): Directory {
-    return new Directory(this.uri.slice(0, this.uri.lastIndexOf('/')));
+    return new Directory(this.uri.slice(0, this.uri.lastIndexOf("/")));
   }
   get size(): number {
     return Buffer.byteLength(this.read());
@@ -57,7 +74,7 @@ export class File {
     return text;
   }
   create(): void {
-    disk.files.set(this.uri, '');
+    disk.files.set(this.uri, "");
   }
   write(text: string): void {
     disk.files.set(this.uri, text);
@@ -69,13 +86,13 @@ export class File {
     return this.read();
   }
   async base64(): Promise<string> {
-    return Buffer.from(this.read()).toString('base64');
+    return Buffer.from(this.read()).toString("base64");
   }
   base64Sync(): string {
-    return Buffer.from(this.read()).toString('base64');
+    return Buffer.from(this.read()).toString("base64");
   }
   async digest(): Promise<string> {
-    return createHash('sha256').update(this.read()).digest('hex');
+    return createHash("sha256").update(this.read()).digest("hex");
   }
   delete(): void {
     this.read();
@@ -92,18 +109,28 @@ export class File {
   }
 }
 
-export const Paths = { document: new Directory('file:///document'), cache: new Directory('file:///cache') };
+export const Paths = {
+  document: new Directory("file:///document"),
+  cache: new Directory("file:///cache"),
+};
 
 let printed = 0;
 /** expo-print: the "PDF" is the page itself, so a test can see what was printed. */
-export async function printToFileAsync({ html }: { html: string }): Promise<{ uri: string }> {
+export async function printToFileAsync({
+  html,
+}: {
+  html: string;
+}): Promise<{ uri: string }> {
   const file = new File(Paths.cache, `Print-${++printed}.pdf`);
   file.write(html);
   return { uri: file.uri };
 }
 
 /** expo-sharing. */
-export async function shareAsync(uri: string, options?: unknown): Promise<void> {
+export async function shareAsync(
+  uri: string,
+  options?: unknown,
+): Promise<void> {
   const file = new File(uri);
   shared.push({ uri, name: file.name, text: file.textSync(), options });
 }

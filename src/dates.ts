@@ -6,13 +6,22 @@
 
 export type PlainDate = string;
 
-
-export const TIME_ZONE = 'Africa/Harare';
+export const TIME_ZONE = "Africa/Harare";
 const HARARE_OFFSET_MS = 2 * 60 * 60 * 1000;
 
 export const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ] as const;
 
 /** Today in Harare: the Business's day, whatever time zone the phone is set to. */
@@ -24,7 +33,7 @@ export function todayAt(ms: number): PlainDate {
 }
 
 function parts(date: PlainDate): [number, number, number] {
-  const [y, m, d] = date.split('-').map(Number);
+  const [y, m, d] = date.split("-").map(Number);
   return [y!, m!, d!];
 }
 
@@ -45,11 +54,25 @@ export function shortDate(date: PlainDate): string {
 }
 
 /** The date typed as day, month and year, or null if there is no such day. */
-export function dateFromParts(day: string, month: string, year: string): PlainDate | null {
-  if (!/^\d{1,2}$/.test(day.trim()) || !/^\d{1,2}$/.test(month.trim()) || !/^\d{4}$/.test(year.trim())) return null;
+export function dateFromParts(
+  day: string,
+  month: string,
+  year: string,
+): PlainDate | null {
+  if (
+    !/^\d{1,2}$/.test(day.trim()) ||
+    !/^\d{1,2}$/.test(month.trim()) ||
+    !/^\d{4}$/.test(year.trim())
+  )
+    return null;
   const [d, m, y] = [Number(day), Number(month), Number(year)];
   const t = new Date(Date.UTC(y, m - 1, d));
-  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  if (
+    t.getUTCFullYear() !== y ||
+    t.getUTCMonth() !== m - 1 ||
+    t.getUTCDate() !== d
+  )
+    return null;
   return fromUtc(t);
 }
 
@@ -86,10 +109,12 @@ export function addDays(date: PlainDate, n: number): PlainDate {
 export function daysBetween(a: PlainDate, b: PlainDate): number {
   const [y1, m1, d1] = parts(a);
   const [y2, m2, d2] = parts(b);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+  return Math.round(
+    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000,
+  );
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
+const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The day picked on the phone's calendar (a local Date) as YYYY-MM-DD. */
 export function plainDate(d: Date): PlainDate {

@@ -8,16 +8,26 @@
 //
 // The module is built from its parts: drafts, issuing, quotations, print and
 // list, over the shared record helpers in rows. Callers see one object.
-import type { Db } from '../db';
-import { rows } from './rows';
-import { drafts } from './drafts';
-import { issuing } from './issuing';
-import { list } from './list';
-import { quotations } from './quotations';
-import { print } from './print';
+import type { Db } from "../db";
+import { rows } from "./rows";
+import { drafts } from "./drafts";
+import { issuing } from "./issuing";
+import { list } from "./list";
+import { quotations } from "./quotations";
+import { print } from "./print";
 
-export { openDraftAt } from './openDraft';
-export type { LineInput, Line, Draft, Issued, QuotationAnswer, Quotation, FromQuotation, ListFilter, ListItem } from './types';
+export { openDraftAt } from "./openDraft";
+export type {
+  LineInput,
+  Line,
+  Draft,
+  Issued,
+  QuotationAnswer,
+  Quotation,
+  FromQuotation,
+  ListFilter,
+  ListItem,
+} from "./types";
 
 export function documents(db: Db, clock: () => number) {
   const k = rows(db, clock);

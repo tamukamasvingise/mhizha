@@ -1,7 +1,12 @@
 import { MONEY_ACCOUNTS } from "../accounts";
 import { checkLedger, customerBalances } from "../checks";
 import { accountBalance } from "../ledger";
-import { documentBalances, invoiceBalance, netMoneyReceived, type World } from "./world";
+import {
+  documentBalances,
+  invoiceBalance,
+  netMoneyReceived,
+  type World,
+} from "./world";
 
 export interface StepContext {
   before: World;
@@ -18,7 +23,8 @@ export interface Rule {
   check(step: StepContext): string[];
 }
 
-const moneyInLedger = (w: World) => MONEY_ACCOUNTS.reduce((s, a) => s + accountBalance(w.journal, a), 0);
+const moneyInLedger = (w: World) =>
+  MONEY_ACCOUNTS.reduce((s, a) => s + accountBalance(w.journal, a), 0);
 
 /** The seven rules of spec section 6, plus the ledger checks of section 9. */
 export const RULES: readonly Rule[] = [
@@ -26,14 +32,24 @@ export const RULES: readonly Rule[] = [
     name: "Rule 1: net money received = applied to active Invoices + unused Deposits + Credit",
     check: ({ after: w }) => {
       const received = netMoneyReceived(w);
-      const applied = w.invoices.filter((i) => i.active).reduce((s, i) => s + i.applied, 0);
-      const held = Object.values(w.held).reduce((s, h) => s + h.deposits + h.credit, 0);
+      const applied = w.invoices
+        .filter((i) => i.active)
+        .reduce((s, i) => s + i.applied, 0);
+      const held = Object.values(w.held).reduce(
+        (s, h) => s + h.deposits + h.credit,
+        0,
+      );
       const ledger = moneyInLedger(w);
       const problems: string[] = [];
       if (received + w.openingCredit !== applied + held) {
-        problems.push(`received ${received} (+ opening Credit ${w.openingCredit}) but applied ${applied} + held ${held}`);
+        problems.push(
+          `received ${received} (+ opening Credit ${w.openingCredit}) but applied ${applied} + held ${held}`,
+        );
       }
-      if (ledger !== received) problems.push(`money accounts hold ${ledger} but net received is ${received}`);
+      if (ledger !== received)
+        problems.push(
+          `money accounts hold ${ledger} but net received is ${received}`,
+        );
       return problems;
     },
   },
@@ -41,9 +57,13 @@ export const RULES: readonly Rule[] = [
     name: "Rule 2: balance owed = active Invoices + Opening balance items - applied - Write-offs",
     check: ({ after: w }) =>
       w.customers.flatMap((c) => {
-        const owed = w.invoices.filter((i) => i.customerId === c).reduce((s, i) => s + invoiceBalance(i), 0);
+        const owed = w.invoices
+          .filter((i) => i.customerId === c)
+          .reduce((s, i) => s + invoiceBalance(i), 0);
         const ledger = customerBalances(w.journal, c).owes;
-        return owed === ledger ? [] : [`${c} owes ${owed} by the Documents, ${ledger} by the ledger`];
+        return owed === ledger
+          ? []
+          : [`${c} owes ${owed} by the Documents, ${ledger} by the ledger`];
       }),
   },
   {
@@ -53,12 +73,16 @@ export const RULES: readonly Rule[] = [
         const ledger = customerBalances(w.journal, c);
         const held = w.held[c]!;
         const problems: string[] = [];
-        if (ledger.depositsHeld !== held.deposits || ledger.creditHeld !== held.credit) {
+        if (
+          ledger.depositsHeld !== held.deposits ||
+          ledger.creditHeld !== held.credit
+        ) {
           problems.push(
             `${c} holds ${held.deposits}/${held.credit} by the Documents, ${ledger.depositsHeld}/${ledger.creditHeld} by the ledger`,
           );
         }
-        if (held.deposits < 0 || held.credit < 0) problems.push(`${c} holds a negative amount`);
+        if (held.deposits < 0 || held.credit < 0)
+          problems.push(`${c} holds a negative amount`);
         return problems;
       }),
   },
@@ -66,11 +90,21 @@ export const RULES: readonly Rule[] = [
     name: "Rule 4: no entry is zero or negative; nothing applied beyond a balance or twice",
     check: ({ after: w }) => [
       ...w.journal.flatMap((e) =>
-        e.lines.filter((l) => !Number.isSafeInteger(l.amount) || l.amount <= 0).map(() => `entry ${e.id} has a bad amount`),
+        e.lines
+          .filter((l) => !Number.isSafeInteger(l.amount) || l.amount <= 0)
+          .map(() => `entry ${e.id} has a bad amount`),
       ),
       ...w.invoices
-        .filter((i) => i.applied < 0 || i.writtenOff < 0 || i.applied + i.writtenOff > i.total)
-        .map((i) => `${i.id} has ${i.applied} applied and ${i.writtenOff} written off of ${i.total}`),
+        .filter(
+          (i) =>
+            i.applied < 0 ||
+            i.writtenOff < 0 ||
+            i.applied + i.writtenOff > i.total,
+        )
+        .map(
+          (i) =>
+            `${i.id} has ${i.applied} applied and ${i.writtenOff} written off of ${i.total}`,
+        ),
     ],
   },
   {
@@ -85,18 +119,31 @@ export const RULES: readonly Rule[] = [
     check: ({ before, after }) => {
       const moved = moneyInLedger(after) - moneyInLedger(before);
       const received = netMoneyReceived(after) - netMoneyReceived(before);
-      return moved === received ? [] : [`money accounts moved ${moved} but money received moved ${received}`];
+      return moved === received
+        ? []
+        : [
+            `money accounts moved ${moved} but money received moved ${received}`,
+          ];
     },
   },
   {
     name: "Rule 7: nothing Issued or recorded is erased",
     check: ({ before, after }) => {
       const problems: string[] = [];
-      const kept = before.journal.every((e, i) => JSON.stringify(after.journal[i]) === JSON.stringify(e));
-      if (!kept || after.journal.length < before.journal.length) problems.push("a journal entry was changed or erased");
-      for (const key of ["invoices", "payments", "refunds", "writeOffs"] as const) {
+      const kept = before.journal.every(
+        (e, i) => JSON.stringify(after.journal[i]) === JSON.stringify(e),
+      );
+      if (!kept || after.journal.length < before.journal.length)
+        problems.push("a journal entry was changed or erased");
+      for (const key of [
+        "invoices",
+        "payments",
+        "refunds",
+        "writeOffs",
+      ] as const) {
         const ids = new Set(after[key].map((r) => r.id));
-        if (before[key].some((r) => !ids.has(r.id))) problems.push(`a record was erased from ${key}`);
+        if (before[key].some((r) => !ids.has(r.id)))
+          problems.push(`a record was erased from ${key}`);
       }
       return problems;
     },

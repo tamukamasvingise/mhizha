@@ -4,10 +4,16 @@
 // money held to an Invoice and never touch a money account, so they never
 // count as money received. A Cancel is a reverse dated the day it is made,
 // so it counts on that day.
-import { ACCOUNT, ACCOUNTS, MONEY_ACCOUNTS, type AccountCode, type Cents } from '../core';
-import type { Db } from '../db';
-import { salesBeforeStart } from '../opening';
-import { addDays, addMonths, dayBefore, monthStart, todayAt } from '../dates';
+import {
+  ACCOUNT,
+  ACCOUNTS,
+  MONEY_ACCOUNTS,
+  type AccountCode,
+  type Cents,
+} from "../core";
+import type { Db } from "../db";
+import { salesBeforeStart } from "../opening";
+import { addDays, addMonths, dayBefore, monthStart, todayAt } from "../dates";
 
 /** From and to, both counted, as YYYY-MM-DD. */
 export type DateRange = { from: string; to: string };
@@ -32,7 +38,7 @@ export type MoneyFigures = {
 /** The VAT threshold warning's levels (spec section 7). */
 export const VAT_REACHED: Cents = 2_000_000;
 export const VAT_OVER: Cents = 2_500_000;
-export type VatLevel = 'reached' | 'over';
+export type VatLevel = "reached" | "over";
 
 export type VatThreshold = {
   /** The 12 months counted, both days included. */
@@ -48,10 +54,13 @@ export type VatThreshold = {
   onHome: boolean;
 };
 
-const MONEY_LIST = MONEY_ACCOUNTS.map((a) => `'${a}'`).join(', ');
+const MONEY_LIST = MONEY_ACCOUNTS.map((a) => `'${a}'`).join(", ");
 
 export function money(db: Db, clock: () => number) {
-  const seen = (): Set<string> => new Set(db.all('SELECT level FROM vat_notice_seen').map((r) => String(r.level)));
+  const seen = (): Set<string> =>
+    new Set(
+      db.all("SELECT level FROM vat_notice_seen").map((r) => String(r.level)),
+    );
 
   return {
     /** The VAT threshold over the last 12 months to today. */
@@ -72,17 +81,22 @@ export function money(db: Db, clock: () => number) {
         [from, to],
       );
       // A month before the Start date counts while its last day is in the 12 months.
-      const months = salesBeforeStart(db).filter((x) => dayBefore(addMonths(`${x.month}-01`, 1)) >= from);
-      const total = Number(sales?.total) + months.reduce((n, x) => n + (x.amount ?? 0), 0);
-      const level: VatLevel | null = total > VAT_OVER ? 'over' : total >= VAT_REACHED ? 'reached' : null;
+      const months = salesBeforeStart(db).filter(
+        (x) => dayBefore(addMonths(`${x.month}-01`, 1)) >= from,
+      );
+      const total =
+        Number(sales?.total) + months.reduce((n, x) => n + (x.amount ?? 0), 0);
+      const level: VatLevel | null =
+        total > VAT_OVER ? "over" : total >= VAT_REACHED ? "reached" : null;
       const s = seen();
       return {
         from,
         to,
         total,
         level,
-        beforeStartBlank: months.length > 0 && months.every((x) => x.amount === null),
-        onHome: level !== null && !s.has('over') && !s.has(level),
+        beforeStartBlank:
+          months.length > 0 && months.every((x) => x.amount === null),
+        onHome: level !== null && !s.has("over") && !s.has(level),
       };
     },
 
@@ -90,7 +104,11 @@ export function money(db: Db, clock: () => number) {
     gotIt() {
       const v = this.vat();
       if (v.level === null || seen().has(v.level)) return;
-      db.insert('vat_notice_seen', { level: v.level, seen_on: v.to, total: v.total });
+      db.insert("vat_notice_seen", {
+        level: v.level,
+        seen_on: v.to,
+        total: v.total,
+      });
     },
 
     /** The figures for the dates. */
@@ -110,7 +128,7 @@ export function money(db: Db, clock: () => number) {
       for (const r of rows) {
         const net = Number(r.net);
         if (Number(r.reverse) === 1) cancelled -= net;
-        else if (r.kind === 'refund') refunds -= net;
+        else if (r.kind === "refund") refunds -= net;
         else payments += net;
         by.set(String(r.account), (by.get(String(r.account)) ?? 0) + net);
       }
@@ -125,8 +143,9 @@ export function money(db: Db, clock: () => number) {
       );
       const issued = Number(s?.issued);
       const salesCancelled = Number(s?.cancelled);
-      const balance = (a: AccountCode, side: 'debit' | 'credit') => {
-        const [plus, minus] = side === 'debit' ? ['debit', 'credit'] : ['credit', 'debit'];
+      const balance = (a: AccountCode, side: "debit" | "credit") => {
+        const [plus, minus] =
+          side === "debit" ? ["debit", "credit"] : ["credit", "debit"];
         const r = db.get(
           `SELECT coalesce(sum(l.${plus}), 0) - coalesce(sum(l.${minus}), 0) AS net
            FROM journal_line l JOIN journal_entry e ON e.id = l.journal_entry_id
@@ -140,34 +159,44 @@ export function money(db: Db, clock: () => number) {
         payments,
         refunds,
         cancelled,
-        byMethod: MONEY_ACCOUNTS.filter((a) => (by.get(a) ?? 0) !== 0).map((a) => ({ name: nameOf(a), amount: by.get(a)! })),
-        sales: { issued, cancelled: salesCancelled, net: issued - salesCancelled },
+        byMethod: MONEY_ACCOUNTS.filter((a) => (by.get(a) ?? 0) !== 0).map(
+          (a) => ({ name: nameOf(a), amount: by.get(a)! }),
+        ),
+        sales: {
+          issued,
+          cancelled: salesCancelled,
+          net: issued - salesCancelled,
+        },
         on: {
           date: to,
-          owed: balance(ACCOUNT.customersOwe, 'debit'),
-          deposits: balance(ACCOUNT.depositsHeld, 'credit'),
-          credit: balance(ACCOUNT.creditHeld, 'credit'),
+          owed: balance(ACCOUNT.customersOwe, "debit"),
+          deposits: balance(ACCOUNT.depositsHeld, "credit"),
+          credit: balance(ACCOUNT.creditHeld, "credit"),
         },
       };
     },
   };
 }
 
-const nameOf = (a: AccountCode) => (a === ACCOUNT.otherMoney ? 'Other' : ACCOUNTS[a].name);
+const nameOf = (a: AccountCode) =>
+  a === ACCOUNT.otherMoney ? "Other" : ACCOUNTS[a].name;
 
 export type Money = ReturnType<typeof money>;
 
-export type RangeChoice = 'this-month' | 'last-month' | 'this-year';
+export type RangeChoice = "this-month" | "last-month" | "this-year";
 
 /** The dates of a ready-made choice on the Money tab, never past today. */
 export function rangeFor(choice: RangeChoice, today: string): DateRange {
-  if (choice === 'this-month') return { from: monthStart(today), to: today };
-  if (choice === 'this-year') return { from: `${today.slice(0, 4)}-01-01`, to: today };
+  if (choice === "this-month") return { from: monthStart(today), to: today };
+  if (choice === "this-year")
+    return { from: `${today.slice(0, 4)}-01-01`, to: today };
   const thisMonth = monthStart(today);
   return { from: addMonths(thisMonth, -1), to: dayBefore(thisMonth) };
 }
 
 /** What is wrong with dates the User chose, or null. */
 export function rangeProblem({ from, to }: DateRange): string | null {
-  return from > to ? 'The From date is after the To date. Pick dates the right way round.' : null;
+  return from > to
+    ? "The From date is after the To date. Pick dates the right way round."
+    : null;
 }

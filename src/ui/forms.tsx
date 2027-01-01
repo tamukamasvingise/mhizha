@@ -1,5 +1,14 @@
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from "@react-native-community/datetimepicker";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   Keyboard,
   Platform,
@@ -12,14 +21,14 @@ import {
   type SubmitBehavior,
   TextInput,
   type ViewStyle,
-} from 'react-native';
-import { firstProblem, keepInView, nextField } from './focusOrder';
-import { dateOf, longDate, plainDate } from '../dates';
-import { Icon, type IconName } from './Icon';
-import { motionReduced } from './motion';
-import { Tappable, Toast, styles as parts } from './parts';
-import { useColours } from './theme';
-import { lineHeight, radius, size, space, type } from './tokens';
+} from "react-native";
+import { firstProblem, keepInView, nextField } from "./focusOrder";
+import { dateOf, longDate, plainDate } from "../dates";
+import { Icon, type IconName } from "./Icon";
+import { motionReduced } from "./motion";
+import { Tappable, Toast, styles as parts } from "./parts";
+import { useColours } from "./theme";
+import { lineHeight, radius, size, space, type } from "./tokens";
 
 export type ViewNode = ComponentRef<typeof View>;
 export type InputNode = ComponentRef<typeof TextInput>;
@@ -28,12 +37,23 @@ export type InputNode = ComponentRef<typeof TextInput>;
 // a toast that goes by itself. Text fields and choices are in fields.tsx. Screens use these, never their own copies.
 
 /** A group on a screen: a 14/600 `label` heading, an optional small action at the right, then its content. */
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const c = useColours();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: c.label }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.sectionTitle, { color: c.label }]}
+        >
           {title}
         </Text>
         {action}
@@ -46,7 +66,13 @@ export function Section({ title, action, children }: { title: string; action?: R
 /** A list card: `surface`, hairline border, radius 8. Its rows are `Row`s. */
 export function List({ children }: { children: ReactNode }) {
   const c = useColours();
-  return <View style={[styles.list, { borderColor: c.line, backgroundColor: c.surface }]}>{children}</View>;
+  return (
+    <View
+      style={[styles.list, { borderColor: c.line, backgroundColor: c.surface }]}
+    >
+      {children}
+    </View>
+  );
 }
 
 /**
@@ -76,14 +102,18 @@ export function Row({
         <Text numberOfLines={2} style={[styles.rowTitle, { color: c.fg }]}>
           {title}
         </Text>
-        {subtitle ? <Text style={[parts.small, { color: c.label }]}>{subtitle}</Text> : null}
+        {subtitle ? (
+          <Text style={[parts.small, { color: c.label }]}>{subtitle}</Text>
+        ) : null}
       </View>
       {right}
       {onPress ? <Icon name="next" colour={c.label} px={size.iconS} /> : null}
     </>
   );
-  const divider = first ? null : { borderTopWidth: size.hairline, borderTopColor: c.line };
-  const name = label ?? [title, subtitle].filter(Boolean).join(', ');
+  const divider = first
+    ? null
+    : { borderTopWidth: size.hairline, borderTopColor: c.line };
+  const name = label ?? [title, subtitle].filter(Boolean).join(", ");
   if (!onPress)
     return (
       <View accessible accessibilityLabel={name} style={[styles.row, divider]}>
@@ -95,7 +125,11 @@ export function Row({
       accessibilityRole="button"
       accessibilityLabel={name}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, divider, pressed && { backgroundColor: c.tint }]}
+      style={({ pressed }) => [
+        styles.row,
+        divider,
+        pressed && { backgroundColor: c.tint },
+      ]}
     >
       {body}
     </Tappable>
@@ -103,14 +137,27 @@ export function Row({
 }
 
 /** A small grey button with an optional icon, for actions beside a heading or a figure. */
-export function SmallButton({ label, icon, onPress, a11yLabel }: { label: string; icon?: IconName; onPress: () => void; a11yLabel?: string }) {
+export function SmallButton({
+  label,
+  icon,
+  onPress,
+  a11yLabel,
+}: {
+  label: string;
+  icon?: IconName;
+  onPress: () => void;
+  a11yLabel?: string;
+}) {
   const c = useColours();
   return (
     <Tappable
       accessibilityRole="button"
       accessibilityLabel={a11yLabel ?? label}
       onPress={onPress}
-      style={({ pressed }) => [styles.small, { borderColor: c.input, backgroundColor: pressed ? c.tint : c.surface }]}
+      style={({ pressed }) => [
+        styles.small,
+        { borderColor: c.input, backgroundColor: pressed ? c.tint : c.surface },
+      ]}
     >
       {icon ? <Icon name={icon} colour={c.fg} px={size.iconS} /> : null}
       <Text numberOfLines={1} style={[styles.smallText, { color: c.fg }]}>
@@ -132,7 +179,7 @@ export function DateField({
   error,
   min,
   max,
-  empty = 'Not set',
+  empty = "Not set",
   boxRef,
 }: {
   label: string;
@@ -151,35 +198,50 @@ export function DateField({
   const shown = value ? longDate(value) : empty;
   const start = value ? dateOf(value) : min ? dateOf(min) : new Date();
   const pick = () => {
-    if (Platform.OS !== 'android') return setIosOpen(true);
+    if (Platform.OS !== "android") return setIosOpen(true);
     DateTimePickerAndroid.open({
       value: start,
-      mode: 'date',
+      mode: "date",
       minimumDate: min ? dateOf(min) : undefined,
       maximumDate: max ? dateOf(max) : undefined,
       onChange: (event, date) => {
-        if (event.type === 'set' && date) onChange(plainDate(date));
+        if (event.type === "set" && date) onChange(plainDate(date));
       },
     });
   };
   return (
     <View ref={boxRef} style={styles.field}>
       <Text style={[styles.fieldLabel, { color: c.fg }]}>{label}</Text>
-      {hint ? <Text style={[parts.small, { color: c.label }]}>{hint}</Text> : null}
+      {hint ? (
+        <Text style={[parts.small, { color: c.label }]}>{hint}</Text>
+      ) : null}
       <Tappable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${shown}`}
-        accessibilityHint={error ?? 'Opens the calendar'}
+        accessibilityHint={error ?? "Opens the calendar"}
         onPress={pick}
         style={({ pressed }) => [
           styles.dateInput,
-          { borderColor: error ? c.bad : c.input, backgroundColor: pressed ? c.tint : c.surface },
+          {
+            borderColor: error ? c.bad : c.input,
+            backgroundColor: pressed ? c.tint : c.surface,
+          },
         ]}
       >
-        <Text style={[parts.body, styles.dateText, { color: value ? c.fg : c.label }]}>{shown}</Text>
+        <Text
+          style={[
+            parts.body,
+            styles.dateText,
+            { color: value ? c.fg : c.label },
+          ]}
+        >
+          {shown}
+        </Text>
         <Icon name="calendar" colour={c.label} px={size.iconS} />
       </Tappable>
-      {error ? <Text style={[parts.small, { color: c.bad }]}>{`! ${error}`}</Text> : null}
+      {error ? (
+        <Text style={[parts.small, { color: c.bad }]}>{`! ${error}`}</Text>
+      ) : null}
       {iosOpen ? (
         <DateTimePicker
           value={start}
@@ -188,7 +250,7 @@ export function DateField({
           maximumDate={max ? dateOf(max) : undefined}
           onChange={(event, date) => {
             setIosOpen(false);
-            if (event.type === 'set' && date) onChange(plainDate(date));
+            if (event.type === "set" && date) onChange(plainDate(date));
           }}
         />
       ) : null}
@@ -222,7 +284,11 @@ export type FormFocus = ReturnType<typeof useFormFocus>;
  * so Save can scroll to it; Next passes over it. Leave multi-line fields out of
  * `order`: their Enter starts a new line.
  */
-export function useFormFocus(order: readonly string[], done: () => void, untyped: readonly string[] = []) {
+export function useFormFocus(
+  order: readonly string[],
+  done: () => void,
+  untyped: readonly string[] = [],
+) {
   const inputs = useRef(new Map<string, InputNode>());
   const boxes = useRef(new Map<string, ViewNode>());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -231,10 +297,12 @@ export function useFormFocus(order: readonly string[], done: () => void, untyped
   const latest = useRef({ order, done, untyped });
   latest.current = { order, done, untyped };
 
-  const keep = <T,>(map: Map<string, T>, key: string) => (node: T | null) => {
-    if (node) map.set(key, node);
-    else map.delete(key);
-  };
+  const keep =
+    <T,>(map: Map<string, T>, key: string) =>
+    (node: T | null) => {
+      if (node) map.set(key, node);
+      else map.delete(key);
+    };
 
   /** Scrolls the field into the visible part of the form, if it sits in a `FormScroll`. */
   const reveal = (key: string) => {
@@ -242,8 +310,14 @@ export function useFormFocus(order: readonly string[], done: () => void, untyped
     const content = scroll.current?.getInnerViewRef();
     if (!box || !content || view.current.height === 0) return;
     box.measureLayout(content, (_x, y, _w, h) => {
-      const to = keepInView({ top: y, bottom: y + h, ...view.current, margin: space.s4 });
-      if (to !== null) scroll.current?.scrollTo({ y: to, animated: !motionReduced() });
+      const to = keepInView({
+        top: y,
+        bottom: y + h,
+        ...view.current,
+        margin: space.s4,
+      });
+      if (to !== null)
+        scroll.current?.scrollTo({ y: to, animated: !motionReduced() });
     });
   };
 
@@ -257,12 +331,16 @@ export function useFormFocus(order: readonly string[], done: () => void, untyped
     return {
       inputRef: keep(inputs.current, key),
       boxRef: keep(boxes.current, key),
-      returnKeyType: last ? 'done' : 'next',
+      returnKeyType: last ? "done" : "next",
       // Next keeps the keyboard up while focus moves; Done puts it away.
-      submitBehavior: last ? 'blurAndSubmit' : 'submit',
+      submitBehavior: last ? "blurAndSubmit" : "submit",
       onSubmitEditing: () => {
         const { order: now, untyped: not } = latest.current;
-        const next = nextField(now, key, (k) => !not.includes(k) && inputs.current.has(k));
+        const next = nextField(
+          now,
+          key,
+          (k) => !not.includes(k) && inputs.current.has(k),
+        );
         if (next) go(next);
         else latest.current.done();
       },
@@ -310,7 +388,9 @@ export function FormScroll({
   const latest = useRef(form);
   latest.current = form;
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => latest.current.revealFocused());
+    const shown = Keyboard.addListener("keyboardDidShow", () =>
+      latest.current.revealFocused(),
+    );
     return () => shown.remove();
   }, []);
   return (
@@ -337,14 +417,22 @@ export function FormScroll({
 
 /** A toast that goes by itself after 5 s. Call `show` with the message, and an optional action such as Undo. */
 export function useToast() {
-  const [toast, setToast] = useState<{ message: string; action?: { label: string; onPress: () => void }; n: number } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    message: string;
+    action?: { label: string; onPress: () => void };
+    n: number;
+  } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  const show = (message: string, action?: { label: string; onPress: () => void }) => {
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const show = (
+    message: string,
+    action?: { label: string; onPress: () => void },
+  ) => {
     if (timer.current) clearTimeout(timer.current);
     setToast((t) => ({ message, action, n: (t?.n ?? 0) + 1 }));
     timer.current = setTimeout(() => setToast(null), 5000);
@@ -369,32 +457,65 @@ export function useToast() {
 
 const styles = StyleSheet.create({
   section: { gap: space.s2 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s2, minHeight: size.touch },
-  sectionTitle: { flexShrink: 1, fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '600' },
-  list: { borderWidth: size.hairline, borderRadius: radius.r, overflow: 'hidden' },
-  row: { minHeight: size.topBar, padding: space.s3, flexDirection: 'row', alignItems: 'center', gap: space.s3 },
+  sectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s2,
+    minHeight: size.touch,
+  },
+  sectionTitle: {
+    flexShrink: 1,
+    fontSize: type.s,
+    lineHeight: lineHeight(type.s),
+    fontWeight: "600",
+  },
+  list: {
+    borderWidth: size.hairline,
+    borderRadius: radius.r,
+    overflow: "hidden",
+  },
+  row: {
+    minHeight: size.topBar,
+    padding: space.s3,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s3,
+  },
   rowText: { flex: 1, gap: space.s05 },
-  rowTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
+  rowTitle: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+  },
   small: {
     flexShrink: 0,
     minHeight: size.touch,
     borderRadius: radius.r,
     borderWidth: size.hairline,
     paddingHorizontal: space.s3,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: space.s2,
   },
-  smallText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
+  smallText: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+  },
   field: { gap: space.s1 },
-  fieldLabel: { fontSize: type.s, lineHeight: lineHeight(type.s), fontWeight: '600' },
+  fieldLabel: {
+    fontSize: type.s,
+    lineHeight: lineHeight(type.s),
+    fontWeight: "600",
+  },
   dateInput: {
     minHeight: size.touch,
     borderRadius: radius.r,
     borderWidth: size.hairline,
     paddingHorizontal: space.s3,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: space.s2,
   },
   dateText: { flex: 1 },
