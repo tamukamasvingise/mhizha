@@ -3,8 +3,10 @@
 # Source it after setting OUT (results folder), SUMMARY (summary.md), PKG and
 # FAILED=0. Only adb and the runner's own shell tools are used.
 
-# This folder, for the Python helpers beside it.
+# This folder, for the Python helpers beside it, and the Python that runs them
+# (Windows calls it `python`, so the tests name it there).
 CI_SCRIPTS="$(dirname "${BASH_SOURCE[0]}")"
+PYTHON="${PYTHON:-python3}"
 
 note() { echo "$1" | tee -a "$SUMMARY"; }
 # A run of failures means the app is off the path the script expects (a stalled
@@ -282,7 +284,8 @@ restart_phone() {
   done
   [ -n "$before" ] || return 1
   timeout 30 adb reboot
-  for _ in $(seq 1 120); do
+  # RESTART_TRIES: the tests, where nothing takes time, wait for fewer.
+  for _ in $(seq 1 "${RESTART_TRIES:-120}"); do
     sleep 2
     # The boot ID, a space, then 1 once Android is up.
     state=$(timeout 5 adb shell "cat $id; getprop sys.boot_completed" 2>/dev/null | tr -d '\r' | tr '\n' ' ')
@@ -330,7 +333,7 @@ page_is() {
     note "- SKIPPED: $2: page colour follows the phone (the phone is not in $2 mode, and nor are this mode's screenshots)"
     return
   fi
-  rgb=$(python3 -I "$CI_SCRIPTS/pixel.py" "$OUT/$1.png" 360 640 2>/dev/null)
+  rgb=$("$PYTHON" -I "$CI_SCRIPTS/pixel.py" "$OUT/$1.png" 360 640 2>/dev/null)
   r=${rgb%% *}
   if [ -z "$r" ]; then fail "$2: page colour readable"; return; fi
   if [ "$2" = dark ] && [ "$r" -lt 64 ]; then pass "$2: page is dark ($rgb)";
@@ -386,7 +389,7 @@ tab_names_at_largest() {
   restore_sizes
   trap - EXIT
   if [ "$took" != "$font $density" ]; then fail "$what: the phone took the sizes (wanted $font $density, got $took)"; return; fi
-  if why=$(python3 -I "$CI_SCRIPTS/tab_names.py" "$OUT/home-largest.xml" "$density" "$width" "$height"); then
+  if why=$("$PYTHON" -I "$CI_SCRIPTS/tab_names.py" "$OUT/home-largest.xml" "$density" "$width" "$height"); then
     pass "$what: all four tab names on one line (text $font times, density $density)"
   else fail "$what: all four tab names on one line ($why)"; fi
 }
