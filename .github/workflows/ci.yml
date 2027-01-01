@@ -1,4 +1,4 @@
-# Every pull request, push to main and manual run: tests and typecheck, formatting, ESLint
+# Every pull request, push to main and manual run: tests and typecheck, ESLint
 # and a package check, a signed `.test` APK, and a launch check on GitHub's
 # Android 10 (2 GB, 720p) and current emulators. Pull requests to main, pushes to main, release tags and manual runs
 # add the smoke run of the main flow on both, so a passing run on main covers
@@ -86,7 +86,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
-  # Formatting, ESLint, and the package check: `pnpm audit` sends the package list to npm
+  # ESLint, and the package check: `pnpm audit` sends the package list to npm
   # and fails on a known problem. The few let through, with the reason, are in
   # pnpm-workspace.yaml (auditConfig). A pull request that changes no package
   # skips it, so a problem published today does not block unrelated work:
@@ -104,7 +104,6 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm audit
         if: needs.changes.outputs.packages-same != 'true'

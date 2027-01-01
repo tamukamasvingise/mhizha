@@ -1,6 +1,7 @@
 # The checks every repo of the owner has on a pull request, beside the app's own in
-# ci.yml: a secret scan of every commit, and, for a pull request labelled
-# kind:behaviour, proof that its new tests failed before the code was written.
+# ci.yml: a secret scan of every commit, a format check (ci.yml skips a change to
+# notes only, and notes are formatted too), and, for a pull request labelled kind:behaviour,
+# proof that its new tests failed before the code was written.
 name: Pull request
 
 on:
@@ -30,6 +31,18 @@ jobs:
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
       - name: Scan every commit in the PR
         run: gitleaks git --redact --verbose --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
 
   test-first:
     if: contains(github.event.pull_request.labels.*.name, 'kind:behaviour')

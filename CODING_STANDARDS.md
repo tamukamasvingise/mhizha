@@ -16,6 +16,7 @@
 
 ## This repo
 
+- **One exception to growing text.** Tab names stop at 1.3 times their size, so each stays on one line. All other text grows in full.
 What a reviewer judges and no tool checks. ESLint, TypeScript and the tests cover the rest; screens also follow `DESIGN-SYSTEM.md`, and names follow `GLOSSARY.md`.
 
 - **One home for a repeated flow.** When a second screen needs the same steps (starting a Draft, opening it at a step, starting a Payment), both call one function. Data rules live in the feature's own module (`src/documents`, `src/payments`), where a screen leads is in `src/navigation.ts`, and screens only call them.

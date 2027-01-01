@@ -9,7 +9,8 @@ in the `--jq` filters. Write endpoints without a leading slash (`repos/...`, `us
 Git Bash turns `/user/...` into a file path. Labels are in `triage-labels.md`.
 
 Specs and tickets from before 2027-01-01 are markdown files in `.scratch/`, kept as they were
-written. All of that work is done, or waits in an issue here. New ones go in GitHub Issues.
+written. What was still open has an issue here, and new work goes in GitHub Issues. Never start
+work from a `Status:` line in `.scratch/`: some still say `ready-for-agent` or `in review`.
 
 This repo is public. Never name the reference user, a client or a real customer in an issue.
 
