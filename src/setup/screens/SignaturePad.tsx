@@ -1,13 +1,19 @@
-import { useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { Button, styles as parts } from '../../ui/parts';
-import { useColours } from '../../ui/theme';
-import { radius, size, space } from '../../ui/tokens';
-import { signaturePath, signatureSvg, type Stroke } from '../signature';
+import { useRef, useState } from "react";
+import { PanResponder, StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { Button, styles as parts } from "../../ui/parts";
+import { useColours } from "../../ui/theme";
+import { radius, size, space } from "../../ui/tokens";
+import { signaturePath, signatureSvg, type Stroke } from "../signature";
 
 /** A pad to draw a signature on with a finger. `onKeep` gets the SVG file text. */
-export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep: (svg: string) => void; keepLabel?: string }) {
+export function SignaturePad({
+  onKeep,
+  keepLabel = "Keep signature",
+}: {
+  onKeep: (svg: string) => void;
+  keepLabel?: string;
+}) {
   const c = useColours();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -40,18 +46,28 @@ export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep:
 
   return (
     <View style={local.wrap}>
-      <Text style={[parts.small, { color: c.label }]}>Sign with your finger in the box.</Text>
+      <Text style={[parts.small, { color: c.label }]}>
+        Sign with your finger in the box.
+      </Text>
       <View
         accessible
         accessibilityLabel="Signature box"
         accessibilityHint="Draw your signature with your finger."
-        onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-        style={[local.pad, { borderColor: c.input, backgroundColor: c.surface }]}
+        onLayout={(e) =>
+          setBox({
+            width: e.nativeEvent.layout.width,
+            height: e.nativeEvent.layout.height,
+          })
+        }
+        style={[
+          local.pad,
+          { borderColor: c.input, backgroundColor: c.surface },
+        ]}
         {...responder.panHandlers}
       >
         <Svg width="100%" height="100%" pointerEvents="none">
           <Path
-            d={signaturePath(strokes) || 'M0 0'}
+            d={signaturePath(strokes) || "M0 0"}
             fill="none"
             stroke={c.fg}
             strokeWidth={size.ring}
@@ -65,7 +81,11 @@ export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep:
           <Button label="Clear" onPress={clear} />
         </View>
         <View style={local.grow}>
-          <Button label={keepLabel} onPress={() => svg && onKeep(svg)} primary={!!svg} />
+          <Button
+            label={keepLabel}
+            onPress={() => svg && onKeep(svg)}
+            primary={!!svg}
+          />
         </View>
       </View>
     </View>
@@ -74,7 +94,12 @@ export function SignaturePad({ onKeep, keepLabel = 'Keep signature' }: { onKeep:
 
 const local = StyleSheet.create({
   wrap: { gap: space.s2 },
-  pad: { height: size.signatureH, borderWidth: size.hairline, borderRadius: radius.r, overflow: 'hidden' },
-  actions: { flexDirection: 'row', gap: space.s2 },
+  pad: {
+    height: size.signatureH,
+    borderWidth: size.hairline,
+    borderRadius: radius.r,
+    overflow: "hidden",
+  },
+  actions: { flexDirection: "row", gap: space.s2 },
   grow: { flex: 1 },
 });

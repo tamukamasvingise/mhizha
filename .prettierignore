@@ -1,0 +1,18 @@
+# Written by pnpm.
+pnpm-lock.yaml
+# Skeleton files, hook copies and the Project type rules block in
+# CODING_STANDARDS.md come from the Toolbox and stay equal to it: change them
+# there, never reformat them here.
+CODING_STANDARDS.md
+.claude/
+.github/
+.husky/
+# The old planning notes and tickets, kept as they were written.
+.scratch/
+.ui-skills/
+# Data, and files the repo's own scripts write.
+src/pdf/fontFiles.ts
+src/pdf/fontWidths.ts
+data/
+src/release/samples/
+_site/

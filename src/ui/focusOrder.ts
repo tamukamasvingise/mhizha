@@ -4,14 +4,21 @@
 // Done saves; Save with problems lands on the highest field with one.
 
 /** The field after `from` that is on screen, or null if `from` is the last (its Done saves). */
-export function nextField(order: readonly string[], from: string, shown: (key: string) => boolean = () => true): string | null {
+export function nextField(
+  order: readonly string[],
+  from: string,
+  shown: (key: string) => boolean = () => true,
+): string | null {
   const i = order.indexOf(from);
   if (i < 0) return null;
   return order.slice(i + 1).find(shown) ?? null;
 }
 
 /** The highest field on the form with a problem, or null if none of its fields has one. */
-export function firstProblem(order: readonly string[], problems: Record<string, string>): string | null {
+export function firstProblem(
+  order: readonly string[],
+  problems: Record<string, string>,
+): string | null {
   return order.find((k) => problems[k] !== undefined) ?? null;
 }
 
@@ -35,7 +42,8 @@ export function keepInView({
 }): number | null {
   const above = top - margin < offset;
   const below = bottom + margin > offset + height;
-  if (above || (below && bottom - top + 2 * margin > height)) return Math.max(0, top - margin);
+  if (above || (below && bottom - top + 2 * margin > height))
+    return Math.max(0, top - margin);
   if (below) return bottom + margin - height;
   return null;
 }

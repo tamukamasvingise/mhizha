@@ -1,10 +1,10 @@
-import { createContext, useContext } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import { SubTopBar, Tappable, styles as parts } from '../ui/parts';
-import { useColours } from '../ui/theme';
-import { size, space } from '../ui/tokens';
-import { howItWorks, type HowTopicId } from './help';
-import { TopicSteps } from './HelpScreen';
+import { createContext, useContext } from "react";
+import { ScrollView, StyleSheet, Text } from "react-native";
+import { SubTopBar, Tappable, styles as parts } from "../ui/parts";
+import { useColours } from "../ui/theme";
+import { size, space } from "../ui/tokens";
+import { howItWorks, type HowTopicId } from "./help";
+import { TopicSteps } from "./HelpScreen";
 
 // "How this works": the small link a screen shows instead of its explanation,
 // and the Help topic it opens. The shell says how a topic opens, so any screen,
@@ -24,13 +24,23 @@ export function HowThisWorks({ topic }: { topic: HowTopicId }) {
       onPress={() => openTopic(topic)}
       style={local.link}
     >
-      <Text style={[parts.small, parts.strong, local.underline, { color: c.fg }]}>How this works</Text>
+      <Text
+        style={[parts.small, parts.strong, local.underline, { color: c.fg }]}
+      >
+        How this works
+      </Text>
     </Tappable>
   );
 }
 
 /** One How this works topic, opened over the screen that linked to it. */
-export function HelpTopicScreen({ id, onBack }: { id: HowTopicId; onBack: () => void }) {
+export function HelpTopicScreen({
+  id,
+  onBack,
+}: {
+  id: HowTopicId;
+  onBack: () => void;
+}) {
   const topic = howItWorks.find((t) => t.id === id)!;
   return (
     <>
@@ -43,7 +53,11 @@ export function HelpTopicScreen({ id, onBack }: { id: HowTopicId; onBack: () => 
 }
 
 const local = StyleSheet.create({
-  link: { minHeight: size.touch, alignSelf: 'flex-start', justifyContent: 'center' },
-  underline: { textDecorationLine: 'underline' },
+  link: {
+    minHeight: size.touch,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  underline: { textDecorationLine: "underline" },
   page: { padding: space.s4 },
 });

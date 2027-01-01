@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   AccessibilityInfo,
   KeyboardAvoidingView,
@@ -11,17 +17,26 @@ import {
   type PressableProps,
   type StyleProp,
   type ViewStyle,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, type IconName } from './Icon';
-import { useReduceMotion } from './motion';
-import { useColours } from './theme';
-import { lineHeight, pressedOpacity, radius, size, space, type } from './tokens';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon, type IconName } from "./Icon";
+import { useReduceMotion } from "./motion";
+import { useColours } from "./theme";
+import {
+  lineHeight,
+  pressedOpacity,
+  radius,
+  size,
+  space,
+  type,
+} from "./tokens";
 
 // Shared parts of every screen. Screens use these, never their own copies.
 
-type TappableProps = Omit<PressableProps, 'style'> & {
-  style?: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
+type TappableProps = Omit<PressableProps, "style"> & {
+  style?:
+    | StyleProp<ViewStyle>
+    | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
 };
 
 /**
@@ -44,22 +59,40 @@ export function Tappable({ style, onFocus, onBlur, ...rest }: TappableProps) {
         onBlur?.(e);
       }}
       style={(state) => [
-        typeof style === 'function' ? style(state) : [style, state.pressed && { opacity: pressedOpacity }],
-        focused && { outlineWidth: size.ring, outlineColor: c.ring, outlineOffset: space.s05, outlineStyle: 'solid' },
+        typeof style === "function"
+          ? style(state)
+          : [style, state.pressed && { opacity: pressedOpacity }],
+        focused && {
+          outlineWidth: size.ring,
+          outlineColor: c.ring,
+          outlineOffset: space.s05,
+          outlineStyle: "solid",
+        },
       ]}
     />
   );
 }
 
 /** A 44x44 button holding one icon. `label` is what a screen reader says. */
-export function IconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
   const c = useColours();
   return (
     <Tappable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: c.tint }]}
+      style={({ pressed }) => [
+        styles.iconButton,
+        pressed && { backgroundColor: c.tint },
+      ]}
     >
       <Icon name={icon} colour={c.fg} />
     </Tappable>
@@ -67,10 +100,21 @@ export function IconButton({ icon, label, onPress }: { icon: IconName; label: st
 }
 
 /** The bar at the top of a screen: content on the left, actions on the right. */
-export function TopBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function TopBar({
+  children,
+  actions,
+}: {
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   const c = useColours();
   return (
-    <View style={[styles.topBar, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
+    <View
+      style={[
+        styles.topBar,
+        { backgroundColor: c.surface, borderBottomColor: c.line },
+      ]}
+    >
       <View style={styles.topBarTitle}>{children}</View>
       {actions}
     </View>
@@ -82,29 +126,54 @@ export function TopBar({ children, actions }: { children: ReactNode; actions?: R
  * it first shrinks, down to 80% of its size, then wraps to a
  * second line.
  */
-const shrinkThenWrap = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+const shrinkThenWrap = {
+  numberOfLines: 2,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.8,
+} as const;
 
 /**
  * A tab name: always on one line. It grows with the system text size only up to
  * 1.3 times, and shrinks to 80% at most, as a title does, where a narrow phone
  * leaves less room.
  */
-export const tabName = { numberOfLines: 1, maxFontSizeMultiplier: 1.3, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } as const;
+export const tabName = {
+  numberOfLines: 1,
+  maxFontSizeMultiplier: 1.3,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.8,
+} as const;
 
 export function TopBarTitle({ children }: { children: string }) {
   const c = useColours();
   return (
-    <Text accessibilityRole="header" {...shrinkThenWrap} style={[styles.topTitle, { color: c.fg }]}>
+    <Text
+      accessibilityRole="header"
+      {...shrinkThenWrap}
+      style={[styles.topTitle, { color: c.fg }]}
+    >
       {children}
     </Text>
   );
 }
 
 /** A sub screen's top bar: back on the left, then the title. */
-export function SubTopBar({ title, onBack }: { title: string; onBack: () => void }) {
+export function SubTopBar({
+  title,
+  onBack,
+}: {
+  title: string;
+  onBack: () => void;
+}) {
   const c = useColours();
   return (
-    <View style={[styles.topBar, styles.subBar, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
+    <View
+      style={[
+        styles.topBar,
+        styles.subBar,
+        { backgroundColor: c.surface, borderBottomColor: c.line },
+      ]}
+    >
       <IconButton icon="back" label="Back" onPress={onBack} />
       <View style={styles.topBarTitle}>
         <TopBarTitle>{title}</TopBarTitle>
@@ -118,17 +187,32 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
   const c = useColours();
   return (
     <View style={styles.empty}>
-      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: c.fg }]}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.emptyTitle, { color: c.fg }]}
+      >
         {title}
       </Text>
-      <Text style={[styles.body, styles.centre, { color: c.label }]}>{body}</Text>
+      <Text style={[styles.body, styles.centre, { color: c.label }]}>
+        {body}
+      </Text>
     </View>
   );
 }
 
 /** A plain button: grey border on the surface, or `primary` for the one main action. */
 /** A full-width button. `primary` is the one main action; `danger` (red text and border) is only for Cancel. */
-export function Button({ label, onPress, primary, danger }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean }) {
+export function Button({
+  label,
+  onPress,
+  primary,
+  danger,
+}: {
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+  danger?: boolean;
+}) {
   const c = useColours();
   const main = (pressed: boolean) => (pressed ? c.primaryPressed : c.primary);
   return (
@@ -139,10 +223,20 @@ export function Button({ label, onPress, primary, danger }: { label: string; onP
         styles.button,
         primary
           ? { backgroundColor: main(pressed), borderColor: main(pressed) }
-          : { backgroundColor: pressed ? c.tint : c.surface, borderColor: danger ? c.bad : c.input },
+          : {
+              backgroundColor: pressed ? c.tint : c.surface,
+              borderColor: danger ? c.bad : c.input,
+            },
       ]}
     >
-      <Text style={[styles.buttonText, { color: primary ? c.primaryFg : danger ? c.bad : c.fg }]}>{label}</Text>
+      <Text
+        style={[
+          styles.buttonText,
+          { color: primary ? c.primaryFg : danger ? c.bad : c.fg },
+        ]}
+      >
+        {label}
+      </Text>
     </Tappable>
   );
 }
@@ -193,31 +287,67 @@ export function Sheet({
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      animationType={reduceMotion ? 'none' : 'slide'}
+      animationType={reduceMotion ? "none" : "slide"}
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView behavior="padding" style={[styles.scrim, { backgroundColor: c.scrim }]}>
-        <Tappable style={styles.scrimTap} onPress={onClose} importantForAccessibility="no" accessible={false} focusable={false} />
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={[styles.scrim, { backgroundColor: c.scrim }]}
+      >
+        <Tappable
+          style={styles.scrimTap}
+          onPress={onClose}
+          importantForAccessibility="no"
+          accessible={false}
+          focusable={false}
+        />
         <View
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: space.s4 + insets.bottom }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: c.surface,
+              paddingBottom: space.s4 + insets.bottom,
+            },
+          ]}
         >
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sheetBody}
+          >
             {onBack || action ? (
               <View style={styles.sheetHead}>
-                {onBack ? <IconButton icon="back" label="Back" onPress={onBack} /> : null}
-                <Text accessibilityRole="header" style={[styles.sheetTitle, styles.sheetHeadTitle, { color: c.fg }]}>
+                {onBack ? (
+                  <IconButton icon="back" label="Back" onPress={onBack} />
+                ) : null}
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    styles.sheetTitle,
+                    styles.sheetHeadTitle,
+                    { color: c.fg },
+                  ]}
+                >
                   {title}
                 </Text>
-                {action && !onBack ? <IconButton icon="close" label="Close" onPress={onClose} /> : null}
+                {action && !onBack ? (
+                  <IconButton icon="close" label="Close" onPress={onClose} />
+                ) : null}
               </View>
             ) : (
-              <Text accessibilityRole="header" style={[styles.sheetTitle, { color: c.fg }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.sheetTitle, { color: c.fg }]}
+              >
                 {title}
               </Text>
             )}
             <SheetShown.Provider value={shown}>{children}</SheetShown.Provider>
-            {action ? <Button primary label={action.label} onPress={action.onPress} /> : <Button label="Close" onPress={onClose} />}
+            {action ? (
+              <Button primary label={action.label} onPress={action.onPress} />
+            ) : (
+              <Button label="Close" onPress={onClose} />
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -226,17 +356,34 @@ export function Sheet({
 }
 
 /** A short message at the bottom of the screen, read out by screen readers, with an optional action such as Undo. */
-export function Toast({ message, action }: { message: string; action?: { label: string; onPress: () => void } }) {
+export function Toast({
+  message,
+  action,
+}: {
+  message: string;
+  action?: { label: string; onPress: () => void };
+}) {
   const c = useColours();
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: c.toast }]}>
-      <Text style={[styles.body, styles.toastText, { color: c.toastFg }]}>{message}</Text>
+    <View
+      accessibilityLiveRegion="polite"
+      style={[styles.toast, { backgroundColor: c.toast }]}
+    >
+      <Text style={[styles.body, styles.toastText, { color: c.toastFg }]}>
+        {message}
+      </Text>
       {action ? (
-        <Tappable accessibilityRole="button" onPress={action.onPress} style={styles.toastAction}>
-          <Text style={[styles.buttonText, { color: c.toastFg }]}>{action.label}</Text>
+        <Tappable
+          accessibilityRole="button"
+          onPress={action.onPress}
+          style={styles.toastAction}
+        >
+          <Text style={[styles.buttonText, { color: c.toastFg }]}>
+            {action.label}
+          </Text>
         </Tappable>
       ) : null}
     </View>
@@ -248,13 +395,13 @@ export const styles = StyleSheet.create({
     minWidth: size.touch,
     minHeight: size.touch,
     borderRadius: radius.r,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   topBar: {
     minHeight: size.topBar,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: space.s1,
     paddingVertical: space.s1,
     paddingLeft: space.s4,
@@ -262,47 +409,83 @@ export const styles = StyleSheet.create({
     borderBottomWidth: size.hairline,
   },
   subBar: { paddingLeft: space.s1 },
-  topBarTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s2, minWidth: 0 },
-  topTitle: { flexShrink: 1, fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
+  topBarTitle: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s2,
+    minWidth: 0,
+  },
+  topTitle: {
+    flexShrink: 1,
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+  },
   empty: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: space.s3,
     paddingVertical: space.s8,
     paddingHorizontal: space.s4,
   },
-  emptyTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700', textAlign: 'center' },
+  emptyTitle: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "700",
+    textAlign: "center",
+  },
   body: { fontSize: type.m, lineHeight: lineHeight(type.m) },
   small: { fontSize: type.s, lineHeight: lineHeight(type.s) },
-  centre: { textAlign: 'center' },
+  centre: { textAlign: "center" },
   /** An amount: tabular figures, weight 600, right-aligned. */
-  amount: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
+  amount: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+    textAlign: "right",
+  },
   /** A bold title or label in body text. */
-  strong: { fontWeight: '600' },
+  strong: { fontWeight: "600" },
   /** A problem line, with its "! " prefix, in `bad`. */
-  problem: { fontWeight: '700' },
+  problem: { fontWeight: "700" },
   button: {
     minHeight: size.touch,
     borderRadius: radius.r,
     borderWidth: size.hairline,
     paddingHorizontal: space.s4,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  buttonText: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600', textAlign: 'center' },
-  scrim: { flex: 1, justifyContent: 'flex-end' },
+  buttonText: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  scrim: { flex: 1, justifyContent: "flex-end" },
   scrimTap: { flex: 1 },
   sheet: {
     borderTopLeftRadius: radius.rL,
     borderTopRightRadius: radius.rL,
     padding: space.s4,
-    maxHeight: '90%',
+    maxHeight: "90%",
   },
   sheetBody: { gap: space.s4 },
-  sheetTitle: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '700' },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.s1, marginVertical: -space.s2 },
+  sheetTitle: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "700",
+  },
+  sheetHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s1,
+    marginVertical: -space.s2,
+  },
   sheetHeadTitle: { flex: 1 },
   toast: {
-    position: 'absolute',
+    position: "absolute",
     left: space.s4,
     right: space.s4,
     bottom: space.s4,
@@ -311,8 +494,8 @@ export const styles = StyleSheet.create({
     paddingRight: space.s1,
     paddingVertical: space.s1,
     minHeight: size.touch + space.s2,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: space.s2,
   },
   toastText: { flex: 1, paddingVertical: space.s2 },
@@ -321,7 +504,7 @@ export const styles = StyleSheet.create({
     minWidth: size.touch,
     paddingHorizontal: space.s3,
     borderRadius: radius.r,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

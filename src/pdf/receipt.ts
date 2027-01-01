@@ -6,12 +6,31 @@
 // was received, naming the original Receipt; it has no Payment method. A
 // Refund is laid out the same way: Paid to, what it refunds, the reason and
 // the method ticked under "Paid by", with no table.
-import { PAYMENT_METHOD_NAMES, PAYMENT_METHODS, type Cents, type PaymentMethod } from '../core';
-import { shortDate } from '../dates';
-import type { BusinessDetails } from '../setup/store';
-import type { Signer } from '../setup/user';
-import { cancelledStamp, css, reenteredLine, esc, footer, LAYOUT, letterhead, signature, style, usd, type Block, type CancelledMark, type PrintAssets } from './invoice';
-import { lineCount } from './measure';
+import {
+  PAYMENT_METHOD_NAMES,
+  PAYMENT_METHODS,
+  type Cents,
+  type PaymentMethod,
+} from "../core";
+import { shortDate } from "../dates";
+import type { BusinessDetails } from "../setup/store";
+import type { Signer } from "../setup/user";
+import {
+  cancelledStamp,
+  css,
+  reenteredLine,
+  esc,
+  footer,
+  LAYOUT,
+  letterhead,
+  signature,
+  style,
+  usd,
+  type Block,
+  type CancelledMark,
+  type PrintAssets,
+} from "./invoice";
+import { lineCount } from "./measure";
 
 /** What a Refund prints, from its frozen copy. */
 export type RefundPrint = {
@@ -49,7 +68,13 @@ export type ReceiptPrint = {
   amount: Cents;
   /** "INV-0001 and INV-0002". */
   beingPaymentFor: string;
-  lines: readonly { appliedTo: string; jobTitle: string; total: Cents; amount: Cents; balanceLeft: Cents }[];
+  lines: readonly {
+    appliedTo: string;
+    jobTitle: string;
+    total: Cents;
+    amount: Cents;
+    balanceLeft: Cents;
+  }[];
   /** For a Receipt with no new money: its subtitle ("Deposit applied") and the notice naming where the money came from. */
   applied?: { title: string; notice: string } | null;
   /** For a Refund: what it pays back and from where, and why. The page then reads as a Refund, with no table. */
@@ -62,7 +87,18 @@ export type ReceiptPrint = {
   signedBy?: Signer | null;
 };
 
-const { W, H, SLACK, ROW_LH, ROW_PAD, RULE, CELL_X, TABLE_HEAD, CONTINUED, SHORT_HEAD } = LAYOUT;
+const {
+  W,
+  H,
+  SLACK,
+  ROW_LH,
+  ROW_PAD,
+  RULE,
+  CELL_X,
+  TABLE_HEAD,
+  CONTINUED,
+  SHORT_HEAD,
+} = LAYOUT;
 const FIELD_LABEL = 108;
 const FIELD_LH = 13.5;
 const FIELD_GAP = 7;
@@ -77,28 +113,43 @@ const NOTICE_PAD = 7;
 const NOTICE_LH = 12.5;
 const NOTICE_GAP = 14;
 
-const word = (p: ReceiptPrint) => (p.refund ? 'REFUND' : 'RECEIPT');
+const word = (p: ReceiptPrint) => (p.refund ? "REFUND" : "RECEIPT");
 const label = (p: ReceiptPrint) => `${word(p)} ${p.number}`;
-const sigLabel = (p: ReceiptPrint) => (p.refund ? 'Paid by' : p.applied ? 'Issued by' : 'Received by');
+const sigLabel = (p: ReceiptPrint) =>
+  p.refund ? "Paid by" : p.applied ? "Issued by" : "Received by";
 
 function titleBlock(p: ReceiptPrint): Block {
   const meta: [string, string][] = [
-    [p.refund ? 'Refund No.' : 'Receipt No.', p.number],
-    ['Date', shortDate(p.issueDate)],
+    [p.refund ? "Refund No." : "Receipt No.", p.number],
+    ["Date", shortDate(p.issueDate)],
   ];
-  if (p.dateReceived !== p.issueDate) meta.push([p.refund ? 'Date paid' : 'Date received', shortDate(p.dateReceived)]);
-  const subs = [p.applied?.title ?? '', p.reentered ? reenteredLine(p.reentered) : ''].filter(Boolean);
+  if (p.dateReceived !== p.issueDate)
+    meta.push([
+      p.refund ? "Date paid" : "Date received",
+      shortDate(p.dateReceived),
+    ]);
+  const subs = [
+    p.applied?.title ?? "",
+    p.reentered ? reenteredLine(p.reentered) : "",
+  ].filter(Boolean);
   const inner = Math.max(34 + subs.length * SUB_H, meta.length * 17);
   const html =
-    `<div class="title" data-h="${inner}"><h1>${word(p)}${subs.length ? `<small>${subs.map(esc).join('<br>')}</small>` : ''}</h1>` +
-    `<table class="meta">${meta.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
+    `<div class="title" data-h="${inner}"><h1>${word(p)}${subs.length ? `<small>${subs.map(esc).join("<br>")}</small>` : ""}</h1>` +
+    `<table class="meta">${meta.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>`;
   return { html, height: 16 + inner + 14 };
 }
 
 /** "No new money was received …", on a Receipt with no new money only. */
 function notice(p: ReceiptPrint): Block {
-  if (!p.applied) return { html: '', height: 0 };
-  const lines = Math.max(1, lineCount(p.applied.notice, W - 2 * CELL_X - 2 * NOTICE_PAD, style(p.business.font, 9.5)));
+  if (!p.applied) return { html: "", height: 0 };
+  const lines = Math.max(
+    1,
+    lineCount(
+      p.applied.notice,
+      W - 2 * CELL_X - 2 * NOTICE_PAD,
+      style(p.business.font, 9.5),
+    ),
+  );
   const inner = lines * NOTICE_LH + 2 * NOTICE_PAD;
   return {
     html: `<div class="notice" style="height:${inner}pt">${esc(p.applied.notice)}</div>`,
@@ -110,23 +161,37 @@ function fields(p: ReceiptPrint): Block {
   const f = p.business.font;
   const rows = (
     [
-      [p.refund ? 'Paid to' : p.applied ? 'Customer' : 'Received from', p.customer.name],
-      ['Address / Phone', [p.customer.address, p.customer.phones.join(' · ')].filter(Boolean).join(' · ')],
-      ['The sum of', p.sumInWords],
+      [
+        p.refund ? "Paid to" : p.applied ? "Customer" : "Received from",
+        p.customer.name,
+      ],
+      [
+        "Address / Phone",
+        [p.customer.address, p.customer.phones.join(" · ")]
+          .filter(Boolean)
+          .join(" · "),
+      ],
+      ["The sum of", p.sumInWords],
       ...(p.refund
         ? [
-            ['Refund of', p.refund.refundOf],
-            ['Reason', p.refund.reason],
+            ["Refund of", p.refund.refundOf],
+            ["Reason", p.refund.reason],
           ]
-        : [['Being payment for', p.applied ? '' : p.beingPaymentFor]]),
+        : [["Being payment for", p.applied ? "" : p.beingPaymentFor]]),
     ] as [string, string][]
-  ).filter(([, v]) => v.trim() !== '');
+  ).filter(([, v]) => v.trim() !== "");
   const inner =
-    rows.reduce((n, [, v]) => n + Math.max(1, lineCount(v, W - FIELD_LABEL, style(f, 10))) * FIELD_LH + 3, 0) +
+    rows.reduce(
+      (n, [, v]) =>
+        n +
+        Math.max(1, lineCount(v, W - FIELD_LABEL, style(f, 10))) * FIELD_LH +
+        3,
+      0,
+    ) +
     (rows.length - 1) * FIELD_GAP;
   const html =
     `<div class="rfields" data-h="${inner}">` +
-    rows.map(([k, v]) => `<span>${k}</span><div>${esc(v)}</div>`).join('') +
+    rows.map(([k, v]) => `<span>${k}</span><div>${esc(v)}</div>`).join("") +
     `</div>`;
   return { html, height: inner + 14 };
 }
@@ -134,15 +199,25 @@ function fields(p: ReceiptPrint): Block {
 function payRow(p: ReceiptPrint): Block {
   const f = p.business.font;
   const names = PAYMENT_METHODS.map((m) =>
-    m === 'other' && p.method === 'other' && p.otherDescription ? `Other: ${p.otherDescription}` : PAYMENT_METHOD_NAMES[m],
+    m === "other" && p.method === "other" && p.otherDescription
+      ? `Other: ${p.otherDescription}`
+      : PAYMENT_METHOD_NAMES[m],
   );
   // Each method has a 10pt box and a gap before the next; count them as four characters more.
-  const methodLines = Math.max(1, lineCount(names.map((n) => `${n}xxxx`).join(' '), W - AMOUNT_W - PAY_GAP, style(f, 9.5)));
+  const methodLines = Math.max(
+    1,
+    lineCount(
+      names.map((n) => `${n}xxxx`).join(" "),
+      W - AMOUNT_W - PAY_GAP,
+      style(f, 9.5),
+    ),
+  );
   const left = 11 + 4 + methodLines * 15;
   const inner = Math.max(left, AMOUNT_H);
   const methods = PAYMENT_METHODS.map(
-    (m, i) => `<span><span class="box">${m === p.method ? '✓' : ''}</span>${esc(names[i]!)}</span>`,
-  ).join(' ');
+    (m, i) =>
+      `<span><span class="box">${m === p.method ? "✓" : ""}</span>${esc(names[i]!)}</span>`,
+  ).join(" ");
   if (p.method === null) {
     // No new money: no Payment method, only the amount applied.
     return {
@@ -151,7 +226,7 @@ function payRow(p: ReceiptPrint): Block {
     };
   }
   const html =
-    `<div class="payrow" data-h="${inner}"><div><div class="sec">${p.refund ? 'Paid by' : 'Payment method'}</div><div class="methods">${methods}</div></div>` +
+    `<div class="payrow" data-h="${inner}"><div><div class="sec">${p.refund ? "Paid by" : "Payment method"}</div><div class="methods">${methods}</div></div>` +
     `<div class="amount"><b>US$</b><span>${usd(p.amount)}</span></div></div>`;
   return { html, height: 11 + inner + 14 };
 }
@@ -165,12 +240,16 @@ function shortHeader(p: ReceiptPrint): Block {
 
 const tableTop = (p: ReceiptPrint) =>
   `<table class="lines paid"><thead><tr style="height:${TABLE_HEAD}pt"><th class="to">Applied to</th><th>Job</th>` +
-  `<th class="m">Total (US$)</th><th class="m">${p.applied ? 'Applied now' : 'Paid now'} (US$)</th><th class="m">Balance left (US$)</th></tr></thead><tbody>`;
+  `<th class="m">Total (US$)</th><th class="m">${p.applied ? "Applied now" : "Paid now"} (US$)</th><th class="m">Balance left (US$)</th></tr></thead><tbody>`;
 
 function lineRow(p: ReceiptPrint, i: number): Block {
   const l = p.lines[i]!;
   const f = p.business.font;
-  const lines = Math.max(1, lineCount(l.appliedTo, TO_W, style(f, 9.5)), lineCount(l.jobTitle, JOB_W, style(f, 9.5)));
+  const lines = Math.max(
+    1,
+    lineCount(l.appliedTo, TO_W, style(f, 9.5)),
+    lineCount(l.jobTitle, JOB_W, style(f, 9.5)),
+  );
   const height = 2 * ROW_PAD + lines * ROW_LH + RULE + 1;
   const html =
     `<tr data-h="${height}"><td class="to">${esc(l.appliedTo)}</td><td>${esc(l.jobTitle)}</td>` +
@@ -181,7 +260,12 @@ function lineRow(p: ReceiptPrint, i: number): Block {
 /** Which lines go on each page; the signature follows the last line on the last page. */
 export function planReceiptPages(p: ReceiptPrint, a: PrintAssets): number[][] {
   const room = H - footer(p, 1, 1, label(p)).height - SLACK;
-  const first = letterhead(p, a).height + titleBlock(p).height + notice(p).height + fields(p).height + payRow(p).height;
+  const first =
+    letterhead(p, a).height +
+    titleBlock(p).height +
+    notice(p).height +
+    fields(p).height +
+    payRow(p).height;
   const pages: number[][] = [];
   let rows: number[] = [];
   let used = first + TABLE_HEAD;
@@ -218,33 +302,50 @@ const RECEIPT_CSS =
   `.notice{border-left:3pt solid var(--accent);background:#f3f4f6;padding:${NOTICE_PAD}pt ${NOTICE_PAD}pt;font-size:9.5pt;line-height:${NOTICE_LH}pt;margin-bottom:${NOTICE_GAP}pt;overflow:hidden;flex-shrink:0}`;
 
 /** The whole Receipt as one HTML page for expo-print, and how many A4 pages it has. */
-export function receiptHtml(p: ReceiptPrint, a: PrintAssets): { html: string; pages: number } {
+export function receiptHtml(
+  p: ReceiptPrint,
+  a: PrintAssets,
+): { html: string; pages: number } {
   const plan = planReceiptPages(p, a);
   const total = plan.length;
-  const watermark = p.business.watermark && a.logo ? `<img class="wm" src="${a.logo}" alt="">` : '';
+  const watermark =
+    p.business.watermark && a.logo
+      ? `<img class="wm" src="${a.logo}" alt="">`
+      : "";
   const sections = plan.map((rows, i) => {
     const first = i === 0;
     const last = i === total - 1;
     let body = first
-      ? letterhead(p, a).html + titleBlock(p).html + notice(p).html + fields(p).html + payRow(p).html
+      ? letterhead(p, a).html +
+        titleBlock(p).html +
+        notice(p).html +
+        fields(p).html +
+        payRow(p).html
       : shortHeader(p).html;
-    if (rows.length > 0) body += tableTop(p) + rows.map((r) => lineRow(p, r).html).join('') + '</tbody></table>';
+    if (rows.length > 0)
+      body +=
+        tableTop(p) +
+        rows.map((r) => lineRow(p, r).html).join("") +
+        "</tbody></table>";
     body += last
       ? signature(a, sigLabel(p), p.signedBy).html
       : '<div class="cont">Continued on the next page</div>';
     return (
-      `<section class="page${last ? '' : ' more'}">${watermark}<div class="body">${body}</div>` +
-      `${footer(p, i + 1, total, label(p)).html}${p.cancelled ? cancelledStamp(p.cancelled) : ''}</section>`
+      `<section class="page${last ? "" : " more"}">${watermark}<div class="body">${body}</div>` +
+      `${footer(p, i + 1, total, label(p)).html}${p.cancelled ? cancelledStamp(p.cancelled) : ""}</section>`
     );
   });
   const html =
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(p.number)}</title>` +
-    `<style>${css(p, a)}${RECEIPT_CSS}</style></head><body>${sections.join('')}</body></html>`;
+    `<style>${css(p, a)}${RECEIPT_CSS}</style></head><body>${sections.join("")}</body></html>`;
   return { html, pages: total };
 }
 
 /** The Refund as one HTML page for expo-print: laid out as a Receipt, headed REFUND, with no table. */
-export function refundHtml(p: RefundPrint, a: PrintAssets): { html: string; pages: number } {
+export function refundHtml(
+  p: RefundPrint,
+  a: PrintAssets,
+): { html: string; pages: number } {
   return receiptHtml(
     {
       number: p.number,
@@ -256,7 +357,7 @@ export function refundHtml(p: RefundPrint, a: PrintAssets): { html: string; page
       method: p.method,
       otherDescription: p.otherDescription,
       amount: p.amount,
-      beingPaymentFor: '',
+      beingPaymentFor: "",
       lines: [],
       applied: null,
       refund: { refundOf: p.refundOf, reason: p.reason },

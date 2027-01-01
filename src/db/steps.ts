@@ -1,43 +1,145 @@
 // The numbered upgrade steps. Forward only: a released step is never edited or
 // removed; a change is a new step with the next number. Steps never delete the
 // User's records.
-import type { Row, SqlValue } from './sql';
+import type { Row, SqlValue } from "./sql";
 
 // Every column of an Issued Document that may never change. Only its PDF file
 // may be set, once, after issuing.
 const LOCKED_DOCUMENT_COLUMNS = [
-  'type', 'customer_id', 'job_id', 'number', 'printed_number', 'revision', 'revises_id', 'quotation_id',
-  'issued_at', 'time_zone', 'issue_date', 'valid_until', 'due_date', 'order_no', 'tax_status', 'vat_rate',
-  'vat_amount', 'subtotal', 'discount_kind', 'discount_value', 'discount_cents', 'total', 'sum_in_words',
-  'frozen', 'deleted_at', 'install_id', 'created_at',
+  "type",
+  "customer_id",
+  "job_id",
+  "number",
+  "printed_number",
+  "revision",
+  "revises_id",
+  "quotation_id",
+  "issued_at",
+  "time_zone",
+  "issue_date",
+  "valid_until",
+  "due_date",
+  "order_no",
+  "tax_status",
+  "vat_rate",
+  "vat_amount",
+  "subtotal",
+  "discount_kind",
+  "discount_value",
+  "discount_cents",
+  "total",
+  "sum_in_words",
+  "frozen",
+  "deleted_at",
+  "install_id",
+  "created_at",
 ] as const;
 
 // Step 8 adds a Quotation's Deposit asked and lead time; they lock too.
-const LOCKED_DOCUMENT_COLUMNS_8 = [...LOCKED_DOCUMENT_COLUMNS, 'deposit_asked', 'lead_time'] as const;
+const LOCKED_DOCUMENT_COLUMNS_8 = [
+  ...LOCKED_DOCUMENT_COLUMNS,
+  "deposit_asked",
+  "lead_time",
+] as const;
 
 // Step 12 adds the Invoice a replacement replaces; it locks too.
-const LOCKED_DOCUMENT_COLUMNS_12 = [...LOCKED_DOCUMENT_COLUMNS_8, 'replaces_id'] as const;
+const LOCKED_DOCUMENT_COLUMNS_12 = [
+  ...LOCKED_DOCUMENT_COLUMNS_8,
+  "replaces_id",
+] as const;
 
 // Step 17 adds the number and original date of a Document entered again after a Restore; they lock too.
-const LOCKED_DOCUMENT_COLUMNS_17 = [...LOCKED_DOCUMENT_COLUMNS_12, 'reentry_number', 'reentry_date'] as const;
+const LOCKED_DOCUMENT_COLUMNS_17 = [
+  ...LOCKED_DOCUMENT_COLUMNS_12,
+  "reentry_number",
+  "reentry_date",
+] as const;
 
 // The chart of accounts as step 7 writes it. Released steps never change, so
 // this is a copy, not src/core's live list (a test keeps the two in step).
-export const ACCOUNTS_AT_STEP_7: Record<string, { name: string; normal: 'debit' | 'credit'; perCustomer: boolean; hidden: boolean }> = {
-  '1010': { name: 'Cash', normal: 'debit', perCustomer: false, hidden: false },
-  '1020': { name: 'Bank', normal: 'debit', perCustomer: false, hidden: false },
-  '1030': { name: 'EcoCash', normal: 'debit', perCustomer: false, hidden: false },
-  '1040': { name: 'InnBucks', normal: 'debit', perCustomer: false, hidden: false },
-  '1090': { name: 'Other money', normal: 'debit', perCustomer: false, hidden: false },
-  '1100': { name: 'Customers owe', normal: 'debit', perCustomer: true, hidden: false },
-  '1200': { name: 'Unbilled work', normal: 'debit', perCustomer: false, hidden: true },
-  '2100': { name: 'Deposits held', normal: 'credit', perCustomer: true, hidden: false },
-  '2200': { name: 'Credit held', normal: 'credit', perCustomer: true, hidden: false },
-  '2300': { name: 'Unearned income', normal: 'credit', perCustomer: false, hidden: true },
-  '3000': { name: "Owner's equity", normal: 'credit', perCustomer: false, hidden: false },
-  '3100': { name: 'Opening balances', normal: 'credit', perCustomer: false, hidden: false },
-  '4000': { name: 'Sales', normal: 'credit', perCustomer: false, hidden: false },
-  '5000': { name: 'Bad debts', normal: 'debit', perCustomer: false, hidden: false },
+export const ACCOUNTS_AT_STEP_7: Record<
+  string,
+  {
+    name: string;
+    normal: "debit" | "credit";
+    perCustomer: boolean;
+    hidden: boolean;
+  }
+> = {
+  "1010": { name: "Cash", normal: "debit", perCustomer: false, hidden: false },
+  "1020": { name: "Bank", normal: "debit", perCustomer: false, hidden: false },
+  "1030": {
+    name: "EcoCash",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1040": {
+    name: "InnBucks",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1090": {
+    name: "Other money",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "1100": {
+    name: "Customers owe",
+    normal: "debit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "1200": {
+    name: "Unbilled work",
+    normal: "debit",
+    perCustomer: false,
+    hidden: true,
+  },
+  "2100": {
+    name: "Deposits held",
+    normal: "credit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "2200": {
+    name: "Credit held",
+    normal: "credit",
+    perCustomer: true,
+    hidden: false,
+  },
+  "2300": {
+    name: "Unearned income",
+    normal: "credit",
+    perCustomer: false,
+    hidden: true,
+  },
+  "3000": {
+    name: "Owner's equity",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "3100": {
+    name: "Opening balances",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "4000": {
+    name: "Sales",
+    normal: "credit",
+    perCustomer: false,
+    hidden: false,
+  },
+  "5000": {
+    name: "Bad debts",
+    normal: "debit",
+    perCustomer: false,
+    hidden: false,
+  },
 };
 
 export type StepContext = {
@@ -67,8 +169,8 @@ export function recordColumns({ deletable = false } = {}): string {
     "created_at TEXT NOT NULL",
     "changed_at TEXT NOT NULL",
     "change_count INTEGER NOT NULL DEFAULT 0 CHECK (change_count >= 0)",
-    ...(deletable ? ['deleted_at TEXT'] : []),
-  ].join(',\n  ');
+    ...(deletable ? ["deleted_at TEXT"] : []),
+  ].join(",\n  ");
 }
 
 /**
@@ -77,24 +179,36 @@ export function recordColumns({ deletable = false } = {}): string {
  * table runs these for it too.
  */
 export function movesLastChange(table: string): string {
-  return ['INSERT', 'UPDATE']
+  return ["INSERT", "UPDATE"]
     .map(
-      (on) => `CREATE TRIGGER ${table}_moves_last_change_${on.toLowerCase()} AFTER ${on} ON ${table}
+      (
+        on,
+      ) => `CREATE TRIGGER ${table}_moves_last_change_${on.toLowerCase()} AFTER ${on} ON ${table}
 BEGIN UPDATE records_changed SET at = NEW.changed_at WHERE at IS NULL OR at < NEW.changed_at; END;`,
     )
-    .join('\n');
+    .join("\n");
 }
 
 // The tables at step 19 that are not the User's records (logs, the install
 // row, the update check, the Backup answers, the Review's period rows and the
 // Restore records): a change to them is no reason to back up. A copy, as
 // released steps never change; src/reminders keeps the live list.
-const NOT_RECORDS_AT_STEP_19 = ['install', 'upgrade_log', 'error_log', 'check_log', 'update_check', 'backup', 'review_period', 'restore', 'restore_missing'];
+const NOT_RECORDS_AT_STEP_19 = [
+  "install",
+  "upgrade_log",
+  "error_log",
+  "check_log",
+  "update_check",
+  "backup",
+  "review_period",
+  "restore",
+  "restore_missing",
+];
 
 export const steps: readonly Step[] = [
   {
     to: 1,
-    name: 'install, upgrade log and error log',
+    name: "install, upgrade log and error log",
     run(ctx) {
       ctx.exec(`
 CREATE TABLE install (
@@ -121,14 +235,14 @@ CREATE TABLE error_log (
 `);
       const now = ctx.now();
       ctx.run(
-        'INSERT INTO install (id, install_id, created_at, changed_at, first_opened_at, app_version) VALUES (?, ?, ?, ?, ?, ?)',
+        "INSERT INTO install (id, install_id, created_at, changed_at, first_opened_at, app_version) VALUES (?, ?, ?, ?, ?, ?)",
         [ctx.installId, ctx.installId, now, now, now, ctx.appVersion],
       );
     },
   },
   {
     to: 2,
-    name: 'price list',
+    name: "price list",
     run(ctx) {
       ctx.exec(`
 CREATE TABLE price_list_item (
@@ -142,7 +256,7 @@ CREATE TABLE price_list_item (
   },
   {
     to: 3,
-    name: 'customers, sites and jobs',
+    name: "customers, sites and jobs",
     run(ctx) {
       // A structured address: free lines, then suburb, city, province, country.
       const address = `address_lines TEXT,
@@ -207,7 +321,14 @@ CREATE TABLE job_event (
 ) STRICT;
 CREATE INDEX job_event_job ON job_event (job_id);
 `);
-      for (const table of ['customer', 'customer_note', 'follow_up', 'site', 'job', 'job_event']) {
+      for (const table of [
+        "customer",
+        "customer_note",
+        "follow_up",
+        "site",
+        "job",
+        "job_event",
+      ]) {
         ctx.exec(`CREATE TRIGGER ${table}_never_deleted BEFORE DELETE ON ${table}
 BEGIN SELECT RAISE(ABORT, '${table} records are never deleted'); END;`);
       }
@@ -215,7 +336,7 @@ BEGIN SELECT RAISE(ABORT, '${table} records are never deleted'); END;`);
   },
   {
     to: 4,
-    name: 'check log',
+    name: "check log",
     run(ctx) {
       // One row per run of the checks on open: what each check found and the
       // record counts, so the next open can tell whether records were erased.
@@ -233,7 +354,7 @@ CREATE TABLE check_log (
   },
   {
     to: 5,
-    name: 'setup: business details, Accounting period, Document numbers, files',
+    name: "setup: business details, Accounting period, Document numbers, files",
     run(ctx) {
       ctx.exec(`
 CREATE TABLE file (
@@ -296,7 +417,7 @@ WHEN OLD.last_number IS NOT NULL AND (NEW.prefix IS NOT OLD.prefix OR NEW.starti
 BEGIN SELECT RAISE(ABORT, 'Document numbers are locked once one is Issued'); END;
 `);
       const now = ctx.now();
-      ['QUO', 'INV', 'REC', 'REF'].forEach((type) =>
+      ["QUO", "INV", "REC", "REF"].forEach((type) =>
         ctx.run(
           `INSERT INTO document_counter (id, install_id, created_at, changed_at, type, prefix, starting_number)
            VALUES (?, ?, ?, ?, ?, ?, 1)`,
@@ -307,7 +428,7 @@ BEGIN SELECT RAISE(ABORT, 'Document numbers are locked once one is Issued'); END
   },
   {
     to: 6,
-    name: 'update check',
+    name: "update check",
     run(ctx) {
       // One row: whether the daily check is on, the day it last reached the
       // site, the newest version it found and the version the User dismissed.
@@ -324,7 +445,7 @@ CREATE TABLE update_check (
   },
   {
     to: 7,
-    name: 'documents, lines, accounts and the journal',
+    name: "documents, lines, accounts and the journal",
     run(ctx) {
       // Documents (spec sections 6 and 12). A Draft has no number and may be
       // deleted (a marker; nothing is erased). Issuing gives the number and
@@ -383,7 +504,7 @@ BEGIN SELECT RAISE(ABORT, 'document records are never deleted'); END;
 CREATE TRIGGER document_line_never_deleted BEFORE DELETE ON document_line
 BEGIN SELECT RAISE(ABORT, 'document_line records are never deleted'); END;
 CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
-WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
   OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
 BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
 CREATE TRIGGER document_line_issued_locked_insert BEFORE INSERT ON document_line
@@ -428,11 +549,11 @@ CREATE TABLE journal_line (
 CREATE INDEX journal_line_entry ON journal_line (journal_entry_id);
 CREATE INDEX journal_line_customer ON journal_line (customer_id, account_code);
 `);
-      for (const table of ['account', 'journal_entry', 'journal_line']) {
+      for (const table of ["account", "journal_entry", "journal_line"]) {
         ctx.exec(`CREATE TRIGGER ${table}_never_deleted BEFORE DELETE ON ${table}
 BEGIN SELECT RAISE(ABORT, '${table} records are never deleted'); END;`);
       }
-      for (const table of ['journal_entry', 'journal_line']) {
+      for (const table of ["journal_entry", "journal_line"]) {
         ctx.exec(`CREATE TRIGGER ${table}_never_changed BEFORE UPDATE ON ${table}
 BEGIN SELECT RAISE(ABORT, '${table} records are never changed'); END;`);
       }
@@ -441,14 +562,24 @@ BEGIN SELECT RAISE(ABORT, '${table} records are never changed'); END;`);
         ctx.run(
           `INSERT INTO account (id, install_id, created_at, changed_at, code, name, normal, per_customer, hidden)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [ctx.newId(), ctx.installId, now, now, code, a.name, a.normal, a.perCustomer ? 1 : 0, a.hidden ? 1 : 0],
+          [
+            ctx.newId(),
+            ctx.installId,
+            now,
+            now,
+            code,
+            a.name,
+            a.normal,
+            a.perCustomer ? 1 : 0,
+            a.hidden ? 1 : 0,
+          ],
         );
       }
     },
   },
   {
     to: 8,
-    name: 'quotations: Deposit asked, lead time and answers',
+    name: "quotations: Deposit asked, lead time and answers",
     run(ctx) {
       // A Quotation can carry the Deposit asked (cents) and a lead time; both
       // lock at issue, so the lock is made again with them in it.
@@ -459,7 +590,7 @@ CREATE INDEX document_quotation ON document (quotation_id);
 CREATE INDEX document_revises ON document (revises_id);
 DROP TRIGGER document_issued_locked;
 CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
-WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_8.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_8.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
   OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
 BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
 `);
@@ -488,7 +619,7 @@ BEGIN SELECT RAISE(ABORT, 'quotation_event records are never changed'); END;
   },
   {
     to: 9,
-    name: 'Payment methods, Payments, allocations and Receipt lines',
+    name: "Payment methods, Payments, allocations and Receipt lines",
     run(ctx) {
       // Payments (spec sections 6 and 9). A Payment is saved with its Receipt
       // (a Document of type REC, issued at once), the lines that Receipt
@@ -550,22 +681,33 @@ CREATE TABLE receipt_line (
 ) STRICT;
 CREATE INDEX receipt_line_receipt ON receipt_line (receipt_id);
 `);
-      for (const table of ['payment_method', 'payment_method_change', 'payment', 'allocation', 'receipt_line']) {
+      for (const table of [
+        "payment_method",
+        "payment_method_change",
+        "payment",
+        "allocation",
+        "receipt_line",
+      ]) {
         ctx.exec(`CREATE TRIGGER ${table}_never_deleted BEFORE DELETE ON ${table}
 BEGIN SELECT RAISE(ABORT, '${table} records are never deleted'); END;`);
       }
-      for (const table of ['payment_method_change', 'payment', 'allocation', 'receipt_line']) {
+      for (const table of [
+        "payment_method_change",
+        "payment",
+        "allocation",
+        "receipt_line",
+      ]) {
         ctx.exec(`CREATE TRIGGER ${table}_never_changed BEFORE UPDATE ON ${table}
 BEGIN SELECT RAISE(ABORT, '${table} records are never changed'); END;`);
       }
       const now = ctx.now();
       const methods: [string, string, string, number][] = [
-        ['cash', 'Cash', '1010', 0],
-        ['bank-transfer', 'Bank transfer', '1020', 0],
-        ['card', 'Card (swipe)', '1020', 0],
-        ['ecocash', 'EcoCash', '1030', 0],
-        ['innbucks', 'InnBucks', '1040', 0],
-        ['other', 'Other', '1090', 1],
+        ["cash", "Cash", "1010", 0],
+        ["bank-transfer", "Bank transfer", "1020", 0],
+        ["card", "Card (swipe)", "1020", 0],
+        ["ecocash", "EcoCash", "1030", 0],
+        ["innbucks", "InnBucks", "1040", 0],
+        ["other", "Other", "1090", 1],
       ];
       for (const [code, name, account, describe] of methods) {
         ctx.run(
@@ -578,14 +720,24 @@ BEGIN SELECT RAISE(ABORT, '${table} records are never changed'); END;`);
   },
   {
     to: 10,
-    name: 'Opening balances and sales before the Start date',
+    name: "Opening balances and sales before the Start date",
     run(ctx) {
       // Opening balances (spec section 8): what a Customer owed, or the
       // Business held for them, on the Start date. An item is not a Document.
       // Its ledger entries name it as their source ('opening-balance'). It is
       // never changed or deleted, except that it may be Cancelled once, with
       // a reason (the reversing entry is posted in the same save).
-      const locked = ['customer_id', 'kind', 'old_number', 'old_date', 'amount', 'note', 'job_id', 'install_id', 'created_at'];
+      const locked = [
+        "customer_id",
+        "kind",
+        "old_number",
+        "old_date",
+        "amount",
+        "note",
+        "job_id",
+        "install_id",
+        "created_at",
+      ];
       ctx.exec(`
 CREATE TABLE opening_balance_item (
   ${recordColumns()},
@@ -604,7 +756,7 @@ CREATE INDEX opening_balance_item_customer ON opening_balance_item (customer_id)
 CREATE TRIGGER opening_balance_item_never_deleted BEFORE DELETE ON opening_balance_item
 BEGIN SELECT RAISE(ABORT, 'opening_balance_item records are never deleted'); END;
 CREATE TRIGGER opening_balance_item_locked BEFORE UPDATE ON opening_balance_item
-WHEN OLD.cancelled_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.cancelled_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
 BEGIN SELECT RAISE(ABORT, 'An Opening balance item can only be Cancelled'); END;
 `);
       // Sales before the Start date: one total per month (YYYY-MM), used only
@@ -622,7 +774,7 @@ BEGIN SELECT RAISE(ABORT, 'sales_before_start records are never deleted'); END;
   },
   {
     to: 11,
-    name: 'Refunds, and allocations that can go to a Refund',
+    name: "Refunds, and allocations that can go to a Refund",
     run(ctx) {
       // A Refund (spec section 6) returns unused Deposit or Credit: a locked
       // Document of type REF, with this record of what was paid back, when,
@@ -678,7 +830,7 @@ BEGIN SELECT RAISE(ABORT, 'refund records are never changed'); END;
   },
   {
     to: 12,
-    name: 'Cancellations, Write-offs and CANCELLED copies',
+    name: "Cancellations, Write-offs and CANCELLED copies",
     run(ctx) {
       // A replacement Draft made by "Cancel and replace" names the Invoice it
       // replaces; like every column of an Issued Document, it then locks.
@@ -687,7 +839,7 @@ ALTER TABLE document ADD COLUMN replaces_id TEXT REFERENCES document (id);
 CREATE INDEX document_replaces ON document (replaces_id);
 DROP TRIGGER document_issued_locked;
 CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
-WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_12.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_12.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
   OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
 BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
 `);
@@ -716,7 +868,17 @@ BEGIN SELECT RAISE(ABORT, 'cancellation records are never changed'); END;
       // Opening balance item owed, accepted as never going to be paid, with a
       // reason and its entry Bad debts / Customers owe. It may be undone once
       // (its reverse is posted in the same save); nothing else ever changes.
-      const locked = ['customer_id', 'to_kind', 'to_id', 'write_off_date', 'amount', 'reason', 'journal_entry_id', 'install_id', 'created_at'];
+      const locked = [
+        "customer_id",
+        "to_kind",
+        "to_id",
+        "write_off_date",
+        "amount",
+        "reason",
+        "journal_entry_id",
+        "install_id",
+        "created_at",
+      ];
       ctx.exec(`
 CREATE TABLE write_off (
   ${recordColumns()},
@@ -736,7 +898,7 @@ CREATE INDEX write_off_to ON write_off (to_id);
 CREATE TRIGGER write_off_never_deleted BEFORE DELETE ON write_off
 BEGIN SELECT RAISE(ABORT, 'write_off records are never deleted'); END;
 CREATE TRIGGER write_off_locked BEFORE UPDATE ON write_off
-WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
 BEGIN SELECT RAISE(ABORT, 'A Write-off can only be undone'); END;
 `);
       // The CANCELLED copy of a Cancelled Document's PDF (spec section 10).
@@ -759,7 +921,7 @@ BEGIN SELECT RAISE(ABORT, 'cancelled_pdf records are never changed'); END;
   },
   {
     to: 13,
-    name: 'VAT threshold notices seen',
+    name: "VAT threshold notices seen",
     run(ctx) {
       // The VAT threshold warning (spec section 7) shows on Home once at
       // US$20,000 ('reached') and once above US$25,000 ('over'), until the
@@ -780,7 +942,7 @@ BEGIN SELECT RAISE(ABORT, 'vat_notice_seen records are never changed'); END;
   },
   {
     to: 14,
-    name: 'Backups',
+    name: "Backups",
     run(ctx) {
       // One row each time the User answers "Did you save the backup somewhere
       // safe?" (spec section 11): when the Backup was made, its date in Harare
@@ -802,7 +964,7 @@ BEGIN SELECT RAISE(ABORT, 'backup records are never changed'); END;
   },
   {
     to: 15,
-    name: 'Reviews, their answers and period-end adjustments',
+    name: "Reviews, their answers and period-end adjustments",
     run(ctx) {
       // The Review of each Accounting period (spec section 9): when it was
       // finished (every item answered) and when its adjustments were settled
@@ -845,7 +1007,17 @@ BEGIN SELECT RAISE(ABORT, 'review_answer records are never changed'); END;
       // day of the period and the entry reversing it on the first day of the
       // next. When the facts change it is withdrawn (both entries reversed,
       // with the same dates) and posted again; nothing else ever changes.
-      const locked = ['period_start', 'period_end', 'job_id', 'kind', 'amount', 'entry_id', 'reversal_entry_id', 'install_id', 'created_at'];
+      const locked = [
+        "period_start",
+        "period_end",
+        "job_id",
+        "kind",
+        "amount",
+        "entry_id",
+        "reversal_entry_id",
+        "install_id",
+        "created_at",
+      ];
       ctx.exec(`
 CREATE TABLE period_adjustment (
   ${recordColumns()},
@@ -865,14 +1037,14 @@ CREATE INDEX period_adjustment_period ON period_adjustment (period_start);
 CREATE TRIGGER period_adjustment_never_deleted BEFORE DELETE ON period_adjustment
 BEGIN SELECT RAISE(ABORT, 'period_adjustment records are never deleted'); END;
 CREATE TRIGGER period_adjustment_locked BEFORE UPDATE ON period_adjustment
-WHEN OLD.withdrawn_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.withdrawn_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
 BEGIN SELECT RAISE(ABORT, 'A period-end adjustment can only be withdrawn'); END;
 `);
     },
   },
   {
     to: 16,
-    name: 'Restores',
+    name: "Restores",
     run(ctx) {
       // One `restore` row each time a Backup is restored (spec section 11):
       // when, and which Backup (its time, its date in Harare, and the app and
@@ -912,7 +1084,7 @@ BEGIN SELECT RAISE(ABORT, 'restore_missing records are never changed'); END;
   },
   {
     to: 17,
-    name: 'Entering again after a Restore, and Lost numbers',
+    name: "Entering again after a Restore, and Lost numbers",
     run(ctx) {
       // A Document entered again after a Restore (spec section 11) keeps the
       // number it was first issued under (reentry_number) and, on a Draft, the
@@ -923,7 +1095,7 @@ ALTER TABLE document ADD COLUMN reentry_number INTEGER CHECK (reentry_number IS 
 ALTER TABLE document ADD COLUMN reentry_date TEXT CHECK (reentry_date IS NULL OR reentry_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
 DROP TRIGGER document_issued_locked;
 CREATE TRIGGER document_issued_locked BEFORE UPDATE ON document
-WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_17.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.number IS NOT NULL AND (${LOCKED_DOCUMENT_COLUMNS_17.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
   OR (OLD.pdf_file_id IS NOT NULL AND NEW.pdf_file_id IS NOT OLD.pdf_file_id))
 BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
 `);
@@ -931,7 +1103,15 @@ BEGIN SELECT RAISE(ABORT, 'An Issued Document is locked'); END;
       // Lost, with a reason. It stays used and carries no money. It may be
       // undone once (to enter it again); nothing else ever changes. Only one
       // Lost record stands for a number at a time.
-      const locked = ['type', 'number', 'printed_number', 'reason', 'lost_on', 'install_id', 'created_at'];
+      const locked = [
+        "type",
+        "number",
+        "printed_number",
+        "reason",
+        "lost_on",
+        "install_id",
+        "created_at",
+      ];
       ctx.exec(`
 CREATE TABLE lost_number (
   ${recordColumns()},
@@ -946,7 +1126,7 @@ CREATE UNIQUE INDEX lost_number_standing ON lost_number (type, number) WHERE und
 CREATE TRIGGER lost_number_never_deleted BEFORE DELETE ON lost_number
 BEGIN SELECT RAISE(ABORT, 'lost_number records are never deleted'); END;
 CREATE TRIGGER lost_number_locked BEFORE UPDATE ON lost_number
-WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}
+WHEN OLD.undone_on IS NOT NULL OR ${locked.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(" OR ")}
 BEGIN SELECT RAISE(ABORT, 'A Lost number can only be undone'); END;
 CREATE TRIGGER lost_number_not_issued BEFORE INSERT ON lost_number
 WHEN EXISTS (SELECT 1 FROM document WHERE type = NEW.type AND number = NEW.number)
@@ -963,7 +1143,7 @@ BEGIN SELECT RAISE(ABORT, 'That number is Lost'); END;
   },
   {
     to: 18,
-    name: 'The User, phone tags, Building or complex, Quotation validity and the setup card',
+    name: "The User, phone tags, Building or complex, Quotation validity and the setup card",
     run(ctx) {
       // The User (one per phone): name, phone list, optional position and the
       // signature, which moves here from the Business. Phone lists become
@@ -1007,7 +1187,7 @@ UPDATE setup SET business_set_up = 1 WHERE finished_at IS NOT NULL;
   },
   {
     to: 19,
-    name: 'The time of the last change to the records',
+    name: "The time of the last change to the records",
     run(ctx) {
       // One stored time, so the Backup check reads one value instead of every
       // table: the latest changed_at of the User's records. Triggers move it
@@ -1025,14 +1205,14 @@ CREATE TABLE records_changed (
   at TEXT
 ) STRICT;
 INSERT INTO records_changed (one_row, at)
-  SELECT 1, max(at) FROM (${tables.map((t) => `SELECT max(changed_at) AS at FROM ${t}`).join(' UNION ALL ')});
-${tables.map(movesLastChange).join('\n')}
+  SELECT 1, max(at) FROM (${tables.map((t) => `SELECT max(changed_at) AS at FROM ${t}`).join(" UNION ALL ")});
+${tables.map(movesLastChange).join("\n")}
 `);
     },
   },
   {
     to: 20,
-    name: 'Payment terms',
+    name: "Payment terms",
     run(ctx) {
       // The Business sets how many days after issue an Invoice is due when the
       // Draft gives no due date. Issued Invoices keep the due dates they have.
@@ -1044,7 +1224,7 @@ ALTER TABLE business_details ADD COLUMN payment_due_days INTEGER NOT NULL DEFAUL
   },
   {
     to: 21,
-    name: 'running figures for the ledger',
+    name: "running figures for the ledger",
     run(ctx) {
       // Running figures (debits less credits) per account and Customer, so a
       // money save checks its balances without re-reading the whole journal.
@@ -1071,7 +1251,7 @@ END;
   },
   {
     to: 22,
-    name: 'Indexes for Home, the Documents list and the money figures',
+    name: "Indexes for Home, the Documents list and the money figures",
     run(ctx) {
       // Only indexes: no record changes. A Draft's lines in order; follow-ups
       // still to do by due date (Home's Needs you); the money figures summed by
@@ -1089,7 +1269,7 @@ CREATE INDEX document_line_price_item ON document_line (price_list_item_id) WHER
   },
   {
     to: 23,
-    name: 'this phone, and copies of backups to a folder',
+    name: "this phone, and copies of backups to a folder",
     run(ctx) {
       // `this_phone` belongs to the phone, not to the records: a Restore keeps
       // this phone's row in place of the Backup's. Its ID tells the phones
@@ -1109,7 +1289,9 @@ CREATE TABLE this_phone (
 ) STRICT;
 ALTER TABLE restore ADD COLUMN from_phone TEXT;
 `);
-      ctx.run('INSERT INTO this_phone (one_row, id) VALUES (1, ?)', [ctx.newId()]);
+      ctx.run("INSERT INTO this_phone (one_row, id) VALUES (1, ?)", [
+        ctx.newId(),
+      ]);
     },
   },
 ];

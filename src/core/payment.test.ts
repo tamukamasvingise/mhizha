@@ -21,7 +21,10 @@ describe("filling ticked Invoices oldest first", () => {
   });
 
   it("leaves over what is more than the ticked Invoices owe", () => {
-    expect(fillOldestFirst(20_000, owing)).toMatchObject({ applied: 17_500, left: 2_500 });
+    expect(fillOldestFirst(20_000, owing)).toMatchObject({
+      applied: 17_500,
+      left: 2_500,
+    });
   });
 
   it("takes a changed amount for an Invoice and fills the rest around it", () => {
@@ -33,14 +36,18 @@ describe("filling ticked Invoices oldest first", () => {
   });
 
   it("never puts more on an Invoice than it owes or than is left of the Payment", () => {
-    expect(fillOldestFirst(6_000, owing, { inv2: 9_000, inv1: 1_000 }).parts).toEqual([
+    expect(
+      fillOldestFirst(6_000, owing, { inv2: 9_000, inv1: 1_000 }).parts,
+    ).toEqual([
       { id: "inv1", amount: 1_000 },
       { id: "inv2", amount: 5_000 },
     ]);
   });
 
   it("puts nothing on an Invoice changed to zero", () => {
-    expect(fillOldestFirst(3_000, owing, { inv1: 0 }).parts).toEqual([{ id: "inv2", amount: 3_000 }]);
+    expect(fillOldestFirst(3_000, owing, { inv1: 0 }).parts).toEqual([
+      { id: "inv2", amount: 3_000 },
+    ]);
   });
 });
 
@@ -59,7 +66,8 @@ describe("the Date received", () => {
   it("warns, but allows, a day in an earlier year", () => {
     expect(dateReceivedProblem("2025-12-31", today)).toEqual({
       kind: "warning",
-      message: "This Payment is dated in 2025, an earlier year. Check the date; it is saved in 2025's records.",
+      message:
+        "This Payment is dated in 2025, an earlier year. Check the date; it is saved in 2025's records.",
     });
   });
   it("must be a real day", () => {

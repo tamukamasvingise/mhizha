@@ -5,19 +5,19 @@
 //
 //   node scripts/pdf-fonts.mjs          writes the file
 //   node scripts/pdf-fonts.mjs --check  exits 1 if either file is out of date
-import { readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(join(root, 'package.json'));
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(join(root, "package.json"));
 const FONTS = {
-  Inter: 'inter',
-  'IBM Plex Sans': 'ibm-plex-sans',
-  Manrope: 'manrope',
-  'Source Serif 4': 'source-serif-4',
+  Inter: "inter",
+  "IBM Plex Sans": "ibm-plex-sans",
+  Manrope: "manrope",
+  "Source Serif 4": "source-serif-4",
 };
 const WEIGHTS = [400, 600, 700];
 /** Characters measured: printable ASCII and Latin-1 (32 to 255). */
@@ -31,12 +31,13 @@ function pkgFile(slug, name) {
 
 /** The tables of a WOFF (version 1) file, decompressed. */
 function woffTables(buf) {
-  if (buf.toString('latin1', 0, 4) !== 'wOFF') throw new Error('not a WOFF file');
+  if (buf.toString("latin1", 0, 4) !== "wOFF")
+    throw new Error("not a WOFF file");
   const n = buf.readUInt16BE(12);
   const tables = {};
   for (let i = 0; i < n; i++) {
     const at = 44 + i * 20;
-    const tag = buf.toString('latin1', at, at + 4);
+    const tag = buf.toString("latin1", at, at + 4);
     const offset = buf.readUInt32BE(at + 4);
     const compLength = buf.readUInt32BE(at + 8);
     const origLength = buf.readUInt32BE(at + 12);
@@ -54,9 +55,14 @@ function cmap4(cmap) {
     const platform = cmap.readUInt16BE(4 + i * 8);
     const encoding = cmap.readUInt16BE(6 + i * 8);
     const offset = cmap.readUInt32BE(8 + i * 8);
-    if (cmap.readUInt16BE(offset) === 4 && (platform === 3 || platform === 0) && (encoding === 1 || platform === 0)) sub = offset;
+    if (
+      cmap.readUInt16BE(offset) === 4 &&
+      (platform === 3 || platform === 0) &&
+      (encoding === 1 || platform === 0)
+    )
+      sub = offset;
   }
-  if (sub === null) throw new Error('no format 4 cmap');
+  if (sub === null) throw new Error("no format 4 cmap");
   const segX2 = cmap.readUInt16BE(sub + 6);
   const ends = sub + 14;
   const starts = ends + segX2 + 2;
@@ -99,43 +105,50 @@ function widths(buf) {
 
 function build() {
   const head = [
-    '// Made by scripts/pdf-fonts.mjs from the @fontsource packages. Do not edit.',
-    '// Fonts: SIL Open Font License 1.1 (Inter, IBM Plex Sans, Manrope, Source Serif 4).',
-    '',
+    "// Made by scripts/pdf-fonts.mjs from the @fontsource packages. Do not edit.",
+    "// Fonts: SIL Open Font License 1.1 (Inter, IBM Plex Sans, Manrope, Source Serif 4).",
+    "",
   ];
   const widthLines = [
     ...head,
     `export const WIDTH_FIRST = ${FIRST};`,
-    '',
-    '/** Per font: the widest advance of the three weights per character (thousandths of an em; 0 = missing). */',
-    'export const FONT_WIDTHS: Record<string, readonly number[]> = {',
+    "",
+    "/** Per font: the widest advance of the three weights per character (thousandths of an em; 0 = missing). */",
+    "export const FONT_WIDTHS: Record<string, readonly number[]> = {",
   ];
   const fileLines = [
     ...head,
-    '// Large: loaded only when a page is made (see fonts.ts), never at app start.',
-    '',
-    '/** Per font: each weight as base64 WOFF2. */',
-    'export const FONT_FILES: Record<string, Record<400 | 600 | 700, string>> = {',
+    "// Large: loaded only when a page is made (see fonts.ts), never at app start.",
+    "",
+    "/** Per font: each weight as base64 WOFF2. */",
+    "export const FONT_FILES: Record<string, Record<400 | 600 | 700, string>> = {",
   ];
   for (const [name, slug] of Object.entries(FONTS)) {
     const files = {};
     let widest = null;
     for (const w of WEIGHTS) {
-      files[w] = readFileSync(pkgFile(slug, `files/${slug}-latin-${w}-normal.woff2`)).toString('base64');
-      const ws = widths(readFileSync(pkgFile(slug, `files/${slug}-latin-${w}-normal.woff`)));
+      files[w] = readFileSync(
+        pkgFile(slug, `files/${slug}-latin-${w}-normal.woff2`),
+      ).toString("base64");
+      const ws = widths(
+        readFileSync(pkgFile(slug, `files/${slug}-latin-${w}-normal.woff`)),
+      );
       widest = widest ? widest.map((x, i) => Math.max(x, ws[i])) : ws;
     }
-    widthLines.push(`  '${name}': [${widest.join(', ')}],`);
+    widthLines.push(`  '${name}': [${widest.join(", ")}],`);
     fileLines.push(`  '${name}': {`);
     for (const w of WEIGHTS) fileLines.push(`    ${w}: '${files[w]}',`);
-    fileLines.push('  },');
+    fileLines.push("  },");
   }
-  widthLines.push('};', '');
-  fileLines.push('};', '');
-  return { 'src/pdf/fontWidths.ts': widthLines.join('\n'), 'src/pdf/fontFiles.ts': fileLines.join('\n') };
+  widthLines.push("};", "");
+  fileLines.push("};", "");
+  return {
+    "src/pdf/fontWidths.ts": widthLines.join("\n"),
+    "src/pdf/fontFiles.ts": fileLines.join("\n"),
+  };
 }
 
-const check = process.argv.includes('--check');
+const check = process.argv.includes("--check");
 let stale = false;
 for (const [rel, text] of Object.entries(build())) {
   const target = join(root, rel);
@@ -143,9 +156,9 @@ for (const [rel, text] of Object.entries(build())) {
     writeFileSync(target, text);
     continue;
   }
-  let now = '';
+  let now = "";
   try {
-    now = readFileSync(target, 'utf8');
+    now = readFileSync(target, "utf8");
   } catch {}
   if (now !== text) {
     console.error(`${rel} is out of date: run node scripts/pdf-fonts.mjs`);

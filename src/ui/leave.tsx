@@ -1,9 +1,16 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import { changed } from './changed';
-import { Button, Sheet, styles as parts } from './parts';
-import { useColours } from './theme';
-import { space } from './tokens';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Text, View } from "react-native";
+import { changed } from "./changed";
+import { Button, Sheet, styles as parts } from "./parts";
+import { useColours } from "./theme";
+import { space } from "./tokens";
 
 // Back on a form with a Save: when the form has changed, it asks "Discard your
 // changes?" first; when it hasn't, it just goes back. The shell gives each
@@ -25,7 +32,10 @@ export const Visit = createContext(0);
  * `back` is for the top bar's back arrow, `saved` makes what it holds after the save
  * the start (for a form that stays open after Save), and `view` is the question's sheet.
  */
-export function useAskBeforeLeaving(now: unknown, leave: () => void): { back: () => void; saved: () => void; view: ReactNode } {
+export function useAskBeforeLeaving(
+  now: unknown,
+  leave: () => void,
+): { back: () => void; saved: () => void; view: ReactNode } {
   const [start, setStart] = useState(now);
   // After Save, the start becomes what the form holds once the save has been shown.
   const [rebase, setRebase] = useState(false);
@@ -59,7 +69,13 @@ export function useAskBeforeLeaving(now: unknown, leave: () => void): { back: ()
     };
   }, [guard]);
 
-  const view = <DiscardQuestion asking={asking} setAsking={setAsking} leave={then ? then.go : leave} />;
+  const view = (
+    <DiscardQuestion
+      asking={asking}
+      setAsking={setAsking}
+      leave={then ? then.go : leave}
+    />
+  );
   return { back, saved: () => setRebase(true), view };
 }
 
@@ -68,7 +84,11 @@ export function useAskBeforeLeaving(now: unknown, leave: () => void): { back: ()
  * scrim and the phone's back. What the form holds each time the sheet opens is
  * kept as the start. Draw `view` next to the sheet; it opens over it.
  */
-export function useAskBeforeClosing(visible: boolean, now: unknown, close: () => void): { close: () => void; view: ReactNode } {
+export function useAskBeforeClosing(
+  visible: boolean,
+  now: unknown,
+  close: () => void,
+): { close: () => void; view: ReactNode } {
   // The start is taken once the open sheet is drawn, so a form that fills itself as it opens starts filled.
   const [start, setStart] = useState(now);
   const latest = useRef(now);
@@ -77,15 +97,35 @@ export function useAskBeforeClosing(visible: boolean, now: unknown, close: () =>
     if (visible) setStart(latest.current);
   }, [visible]);
   const [asking, setAsking] = useState(false);
-  const ask = () => (visible && changed(start, now) ? setAsking(true) : close());
-  return { close: ask, view: <DiscardQuestion asking={asking} setAsking={setAsking} leave={close} /> };
+  const ask = () =>
+    visible && changed(start, now) ? setAsking(true) : close();
+  return {
+    close: ask,
+    view: (
+      <DiscardQuestion asking={asking} setAsking={setAsking} leave={close} />
+    ),
+  };
 }
 
-function DiscardQuestion({ asking, setAsking, leave }: { asking: boolean; setAsking: (a: boolean) => void; leave: () => void }) {
+function DiscardQuestion({
+  asking,
+  setAsking,
+  leave,
+}: {
+  asking: boolean;
+  setAsking: (a: boolean) => void;
+  leave: () => void;
+}) {
   const c = useColours();
   return (
-    <Sheet visible={asking} title="Discard your changes?" onClose={() => setAsking(false)}>
-      <Text style={[parts.body, { color: c.fg }]}>What you changed on this form has not been saved.</Text>
+    <Sheet
+      visible={asking}
+      title="Discard your changes?"
+      onClose={() => setAsking(false)}
+    >
+      <Text style={[parts.body, { color: c.fg }]}>
+        What you changed on this form has not been saved.
+      </Text>
       <View style={{ gap: space.s2 }}>
         <Button primary label="Keep editing" onPress={() => setAsking(false)} />
         <Button

@@ -98,7 +98,9 @@ export interface WriteOffRecord {
   entryId: string;
 }
 
-export function initialWorld(customers: readonly string[] = ["c1", "c2", "c3"]): World {
+export function initialWorld(
+  customers: readonly string[] = ["c1", "c2", "c3"],
+): World {
   return {
     journal: emptyJournal,
     day: 0,
@@ -107,7 +109,9 @@ export function initialWorld(customers: readonly string[] = ["c1", "c2", "c3"]):
     payments: [],
     refunds: [],
     writeOffs: [],
-    held: Object.fromEntries(customers.map((c) => [c, { deposits: 0, credit: 0 }])),
+    held: Object.fromEntries(
+      customers.map((c) => [c, { deposits: 0, credit: 0 }]),
+    ),
     openingCredit: 0,
   };
 }
@@ -122,7 +126,11 @@ export function accountingDate(world: World): string {
 }
 
 /** The id, dates and source for the next entry posted in this world. */
-export function entryMeta(world: World, kind: string, sourceId: string): Omit<EntryInput, "lines"> {
+export function entryMeta(
+  world: World,
+  kind: string,
+  sourceId: string,
+): Omit<EntryInput, "lines"> {
   const date = accountingDate(world);
   return {
     id: `e${world.journal.length + 1}`,
@@ -133,7 +141,9 @@ export function entryMeta(world: World, kind: string, sourceId: string): Omit<En
 }
 
 export function invoiceBalance(invoice: InvoiceRecord): Cents {
-  return invoice.active ? invoice.total - invoice.applied - invoice.writtenOff : 0;
+  return invoice.active
+    ? invoice.total - invoice.applied - invoice.writtenOff
+    : 0;
 }
 
 /** Each Customer's balances worked out from the Documents, never from the ledger. */
@@ -154,15 +164,30 @@ export function documentBalances(world: World): Map<string, CustomerBalances> {
 
 /** Valid Payments - valid Refunds. */
 export function netMoneyReceived(world: World): Cents {
-  const paid = world.payments.filter((p) => p.active).reduce((s, p) => s + p.amount, 0);
-  const refunded = world.refunds.filter((r) => r.active).reduce((s, r) => s + r.amount, 0);
+  const paid = world.payments
+    .filter((p) => p.active)
+    .reduce((s, p) => s + p.amount, 0);
+  const refunded = world.refunds
+    .filter((r) => r.active)
+    .reduce((s, r) => s + r.amount, 0);
   return paid - refunded;
 }
 
-export function replaceById<T extends { id: string }>(list: readonly T[], id: string, change: Partial<T>): T[] {
+export function replaceById<T extends { id: string }>(
+  list: readonly T[],
+  id: string,
+  change: Partial<T>,
+): T[] {
   return list.map((item) => (item.id === id ? { ...item, ...change } : item));
 }
 
-export function withHeld(world: World, customerId: string, change: Partial<Held>): World["held"] {
-  return { ...world.held, [customerId]: { ...world.held[customerId]!, ...change } };
+export function withHeld(
+  world: World,
+  customerId: string,
+  change: Partial<Held>,
+): World["held"] {
+  return {
+    ...world.held,
+    [customerId]: { ...world.held[customerId]!, ...change },
+  };
 }

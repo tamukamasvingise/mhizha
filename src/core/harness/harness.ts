@@ -36,7 +36,11 @@ export interface HarnessEvent {
 }
 
 function isRefusal(error: unknown): boolean {
-  return error instanceof Refused || error instanceof LedgerError || error instanceof MoneyError;
+  return (
+    error instanceof Refused ||
+    error instanceof LedgerError ||
+    error instanceof MoneyError
+  );
 }
 
 /**
@@ -50,12 +54,19 @@ export function runSequences(options: {
   maxSteps?: number;
   start?: () => World;
 }): void {
-  const { events, rules = RULES, numRuns = 200, maxSteps = 30, start = () => initialWorld() } = options;
+  const {
+    events,
+    rules = RULES,
+    numRuns = 200,
+    maxSteps = 30,
+    start = () => initialWorld(),
+  } = options;
   const details = fc.check(
     fc.property(fc.gen(), (g) => {
       const pick: Pick = {
         int: (min, max) => g(fc.integer, { min, max }),
-        oneOf: (items) => items[g(fc.integer, { min: 0, max: items.length - 1 })]!,
+        oneOf: (items) =>
+          items[g(fc.integer, { min: 0, max: items.length - 1 })]!,
         chance: (percent) => g(fc.integer, { min: 1, max: 100 }) <= percent,
       };
       let world = start();
@@ -75,10 +86,14 @@ export function runSequences(options: {
         }
         history.push(`${refused ? "refused: " : ""}${step.describe}`);
         const problems = rules.flatMap((rule) =>
-          rule.check({ before: world, after, refused, snapshot }).map((p) => `${rule.name}: ${p}`),
+          rule
+            .check({ before: world, after, refused, snapshot })
+            .map((p) => `${rule.name}: ${p}`),
         );
         if (problems.length) {
-          throw new Error(`${problems.join("\n")}\nSteps:\n  ${history.join("\n  ")}`);
+          throw new Error(
+            `${problems.join("\n")}\nSteps:\n  ${history.join("\n  ")}`,
+          );
         }
         world = after;
       }
@@ -86,7 +101,10 @@ export function runSequences(options: {
     { numRuns },
   );
   if (details.failed) {
-    const reason = details.errorInstance instanceof Error ? details.errorInstance.message : String(details.errorInstance);
+    const reason =
+      details.errorInstance instanceof Error
+        ? details.errorInstance.message
+        : String(details.errorInstance);
     throw new Error(`${reason}
 
 fast-check: seed ${details.seed}, path ${details.counterexamplePath}`);

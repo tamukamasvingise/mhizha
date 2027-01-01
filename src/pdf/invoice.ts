@@ -3,15 +3,22 @@
 // the app lays out the pages itself: every block gets the height planned here,
 // later pages get a short "continued" header, and every page is written out
 // with its own footer and "Page n of N".
-import { discountLabel, formatQuantity, formatUsd, type Cents, type Discount, type Thousandths } from '../core';
-import { shortDate } from '../dates';
-import type { BusinessDetails, FontName } from '../setup/store';
-import { addressLine } from '../people/address';
-import { phonesLine } from '../people/phones';
-import type { Signer } from '../setup/user';
-import { textColourFor } from '../setup/colour';
-import type { FontFiles } from './fonts';
-import { lineCount, type TextStyle } from './measure';
+import {
+  discountLabel,
+  formatQuantity,
+  formatUsd,
+  type Cents,
+  type Discount,
+  type Thousandths,
+} from "../core";
+import { shortDate } from "../dates";
+import type { BusinessDetails, FontName } from "../setup/store";
+import { addressLine } from "../people/address";
+import { phonesLine } from "../people/phones";
+import type { Signer } from "../setup/user";
+import { textColourFor } from "../setup/colour";
+import type { FontFiles } from "./fonts";
+import { lineCount, type TextStyle } from "./measure";
 
 /** What only a Quotation prints: its Revision line and its terms. Values already in words. */
 export type QuotationTerms = {
@@ -26,14 +33,18 @@ export type QuotationTerms = {
 };
 
 /** What the CANCELLED stamp on every page of a Cancelled Document's copy says. */
-export type CancelledMark = { date: string; reason: string; replacedBy: string | null };
+export type CancelledMark = {
+  date: string;
+  reason: string;
+  replacedBy: string | null;
+};
 
 /**
  * The CANCELLED stamp, laid over the page like the DRAFT one, so it never
  * moves anything or adds a page: the date, the reason and any replacement.
  */
 export function cancelledStamp(m: CancelledMark): string {
-  const detail = `${shortDate(m.date)} · ${m.reason.trim().replace(/[.]?$/, '.')}${m.replacedBy ? ` Replaced by ${m.replacedBy}.` : ''}`;
+  const detail = `${shortDate(m.date)} · ${m.reason.trim().replace(/[.]?$/, ".")}${m.replacedBy ? ` Replaced by ${m.replacedBy}.` : ""}`;
   return `<div class="stamp cancelled">CANCELLED<small>${esc(detail)}</small></div>`;
 }
 
@@ -50,10 +61,21 @@ export type InvoicePrint = {
   quotationRef: string;
   orderNo: string;
   business: BusinessDetails;
-  customer: { name: string; address: string; phones: readonly string[]; email: string };
+  customer: {
+    name: string;
+    address: string;
+    phones: readonly string[];
+    email: string;
+  };
   site: { nameAndAddress: string; contact: string };
   job: string;
-  lines: readonly { description: string; quantity: Thousandths; unit: string; unitPrice: Cents; amount: Cents }[];
+  lines: readonly {
+    description: string;
+    quantity: Thousandths;
+    unit: string;
+    unitPrice: Cents;
+    amount: Cents;
+  }[];
   subtotal: Cents;
   discount: Cents;
   discountKind: Discount | null;
@@ -71,13 +93,18 @@ export type InvoicePrint = {
 };
 
 /** "Re-entered on 3 Dec 2026 after a restore." */
-export const reenteredLine = (date: string) => `Re-entered on ${shortDate(date)} after a restore.`;
+export const reenteredLine = (date: string) =>
+  `Re-entered on ${shortDate(date)} after a restore.`;
 
-const WORD = (p: InvoicePrint) => (p.quotation ? 'QUOTATION' : 'INVOICE');
-const footLabel = (p: InvoicePrint) => `${WORD(p)} ${p.number ?? 'DRAFT'}`;
+const WORD = (p: InvoicePrint) => (p.quotation ? "QUOTATION" : "INVOICE");
+const footLabel = (p: InvoicePrint) => `${WORD(p)} ${p.number ?? "DRAFT"}`;
 
 /** Pictures as data: URIs (the page is loaded with no address to fetch from), and the font files to embed (null: the phone's own fonts). */
-export type PrintAssets = { logo: string | null; signature: string | null; fonts: FontFiles | null };
+export type PrintAssets = {
+  logo: string | null;
+  signature: string | null;
+  fonts: FontFiles | null;
+};
 
 // --- Page geometry, in points (A4 is 595 x 842; pages are 841 high so rounding never adds a blank one) ---
 
@@ -115,48 +142,85 @@ const SIG_LINE = 11;
 const LOGO = 45;
 
 /** The measures other Document pages (Receipt, Refund) share with this one. */
-export const LAYOUT = { W, H, SLACK, ROW_LH, ROW_PAD, RULE, THICK, CELL_X, TABLE_HEAD, CONTINUED, SHORT_HEAD } as const;
+export const LAYOUT = {
+  W,
+  H,
+  SLACK,
+  ROW_LH,
+  ROW_PAD,
+  RULE,
+  THICK,
+  CELL_X,
+  TABLE_HEAD,
+  CONTINUED,
+  SHORT_HEAD,
+} as const;
 
-export const style = (font: FontName, size: number, more: Partial<TextStyle> = {}): TextStyle => ({ font, size, ...more });
+export const style = (
+  font: FontName,
+  size: number,
+  more: Partial<TextStyle> = {},
+): TextStyle => ({ font, size, ...more });
 
-export const usd = (c: Cents) => formatUsd(c).replace('US$', '');
+export const usd = (c: Cents) => formatUsd(c).replace("US$", "");
 
 export function esc(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /** The Business's own address on one line; its own Country never prints. */
-const addressText = (a: BusinessDetails['address']) => addressLine(a, a.country);
+const addressText = (a: BusinessDetails["address"]) =>
+  addressLine(a, a.country);
 
 export type Kv = [string, string];
-export const filled = (rows: Kv[]) => rows.filter(([, v]) => v.trim() !== '');
+export const filled = (rows: Kv[]) => rows.filter(([, v]) => v.trim() !== "");
 
 // --- The blocks, each with the height it is given ---
 
 export type Block = { html: string; height: number };
 
-export function letterhead(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): Block {
+export function letterhead(
+  p: Pick<InvoicePrint, "business">,
+  a: PrintAssets,
+): Block {
   const b = p.business;
   const f = b.font;
   const ta = b.tradingAs.trim();
   const nameW = W - (a.logo ? LOGO + 11 : 0);
   const nameLines = Math.max(1, lineCount(b.name, nameW, style(f, 22)));
   const row = Math.max(a.logo ? LOGO : 0, nameLines * 26 + 4);
-  const contact = [phonesLine(b.phones), addressText(b.address), b.email.trim()].filter(Boolean);
-  const contactLines = lineCount(contact.join(' ◆ '), W, style(f, 9));
-  const height = (ta ? 12 : 0) + 8 + row + 5 + (contactLines ? 2 + contactLines * 12 : 0) + 8 + THICK;
+  const contact = [
+    phonesLine(b.phones),
+    addressText(b.address),
+    b.email.trim(),
+  ].filter(Boolean);
+  const contactLines = lineCount(contact.join(" ◆ "), W, style(f, 9));
+  const height =
+    (ta ? 12 : 0) +
+    8 +
+    row +
+    5 +
+    (contactLines ? 2 + contactLines * 12 : 0) +
+    8 +
+    THICK;
   const html =
     `<header class="lh" data-h="${height}">` +
-    (ta ? `<div class="ta">${esc(ta)}</div>` : '') +
-    `<div class="brand" data-h="${row}">${a.logo ? `<img class="logo" src="${a.logo}" alt="">` : ''}<b>${esc(b.name)}</b></div>` +
-    (contactLines ? `<div class="contact">${contact.map(esc).join(' <i class="dot"></i> ')}</div>` : '') +
+    (ta ? `<div class="ta">${esc(ta)}</div>` : "") +
+    `<div class="brand" data-h="${row}">${a.logo ? `<img class="logo" src="${a.logo}" alt="">` : ""}<b>${esc(b.name)}</b></div>` +
+    (contactLines
+      ? `<div class="contact">${contact.map(esc).join(' <i class="dot"></i> ')}</div>`
+      : "") +
     `</header>`;
   return { html, height };
 }
 
 function shortHeader(p: InvoicePrint): Block {
   return {
-    html: `<header class="lh-small" style="height:${SHORT_HEAD}pt"><b>${esc(p.business.name)}</b><span>${WORD(p)} ${esc(p.number ?? 'DRAFT')} · continued</span></header>`,
+    html: `<header class="lh-small" style="height:${SHORT_HEAD}pt"><b>${esc(p.business.name)}</b><span>${WORD(p)} ${esc(p.number ?? "DRAFT")} · continued</span></header>`,
     height: SHORT_HEAD,
   };
 }
@@ -166,55 +230,63 @@ function titleBlock(p: InvoicePrint): Block {
   const meta = filled(
     q
       ? [
-          ['Quotation No.', p.number ?? ''],
-          ['Date', shortDate(p.issueDate)],
-          ['Valid until', shortDate(q.validUntil)],
+          ["Quotation No.", p.number ?? ""],
+          ["Date", shortDate(p.issueDate)],
+          ["Valid until", shortDate(q.validUntil)],
         ]
       : [
-          ['Invoice No.', p.number ?? ''],
-          ['Date', shortDate(p.issueDate)],
-          ['Due date', shortDate(p.dueDate)],
-          ['Quotation ref.', p.quotationRef],
+          ["Invoice No.", p.number ?? ""],
+          ["Date", shortDate(p.issueDate)],
+          ["Due date", shortDate(p.dueDate)],
+          ["Quotation ref.", p.quotationRef],
         ],
   );
-  const subs = [p.number === null ? 'Draft, not issued' : '', q?.revisionLine ?? '', p.reentered ? reenteredLine(p.reentered) : ''].filter(Boolean);
-  const sub = subs.join('<br>');
+  const subs = [
+    p.number === null ? "Draft, not issued" : "",
+    q?.revisionLine ?? "",
+    p.reentered ? reenteredLine(p.reentered) : "",
+  ].filter(Boolean);
+  const sub = subs.join("<br>");
   const left = 34 + subs.length * 18;
   const inner = Math.max(left, meta.length * 17);
   const html =
-    `<div class="title" data-h="${inner}"><h1>${WORD(p)}${sub ? `<small>${subs.map(esc).join('<br>')}</small>` : ''}</h1>` +
-    `<table class="meta">${meta.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
+    `<div class="title" data-h="${inner}"><h1>${WORD(p)}${sub ? `<small>${subs.map(esc).join("<br>")}</small>` : ""}</h1>` +
+    `<table class="meta">${meta.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>`;
   return { html, height: 16 + inner + 14 };
 }
 
 export function kvHeight(rows: Kv[], valueW: number, f: FontName): number {
   if (rows.length === 0) return 0;
-  const lines = rows.reduce((n, [, v]) => n + Math.max(1, lineCount(v, valueW, style(f, 9.5))), 0);
+  const lines = rows.reduce(
+    (n, [, v]) => n + Math.max(1, lineCount(v, valueW, style(f, 9.5))),
+    0,
+  );
   return lines * ROW_LH + (rows.length - 1) * KV_GAP;
 }
 
-export const kv = (rows: Kv[], cls = 'kv') =>
-  `<div class="${cls}">${rows.map(([k, v]) => `<span>${k}</span><div>${esc(v)}</div>`).join('')}</div>`;
+export const kv = (rows: Kv[], cls = "kv") =>
+  `<div class="${cls}">${rows.map(([k, v]) => `<span>${k}</span><div>${esc(v)}</div>`).join("")}</div>`;
 
 function parties(p: InvoicePrint): Block {
   const f = p.business.font;
   const who = filled([
-    ['Name', p.customer.name],
-    ['Address', p.customer.address],
-    ['Phone', p.customer.phones.join(' · ')],
-    ['Email', p.customer.email],
+    ["Name", p.customer.name],
+    ["Address", p.customer.address],
+    ["Phone", p.customer.phones.join(" · ")],
+    ["Email", p.customer.email],
   ]);
   const where = filled([
-    ['Site', p.site.nameAndAddress],
-    ['Job', p.job],
-    ['Contact', p.site.contact],
-    ['Order No.', p.orderNo],
+    ["Site", p.site.nameAndAddress],
+    ["Job", p.job],
+    ["Contact", p.site.contact],
+    ["Order No.", p.orderNo],
   ]);
   const valueW = PARTY_W - KV_LABEL;
-  const inner = 19 + Math.max(kvHeight(who, valueW, f), kvHeight(where, valueW, f));
+  const inner =
+    19 + Math.max(kvHeight(who, valueW, f), kvHeight(where, valueW, f));
   const html =
     `<div class="parties" data-h="${inner}">` +
-    `<div><h2>${p.quotation ? 'Quotation for' : 'Invoice to'}</h2>${kv(who)}</div><div><h2>${p.quotation ? 'Site / Job' : 'Job / Site'}</h2>${kv(where)}</div></div>`;
+    `<div><h2>${p.quotation ? "Quotation for" : "Invoice to"}</h2>${kv(who)}</div><div><h2>${p.quotation ? "Site / Job" : "Job / Site"}</h2>${kv(where)}</div></div>`;
   return { html, height: inner + 14 };
 }
 
@@ -225,13 +297,17 @@ const TABLE_TOP =
 function lineRow(p: InvoicePrint, i: number): Block {
   const l = p.lines[i]!;
   const f = p.business.font;
-  const qty = `${formatQuantity(l.quantity)}${l.unit ? ` ${l.unit}` : ''}`;
-  const lines = Math.max(1, lineCount(l.description, DESC_W, style(f, 9.5)), lineCount(qty, QTY_W, style(f, 9.5)));
+  const qty = `${formatQuantity(l.quantity)}${l.unit ? ` ${l.unit}` : ""}`;
+  const lines = Math.max(
+    1,
+    lineCount(l.description, DESC_W, style(f, 9.5)),
+    lineCount(qty, QTY_W, style(f, 9.5)),
+  );
   // One point more: the smaller unit text can push the line a little taller.
   const height = 2 * ROW_PAD + lines * ROW_LH + RULE + 1;
   const html =
     `<tr data-h="${height}"><td class="n">${i + 1}</td><td>${esc(l.description)}</td>` +
-    `<td class="q">${esc(formatQuantity(l.quantity))}${l.unit ? ` <span class="u">${esc(l.unit)}</span>` : ''}</td>` +
+    `<td class="q">${esc(formatQuantity(l.quantity))}${l.unit ? ` <span class="u">${esc(l.unit)}</span>` : ""}</td>` +
     `<td class="m">${usd(l.unitPrice)}</td><td class="m">${usd(l.amount)}</td></tr>`;
   return { html, height };
 }
@@ -243,41 +319,52 @@ function afterTable(p: InvoicePrint): Block {
   const pay = filled(
     q
       ? [
-          ['Validity', q.validity],
-          ['Deposit', q.deposit],
-          ['Lead time', q.leadTime],
+          ["Validity", q.validity],
+          ["Deposit", q.deposit],
+          ["Lead time", q.leadTime],
         ]
       : [
-          ['Bank', b.bankName],
-          ['Account name', b.accountName],
-          ['Account No.', b.accountNumber],
-          ['Branch', b.branch],
-          ['Mobile money', b.mobileMoney],
+          ["Bank", b.bankName],
+          ["Account name", b.accountName],
+          ["Account No.", b.accountNumber],
+          ["Branch", b.branch],
+          ["Mobile money", b.mobileMoney],
         ],
   );
   const left = pay.length ? 15 + kvHeight(pay, AFTER_LEFT - PAY_LABEL, f) : 0;
-  const rows: [string, string, string?][] = [['Subtotal', formatUsd(p.subtotal)]];
-  if (p.discount > 0 && p.discountKind) rows.push([discountLabel(p.discountKind), formatUsd(-p.discount)]);
+  const rows: [string, string, string?][] = [
+    ["Subtotal", formatUsd(p.subtotal)],
+  ];
+  if (p.discount > 0 && p.discountKind)
+    rows.push([discountLabel(p.discountKind), formatUsd(-p.discount)]);
   // Version 1 charges no VAT: an Invoice prints the row blank, never 0.00; a Quotation has none.
-  if (!q) rows.push(['VAT', '', 'vat']);
+  if (!q) rows.push(["VAT", "", "vat"]);
   const applied = q ? [] : (p.depositsApplied ?? []);
-  rows.push(['Total', formatUsd(p.total), applied.length ? undefined : 'big']);
+  rows.push(["Total", formatUsd(p.total), applied.length ? undefined : "big"]);
   if (applied.length) {
     for (const x of applied) rows.push([x.label, formatUsd(x.amount)]);
     const due = p.total - applied.reduce((n, x) => n + x.amount, 0);
-    rows.push(['Balance due', formatUsd(due), 'big']);
+    rows.push(["Balance due", formatUsd(due), "big"]);
   }
   const words = `Total: ${p.sumInWords}`;
   const wordLines = lineCount(words, AFTER_RIGHT, style(f, 9));
-  const right = rows.reduce((n, r) => n + (r[2] === 'big' ? BIG_ROW : TOTAL_ROW), 0) + 8 + wordLines * 12;
+  const right =
+    rows.reduce((n, r) => n + (r[2] === "big" ? BIG_ROW : TOTAL_ROW), 0) +
+    8 +
+    wordLines * 12;
   const inner = Math.max(left, right);
   const html =
     `<div class="after" data-h="${inner}"><div>` +
-    (pay.length ? `<div class="sec">${q ? 'Terms' : 'Payment details'}</div>${kv(pay, 'kv pay')}` : '') +
+    (pay.length
+      ? `<div class="sec">${q ? "Terms" : "Payment details"}</div>${kv(pay, "kv pay")}`
+      : "") +
     `</div><div><table class="totals">` +
     rows
-      .map(([k, v, cls]) => `<tr${cls ? ` class="${cls}"` : ''} data-h="${cls === 'big' ? BIG_ROW : TOTAL_ROW}"><td>${esc(k)}</td><td>${esc(v)}</td></tr>`)
-      .join('') +
+      .map(
+        ([k, v, cls]) =>
+          `<tr${cls ? ` class="${cls}"` : ""} data-h="${cls === "big" ? BIG_ROW : TOTAL_ROW}"><td>${esc(k)}</td><td>${esc(v)}</td></tr>`,
+      )
+      .join("") +
     `</table><div class="words">${esc(words)}</div></div></div>`;
   return { html, height: 14 + inner };
 }
@@ -286,32 +373,47 @@ function afterTable(p: InvoicePrint): Block {
  * A signature section: its label, the signature over the line, then the
  * signer's name and position (left out when empty). No phone or contact line.
  */
-export function signature(a: PrintAssets, label: string, by: Signer | null | undefined): Block {
-  const under = [by?.name.trim() ?? '', by?.position.trim() ?? ''].filter(Boolean);
+export function signature(
+  a: PrintAssets,
+  label: string,
+  by: Signer | null | undefined,
+): Block {
+  const under = [by?.name.trim() ?? "", by?.position.trim() ?? ""].filter(
+    Boolean,
+  );
   const height = SIGNATURE + under.length * SIG_LINE;
   return {
     html:
       `<div class="sig" style="height:${height}pt"><div><span class="lab">${esc(label)}</span>` +
-      `<span class="pic">${a.signature ? `<img src="${a.signature}" alt="">` : ''}</span>` +
-      under.map((t, i) => (i === 0 ? `<b>${esc(t)}</b>` : `<span>${esc(t)}</span>`)).join('') +
+      `<span class="pic">${a.signature ? `<img src="${a.signature}" alt="">` : ""}</span>` +
+      under
+        .map((t, i) =>
+          i === 0 ? `<b>${esc(t)}</b>` : `<span>${esc(t)}</span>`,
+        )
+        .join("") +
       `</div></div>`,
     height,
   };
 }
 
 export function footer(
-  p: Pick<InvoicePrint, 'business' | 'number'>,
+  p: Pick<InvoicePrint, "business" | "number">,
   page: number,
   pages: number,
   label: string,
 ): { html: string; height: number } {
   const what = p.business.whatWeDo.trim();
-  const whatLines = Math.min(2, lineCount(what, W, style(p.business.font, 8.5)));
+  const whatLines = Math.min(
+    2,
+    lineCount(what, W, style(p.business.font, 8.5)),
+  );
   const box = THICK + 6 + (whatLines ? whatLines * 11 + 4 : 0) + 10;
   return {
     html:
       `<footer class="foot" data-h="${box}">` +
-      (whatLines ? `<div class="what" style="height:${whatLines * 11}pt">${esc(what)}</div>` : '') +
+      (whatLines
+        ? `<div class="what" style="height:${whatLines * 11}pt">${esc(what)}</div>`
+        : "") +
       `<div class="pg"><span>${esc(label)}</span><span>Page ${page} of ${pages}</span></div></footer>`,
     height: 11 + box,
   };
@@ -322,9 +424,10 @@ export function footer(
 /** Which lines go on each page; the totals and signature follow the last line on the last page. */
 export function planPages(p: InvoicePrint, a: PrintAssets): number[][] {
   const room = H - footer(p, 1, 1, footLabel(p)).height - SLACK;
-  const firstHead = letterhead(p, a).height + titleBlock(p).height + parties(p).height;
+  const firstHead =
+    letterhead(p, a).height + titleBlock(p).height + parties(p).height;
   const laterHead = SHORT_HEAD;
-  const tail = afterTable(p).height + signature(a, '', p.signedBy).height;
+  const tail = afterTable(p).height + signature(a, "", p.signedBy).height;
   const heights = p.lines.map((_, i) => lineRow(p, i).height);
 
   const pages: number[][] = [];
@@ -352,21 +455,25 @@ export function planPages(p: InvoicePrint, a: PrintAssets): number[][] {
 // --- The page ---
 
 function fontCss(font: FontName, embed: boolean): string {
-  const fallback = font === 'Source Serif 4' ? 'Georgia, serif' : 'Arial, sans-serif';
+  const fallback =
+    font === "Source Serif 4" ? "Georgia, serif" : "Arial, sans-serif";
   if (!embed) return `--font:${fallback}`;
   return `--font:"Doc", ${fallback}`;
 }
 
 function fontFaces(files: FontFiles): string {
   return ([400, 600, 700] as const)
-    .map((w) => `@font-face{font-family:"Doc";font-weight:${w};font-style:normal;src:url(data:font/woff2;base64,${files[w]}) format("woff2")}`)
-    .join('');
+    .map(
+      (w) =>
+        `@font-face{font-family:"Doc";font-weight:${w};font-style:normal;src:url(data:font/woff2;base64,${files[w]}) format("woff2")}`,
+    )
+    .join("");
 }
 
-export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
+export function css(p: Pick<InvoicePrint, "business">, a: PrintAssets): string {
   const accent = p.business.brandColour;
   return (
-    (a.fonts ? fontFaces(a.fonts) : '') +
+    (a.fonts ? fontFaces(a.fonts) : "") +
     `:root{--ink:#1e2433;--muted:#5b6270;--rule:#c9ccd3;--accent:${accent};--accent-text:${textColourFor(accent)};${fontCss(p.business.font, a.fonts !== null)}}` +
     `@page{size:${PAGE.width}pt 842pt;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}` +
     `body{font-family:var(--font);color:var(--ink);font-size:10pt;line-height:13.5pt;-webkit-print-color-adjust:exact}` +
@@ -427,28 +534,51 @@ export function css(p: Pick<InvoicePrint, 'business'>, a: PrintAssets): string {
 }
 
 /** The whole Invoice or Quotation as one HTML page for expo-print (or the Draft preview), and how many A4 pages it has. */
-export function invoiceHtml(p: InvoicePrint, a: PrintAssets): { html: string; pages: number } {
+export function invoiceHtml(
+  p: InvoicePrint,
+  a: PrintAssets,
+): { html: string; pages: number } {
   const plan = planPages(p, a);
   const total = plan.length;
-  const tail = afterTable(p).html + signature(a, p.quotation ? 'Prepared by' : 'Authorised signature', p.signedBy).html;
-  const watermark = p.business.watermark && a.logo ? `<img class="wm" src="${a.logo}" alt="">` : '';
-  const stamp = p.number === null ? '<div class="stamp">DRAFT</div>' : p.cancelled ? cancelledStamp(p.cancelled) : '';
+  const tail =
+    afterTable(p).html +
+    signature(
+      a,
+      p.quotation ? "Prepared by" : "Authorised signature",
+      p.signedBy,
+    ).html;
+  const watermark =
+    p.business.watermark && a.logo
+      ? `<img class="wm" src="${a.logo}" alt="">`
+      : "";
+  const stamp =
+    p.number === null
+      ? '<div class="stamp">DRAFT</div>'
+      : p.cancelled
+        ? cancelledStamp(p.cancelled)
+        : "";
   const sections = plan.map((rows, i) => {
     const first = i === 0;
     const last = i === total - 1;
-    let body = first ? letterhead(p, a).html + titleBlock(p).html + parties(p).html : shortHeader(p).html;
-    if (rows.length > 0 || (first && p.lines.length === 0)) body += TABLE_TOP + rows.map((r) => lineRow(p, r).html).join('') + '</tbody></table>';
+    let body = first
+      ? letterhead(p, a).html + titleBlock(p).html + parties(p).html
+      : shortHeader(p).html;
+    if (rows.length > 0 || (first && p.lines.length === 0))
+      body +=
+        TABLE_TOP +
+        rows.map((r) => lineRow(p, r).html).join("") +
+        "</tbody></table>";
     if (!last) body += '<div class="cont">Continued on the next page</div>';
     else body += tail;
     return (
-      `<section class="page${last ? '' : ' more'}">${watermark}<div class="body">${body}</div>` +
+      `<section class="page${last ? "" : " more"}">${watermark}<div class="body">${body}</div>` +
       `${footer(p, i + 1, total, footLabel(p)).html}${stamp}</section>`
     );
   });
-  const title = p.number ?? (p.quotation ? 'Draft Quotation' : 'Draft Invoice');
+  const title = p.number ?? (p.quotation ? "Draft Quotation" : "Draft Invoice");
   const html =
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>` +
-    `<style>${css(p, a)}</style></head><body>${sections.join('')}</body></html>`;
+    `<style>${css(p, a)}</style></head><body>${sections.join("")}</body></html>`;
   return { html, pages: total };
 }
 
@@ -457,13 +587,21 @@ export function invoiceHtml(p: InvoicePrint, a: PrintAssets): { html: string; pa
  * page scaled to fit `width` pixels less `gap` each side, with `gap` between
  * pages, on the screen's own background.
  */
-export function screenHtml(html: string, width: number, gap: number, background: string): string {
+export function screenHtml(
+  html: string,
+  width: number,
+  gap: number,
+  background: string,
+): string {
   const pagePx = (PAGE.width * 4) / 3;
   const zoom = Math.max(0.1, (width - 2 * gap) / pagePx);
   return html
-    .replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">')
     .replace(
-      '</style>',
+      '<meta charset="utf-8">',
+      '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+    )
+    .replace(
+      "</style>",
       `html,body{background:${background}}body{padding:${gap / zoom}px 0}` +
         `.page{zoom:${zoom.toFixed(4)};margin:0 auto ${gap / zoom}px}</style>`,
     );

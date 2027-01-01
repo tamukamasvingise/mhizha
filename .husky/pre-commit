@@ -1,0 +1,2 @@
+pnpm exec lint-staged --max-arg-length 4000
+gitleaks git --pre-commit --redact --staged --verbose

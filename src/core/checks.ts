@@ -16,11 +16,18 @@ const CUSTOMER_ACCOUNTS = {
 } as const satisfies Record<keyof CustomerBalances, AccountCode>;
 
 /** A Customer's balances read from the ledger. */
-export function customerBalances(journal: Journal, customerId: string): CustomerBalances {
+export function customerBalances(
+  journal: Journal,
+  customerId: string,
+): CustomerBalances {
   return {
     owes: accountBalance(journal, CUSTOMER_ACCOUNTS.owes, { customerId }),
-    depositsHeld: accountBalance(journal, CUSTOMER_ACCOUNTS.depositsHeld, { customerId }),
-    creditHeld: accountBalance(journal, CUSTOMER_ACCOUNTS.creditHeld, { customerId }),
+    depositsHeld: accountBalance(journal, CUSTOMER_ACCOUNTS.depositsHeld, {
+      customerId,
+    }),
+    creditHeld: accountBalance(journal, CUSTOMER_ACCOUNTS.creditHeld, {
+      customerId,
+    }),
   };
 }
 
@@ -46,27 +53,40 @@ export function checkLedger(
       const account = ACCOUNTS[line.account];
       if (account?.perCustomer) {
         if (line.customerId === undefined) {
-          problems.push(`Entry ${entry.id}: a ${account.name} line names no Customer.`);
+          problems.push(
+            `Entry ${entry.id}: a ${account.name} line names no Customer.`,
+          );
         } else customers.add(line.customerId);
       }
     }
-    if (d !== c) problems.push(`Entry ${entry.id}: debits ${d} do not equal credits ${c}.`);
+    if (d !== c)
+      problems.push(
+        `Entry ${entry.id}: debits ${d} do not equal credits ${c}.`,
+      );
     debits += d;
     credits += c;
   }
-  if (debits !== credits) problems.push(`Ledger: debits ${debits} do not equal credits ${credits}.`);
+  if (debits !== credits)
+    problems.push(`Ledger: debits ${debits} do not equal credits ${credits}.`);
 
   if (expected) {
     for (const id of new Set([...customers, ...expected.keys()])) {
       const ledger = customerBalances(journal, id);
-      const want = expected.get(id) ?? { owes: 0, depositsHeld: 0, creditHeld: 0 };
-      const differences = (Object.keys(CUSTOMER_ACCOUNTS) as (keyof CustomerBalances)[])
+      const want = expected.get(id) ?? {
+        owes: 0,
+        depositsHeld: 0,
+        creditHeld: 0,
+      };
+      const differences = (
+        Object.keys(CUSTOMER_ACCOUNTS) as (keyof CustomerBalances)[]
+      )
         .filter((key) => ledger[key] !== want[key])
         .map(
           (key) =>
             `${ACCOUNTS[CUSTOMER_ACCOUNTS[key]].name} is ${ledger[key]} in the ledger but ${want[key]} from the Documents`,
         );
-      if (differences.length) problems.push(`Customer ${id}: ${differences.join("; ")}.`);
+      if (differences.length)
+        problems.push(`Customer ${id}: ${differences.join("; ")}.`);
     }
   }
   return problems;

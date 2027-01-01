@@ -1,10 +1,17 @@
-import { useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { Icon } from './Icon';
-import { Sheet, Tappable, styles as parts } from './parts';
-import { useColours } from './theme';
-import { lineHeight, radius, size, space, type } from './tokens';
-import { addedLine, emptyLine, rowProblem, sheetProblems, summaryLines, type DetailGroup } from './detailsSummary';
+import { useState, type ReactNode } from "react";
+import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { Icon } from "./Icon";
+import { Sheet, Tappable, styles as parts } from "./parts";
+import { useColours } from "./theme";
+import { lineHeight, radius, size, space, type } from "./tokens";
+import {
+  addedLine,
+  emptyLine,
+  rowProblem,
+  sheetProblems,
+  summaryLines,
+  type DetailGroup,
+} from "./detailsSummary";
 
 // The More details pattern (spec: The more-details pattern), used by every form:
 // its optional fields sit behind one row above the main button, which opens a
@@ -81,8 +88,19 @@ export function MoreDetailsRow({ more }: { more: MoreDetails }) {
   const lines = summaryLines(more.groups);
   const wrong = rowProblem(more.groups, more.problems);
   const folded = more.folded && lines.length > 0;
-  const grey = lines.length === 0 ? emptyLine(more.groups) : folded ? addedLine(more.groups) : null;
-  const said = ['More details', wrong ? `! ${wrong.text}` : null, ...(grey ? [grey] : lines)].filter(Boolean).join('. ');
+  const grey =
+    lines.length === 0
+      ? emptyLine(more.groups)
+      : folded
+        ? addedLine(more.groups)
+        : null;
+  const said = [
+    "More details",
+    wrong ? `! ${wrong.text}` : null,
+    ...(grey ? [grey] : lines),
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
     <View style={local.wrap}>
       <Tappable
@@ -91,17 +109,28 @@ export function MoreDetailsRow({ more }: { more: MoreDetails }) {
         onPress={more.show}
         style={({ pressed }) => [
           local.row,
-          { backgroundColor: pressed ? c.tint : c.surface, borderColor: wrong ? c.bad : c.line },
+          {
+            backgroundColor: pressed ? c.tint : c.surface,
+            borderColor: wrong ? c.bad : c.line,
+          },
         ]}
       >
         <View style={local.text}>
           <Text style={[local.title, { color: c.fg }]}>More details</Text>
-          {wrong ? <Text style={[parts.small, parts.problem, { color: c.bad }]}>{`! ${wrong.text}`}</Text> : null}
+          {wrong ? (
+            <Text
+              style={[parts.small, parts.problem, { color: c.bad }]}
+            >{`! ${wrong.text}`}</Text>
+          ) : null}
           {grey ? (
             <Text style={[parts.small, { color: c.label }]}>{grey}</Text>
           ) : (
             lines.map((l, i) => (
-              <Text key={i} numberOfLines={1} style={[parts.small, { color: c.fg }]}>
+              <Text
+                key={i}
+                numberOfLines={1}
+                style={[parts.small, { color: c.fg }]}
+              >
                 {l}
               </Text>
             ))
@@ -110,8 +139,16 @@ export function MoreDetailsRow({ more }: { more: MoreDetails }) {
         <Icon name="next" colour={c.label} px={size.iconS} />
       </Tappable>
       {lines.length > 0 && !folded ? (
-        <Tappable accessibilityRole="button" onPress={more.fold} style={local.fewer}>
-          <Text style={[parts.small, parts.strong, local.link, { color: c.fg }]}>Fewer details</Text>
+        <Tappable
+          accessibilityRole="button"
+          onPress={more.fold}
+          style={local.fewer}
+        >
+          <Text
+            style={[parts.small, parts.strong, local.link, { color: c.fg }]}
+          >
+            Fewer details
+          </Text>
         </Tappable>
       ) : null}
     </View>
@@ -119,9 +156,20 @@ export function MoreDetailsRow({ more }: { more: MoreDetails }) {
 }
 
 /** The sheet of optional fields on a full-screen form, with Done at the bottom. */
-export function MoreDetailsSheet({ more, children }: { more: MoreDetails; children: ReactNode }) {
+export function MoreDetailsSheet({
+  more,
+  children,
+}: {
+  more: MoreDetails;
+  children: ReactNode;
+}) {
   return (
-    <Sheet visible={more.open} title="More details" onClose={more.close} action={{ label: 'Done', onPress: more.done }}>
+    <Sheet
+      visible={more.open}
+      title="More details"
+      onClose={more.close}
+      action={{ label: "Done", onPress: more.done }}
+    >
       {children}
     </Sheet>
   );
@@ -129,7 +177,12 @@ export function MoreDetailsSheet({ more, children }: { more: MoreDetails; childr
 
 /** On a form that is already a sheet: the props that turn it into its More details page, never a sheet on a sheet. */
 export function moreDetailsPage(more: MoreDetails) {
-  return { title: 'More details', onBack: more.close, onClose: more.close, action: { label: 'Done', onPress: more.done } };
+  return {
+    title: "More details",
+    onBack: more.close,
+    onClose: more.close,
+    action: { label: "Done", onPress: more.done },
+  };
 }
 
 const local = StyleSheet.create({
@@ -139,12 +192,20 @@ const local = StyleSheet.create({
     borderWidth: size.hairline,
     borderRadius: radius.r,
     padding: space.s3,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: space.s3,
   },
   text: { flex: 1, gap: space.s05 },
-  title: { fontSize: type.m, lineHeight: lineHeight(type.m), fontWeight: '600' },
-  fewer: { minHeight: size.touch, alignSelf: 'flex-start', justifyContent: 'center' },
-  link: { textDecorationLine: 'underline' },
+  title: {
+    fontSize: type.m,
+    lineHeight: lineHeight(type.m),
+    fontWeight: "600",
+  },
+  fewer: {
+    minHeight: size.touch,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  link: { textDecorationLine: "underline" },
 });

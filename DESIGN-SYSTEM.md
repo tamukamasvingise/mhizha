@@ -12,25 +12,25 @@ Expo SDK 58, React Native, TypeScript. Phone only, portrait. Styles are React Na
 
 ## Theme: one orange accent on greys
 
-| Token | Light | Dark | Used for |
-|---|---|---|---|
-| `page` | #F6F7F7 | #0A0A0A | screen background |
-| `surface` | #FFFFFF | #141416 | bars, lists, sheets, buttons |
-| `fg` | #18181B | #F4F4F5 | text |
-| `label` | #52525B | #A1A1AA | labels, secondary text, tab labels |
-| `line` | #E4E4E7 | #27272A | hairline dividers (decoration only) |
-| `input` | #71717A | #71717A | input and button borders |
-| `tint` | #F4F4F5 | #1C1C1F | pressed rows, quiet chips |
-| `primary` | #C2410C | #FB923C | the primary button, the New button |
-| `primaryPressed` | #9A3412 | #FDBA74 | the primary and New buttons while pressed |
-| `primaryFg` | #FFFFFF | #0A0A0A | text on `primary` |
-| `brand` | #C2410C | #FB923C | the Mhizha mark, step bars |
-| `sel` | #FFEDD5 | #431407 | current tab pill, selected items |
-| `selFg` | #9A3412 | #FED7AA | text and icon on `sel` |
-| `bad` | #B91C1C | #F87171 | errors, overdue amounts, Cancel |
-| `ring` | #C2410C | #FB923C | focus |
-| `scrim` | black 50% | black 60% | behind sheets |
-| `toast` / `toastFg` | #18181B / #F4F4F5 | #F4F4F5 / #0A0A0A | the toast |
+| Token               | Light             | Dark              | Used for                                  |
+| ------------------- | ----------------- | ----------------- | ----------------------------------------- |
+| `page`              | #F6F7F7           | #0A0A0A           | screen background                         |
+| `surface`           | #FFFFFF           | #141416           | bars, lists, sheets, buttons              |
+| `fg`                | #18181B           | #F4F4F5           | text                                      |
+| `label`             | #52525B           | #A1A1AA           | labels, secondary text, tab labels        |
+| `line`              | #E4E4E7           | #27272A           | hairline dividers (decoration only)       |
+| `input`             | #71717A           | #71717A           | input and button borders                  |
+| `tint`              | #F4F4F5           | #1C1C1F           | pressed rows, quiet chips                 |
+| `primary`           | #C2410C           | #FB923C           | the primary button, the New button        |
+| `primaryPressed`    | #9A3412           | #FDBA74           | the primary and New buttons while pressed |
+| `primaryFg`         | #FFFFFF           | #0A0A0A           | text on `primary`                         |
+| `brand`             | #C2410C           | #FB923C           | the Mhizha mark, step bars                |
+| `sel`               | #FFEDD5           | #431407           | current tab pill, selected items          |
+| `selFg`             | #9A3412           | #FED7AA           | text and icon on `sel`                    |
+| `bad`               | #B91C1C           | #F87171           | errors, overdue amounts, Cancel           |
+| `ring`              | #C2410C           | #FB923C           | focus                                     |
+| `scrim`             | black 50%         | black 60%         | behind sheets                             |
+| `toast` / `toastFg` | #18181B / #F4F4F5 | #F4F4F5 / #0A0A0A | the toast                                 |
 
 Colour rules:
 

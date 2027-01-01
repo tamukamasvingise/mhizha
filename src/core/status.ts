@@ -1,14 +1,21 @@
 import type { Cents } from "./money";
 
 /** An Issued Invoice's status. Always worked out, never stored. */
-export type InvoiceStatus = "unpaid" | "part-paid" | "paid" | "overdue" | "closed" | "cancelled";
+export type InvoiceStatus =
+  "unpaid" | "part-paid" | "paid" | "overdue" | "closed" | "cancelled";
 
 /**
  * Unpaid, Part-paid or Paid by the money applied; Overdue when past the due date with money
  * owing; Closed when a Write-off covers the rest; Cancelled once Cancelled. Dates are YYYY-MM-DD.
  */
 export function invoiceStatus(
-  invoice: { total: Cents; applied: Cents; writtenOff: Cents; dueDate: string; cancelled?: boolean },
+  invoice: {
+    total: Cents;
+    applied: Cents;
+    writtenOff: Cents;
+    dueDate: string;
+    cancelled?: boolean;
+  },
   today: string,
 ): InvoiceStatus {
   if (invoice.cancelled) return "cancelled";
@@ -19,7 +26,8 @@ export function invoiceStatus(
 }
 
 /** An Issued Quotation's status. Always worked out from the facts, never stored. */
-export type QuotationStatus = "issued" | "accepted" | "declined" | "expired" | "superseded" | "cancelled";
+export type QuotationStatus =
+  "issued" | "accepted" | "declined" | "expired" | "superseded" | "cancelled";
 
 /**
  * Cancelled, then Superseded (a later Revision is Issued), then the User's answer
@@ -27,7 +35,12 @@ export type QuotationStatus = "issued" | "accepted" | "declined" | "expired" | "
  * Expired locks nothing. Dates are YYYY-MM-DD.
  */
 export function quotationStatus(
-  q: { answer: "accepted" | "declined" | null; cancelled: boolean; superseded: boolean; validUntil: string },
+  q: {
+    answer: "accepted" | "declined" | null;
+    cancelled: boolean;
+    superseded: boolean;
+    validUntil: string;
+  },
   today: string,
 ): QuotationStatus {
   if (q.cancelled) return "cancelled";

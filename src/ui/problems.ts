@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
-import { problemsAfter, refusal, type Problems } from '../core';
+import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
+import { problemsAfter, refusal, type Problems } from "../core";
 
 export type AttemptOptions = {
   /** Only these fields' problems are cleared once saved; a refusal adds its problems to those shown. */
@@ -17,17 +17,29 @@ export type AttemptOptions = {
  * just the problems) to screen readers and returns false. `message` is all the
  * problems in one line.
  */
-export function useProblems(notDone: string | null = 'Not saved', initial: Problems = {}) {
+export function useProblems(
+  notDone: string | null = "Not saved",
+  initial: Problems = {},
+) {
   const [problems, setProblems] = useState<Problems>(initial);
   const attempt = (save: () => void, options: AttemptOptions = {}): boolean => {
     const { fields, quiet, refused } = options;
     const e = refusal(save);
     setProblems(problemsAfter(problems, e, fields));
     if (!e) return true;
-    if (!quiet) AccessibilityInfo.announceForAccessibility(notDone === null ? e.message : `${notDone}. ${e.message}`);
+    if (!quiet)
+      AccessibilityInfo.announceForAccessibility(
+        notDone === null ? e.message : `${notDone}. ${e.message}`,
+      );
     refused?.(e.problems);
     return false;
   };
-  const message = Object.values(problems).join(' ') || undefined;
-  return { problems, message, attempt, show: setProblems, clear: () => setProblems({}) };
+  const message = Object.values(problems).join(" ") || undefined;
+  return {
+    problems,
+    message,
+    attempt,
+    show: setProblems,
+    clear: () => setProblems({}),
+  };
 }

@@ -9,11 +9,11 @@
 // left of a lot is its amount less its live uses, so every use names the
 // Receipt the money came in on. Deposits stay with the Quotation's number
 // through its Revisions.
-import { postings, type Cents } from '../core';
-import type { Db } from '../db';
-import { postEntry } from '../ledger';
-import { appliedTo } from '../ledger/allocations';
-import { issueReceipt, type Reentry } from './receipts';
+import { postings, type Cents } from "../core";
+import type { Db } from "../db";
+import { postEntry } from "../ledger";
+import { appliedTo } from "../ledger/allocations";
+import { issueReceipt, type Reentry } from "./receipts";
 
 export type DepositLot = {
   /** The allocation that brought the Deposit in. */
@@ -49,11 +49,11 @@ export function depositLots(db: Db, quotationId: string): DepositLot[] {
   return db
     .all(
       `SELECT a.id, a.to_id, a.amount, e.accounting_date, d.printed_number,
-         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'deposit' AND u.from_id = a.id AND ${LIVE('u')}) AS used
+         (SELECT coalesce(sum(u.amount), 0) FROM allocation u WHERE u.from_kind = 'deposit' AND u.from_id = a.id AND ${LIVE("u")}) AS used
        FROM allocation a JOIN journal_entry e ON e.id = a.journal_entry_id
          LEFT JOIN payment p ON a.from_kind = 'payment' AND p.id = a.from_id LEFT JOIN document d ON d.id = p.receipt_id
        WHERE a.from_kind IN ('payment', 'opening-credit') AND a.to_kind = 'quotation'
-         AND a.to_id IN (${family.map(() => '?').join(', ')}) AND ${LIVE('a')}
+         AND a.to_id IN (${family.map(() => "?").join(", ")}) AND ${LIVE("a")}
        ORDER BY e.accounting_date, a.rowid`,
       family,
     )
@@ -77,16 +77,16 @@ export function takeLots(
   db: Db,
   quotationId: string,
   amount: Cents,
-  to: { kind: 'invoice' | 'credit' | 'refund'; id: string; entryId: string },
+  to: { kind: "invoice" | "credit" | "refund"; id: string; entryId: string },
 ) {
   let rest = amount;
   for (const lot of depositLots(db, quotationId)) {
     if (rest === 0) break;
     const take = Math.min(lot.left, rest);
     if (take <= 0) continue;
-    db.insert('allocation', {
+    db.insert("allocation", {
       journal_entry_id: to.entryId,
-      from_kind: 'deposit',
+      from_kind: "deposit",
       from_id: lot.id,
       to_kind: to.kind,
       to_id: to.id,
@@ -94,7 +94,8 @@ export function takeLots(
     });
     rest -= take;
   }
-  if (rest > 0) throw new Error(`Quotation ${quotationId} holds less Deposit than is used`);
+  if (rest > 0)
+    throw new Error(`Quotation ${quotationId} holds less Deposit than is used`);
 }
 
 /**
@@ -107,11 +108,19 @@ export function takeLots(
  */
 export function applyDeposit(
   db: Db,
-  a: { quotationId: string; invoiceId: string; amount: Cents; at: number; reentry?: Reentry },
+  a: {
+    quotationId: string;
+    invoiceId: string;
+    amount: Cents;
+    at: number;
+    reentry?: Reentry;
+  },
 ): string {
-  const inv = db.get('SELECT * FROM document WHERE id = ?', [a.invoiceId])!;
+  const inv = db.get("SELECT * FROM document WHERE id = ?", [a.invoiceId])!;
   const customerId = String(inv.customer_id);
-  const jobTitle = (JSON.parse(String(inv.frozen)) as { job: { title: string } }).job.title;
+  const jobTitle = (
+    JSON.parse(String(inv.frozen)) as { job: { title: string } }
+  ).job.title;
   const receipt = issueReceipt(db, {
     customerId,
     jobIds: [String(inv.job_id)],
@@ -123,11 +132,15 @@ export function applyDeposit(
   const entryId = postEntry(db, {
     accountingDate: String(inv.issue_date),
     recordedAt: new Date(a.at).toISOString(),
-    source: { kind: 'receipt', id: receipt.id },
-    lines: postings.applied({ customerId, from: 'deposit', amount: a.amount }),
+    source: { kind: "receipt", id: receipt.id },
+    lines: postings.applied({ customerId, from: "deposit", amount: a.amount }),
   });
-  takeLots(db, a.quotationId, a.amount, { kind: 'invoice', id: a.invoiceId, entryId });
-  db.insert('receipt_line', {
+  takeLots(db, a.quotationId, a.amount, {
+    kind: "invoice",
+    id: a.invoiceId,
+    entryId,
+  });
+  db.insert("receipt_line", {
     receipt_id: receipt.id,
     position: 1,
     invoice_id: a.invoiceId,
@@ -146,17 +159,29 @@ export function applyDeposit(
  * today: Deposits held / Credit held. Call inside the save that needs it.
  * Returns the amount moved; nothing is posted when none is held.
  */
-export function moveDepositToCredit(db: Db, quotationId: string, at: number, today: string): Cents {
+export function moveDepositToCredit(
+  db: Db,
+  quotationId: string,
+  at: number,
+  today: string,
+): Cents {
   const amount = depositHeld(db, quotationId);
   if (amount === 0) return 0;
-  const customerId = String(db.get('SELECT customer_id FROM document WHERE id = ?', [quotationId])!.customer_id);
+  const customerId = String(
+    db.get("SELECT customer_id FROM document WHERE id = ?", [quotationId])!
+      .customer_id,
+  );
   const entryId = postEntry(db, {
     accountingDate: today,
     recordedAt: new Date(at).toISOString(),
-    source: { kind: 'quotation', id: quotationId },
+    source: { kind: "quotation", id: quotationId },
     lines: postings.depositToCredit({ customerId, amount }),
   });
-  takeLots(db, quotationId, amount, { kind: 'credit', id: customerId, entryId });
+  takeLots(db, quotationId, amount, {
+    kind: "credit",
+    id: customerId,
+    entryId,
+  });
   return amount;
 }
 
@@ -165,7 +190,10 @@ export function moveDepositToCredit(db: Db, quotationId: string, at: number, tod
  * money Receipt the Deposit was paid on, or (number null) Credit held from an
  * Opening balance.
  */
-export function appliedFrom(db: Db, receiptId: string): { number: string | null; dateReceived: string }[] {
+export function appliedFrom(
+  db: Db,
+  receiptId: string,
+): { number: string | null; dateReceived: string }[] {
   return db
     .all(
       `SELECT DISTINCT d.printed_number, le.accounting_date, d.number FROM journal_entry e
@@ -176,7 +204,10 @@ export function appliedFrom(db: Db, receiptId: string): { number: string | null;
        ORDER BY le.accounting_date, d.number`,
       [receiptId],
     )
-    .map((r) => ({ number: r.printed_number == null ? null : String(r.printed_number), dateReceived: String(r.accounting_date) }));
+    .map((r) => ({
+      number: r.printed_number == null ? null : String(r.printed_number),
+      dateReceived: String(r.accounting_date),
+    }));
 }
 
 /**
@@ -189,10 +220,15 @@ export function depositsAppliedTo(
   invoiceId: string,
   /** Also those released at or after this time (UTC): what a Cancelled Invoice had applied when it was Cancelled. */
   releasedSince?: string,
-): { receiptNumber: string; amount: Cents; kind: 'deposit' | 'credit'; label: string }[] {
+): {
+  receiptNumber: string;
+  amount: Cents;
+  kind: "deposit" | "credit";
+  label: string;
+}[] {
   const live =
     releasedSince === undefined
-      ? LIVE('a')
+      ? LIVE("a")
       : `a.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM allocation r WHERE r.reverses_id = a.id AND r.created_at < ?)`;
   return db
     .all(
@@ -203,13 +239,14 @@ export function depositsAppliedTo(
       releasedSince === undefined ? [invoiceId] : [invoiceId, releasedSince],
     )
     .map((r) => {
-      const kind = r.from_kind === 'deposit' ? ('deposit' as const) : ('credit' as const);
+      const kind =
+        r.from_kind === "deposit" ? ("deposit" as const) : ("credit" as const);
       const receiptNumber = String(r.printed_number);
       return {
         receiptNumber,
         amount: Number(r.amount),
         kind,
-        label: `${kind === 'credit' ? 'Credit' : 'Deposit'} applied (${receiptNumber})`,
+        label: `${kind === "credit" ? "Credit" : "Deposit"} applied (${receiptNumber})`,
       };
     });
 }

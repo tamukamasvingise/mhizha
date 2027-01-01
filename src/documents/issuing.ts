@@ -1,22 +1,35 @@
 // Issuing a Draft, and reading an Issued Document back.
-import { formatUsd, invoiceStatus, issuableTotals, MoneyError, postings, sumInWords, type Cents, type Totals } from '../core';
-import type { Row } from '../db';
-import { lastRecordedAt, postEntry } from '../ledger';
-import { cancellationOf, writtenOff } from '../ledger/corrections';
-import { appliedTo } from '../ledger/allocations';
-import { applyCredit, creditHeld } from './credit';
-import type { Reentry } from './receipts';
-import { applyDeposit, depositHeld } from './deposits';
-import type { FrozenCopy } from '../pdf/frozen';
-import { InputError } from '../core';
-import { addDays, longDateTime, shortDate, TIME_ZONE, todayAt } from '../dates';
-import { businessDetails, paymentDueDays, quotationValidDays } from '../setup/store';
-import { DOCUMENT_TYPES, type DocumentType } from '../numbers';
-import { reentryProblems } from '../reentry/records';
-import { signer, SIGNATURE_NEEDED } from '../setup/user';
-import { discountOf, TAX_STATUS, type Rows } from './rows';
-import type { Drafts } from './drafts';
-import type { Issued } from './types';
+import {
+  formatUsd,
+  invoiceStatus,
+  issuableTotals,
+  MoneyError,
+  postings,
+  sumInWords,
+  type Cents,
+  type Totals,
+} from "../core";
+import type { Row } from "../db";
+import { lastRecordedAt, postEntry } from "../ledger";
+import { cancellationOf, writtenOff } from "../ledger/corrections";
+import { appliedTo } from "../ledger/allocations";
+import { applyCredit, creditHeld } from "./credit";
+import type { Reentry } from "./receipts";
+import { applyDeposit, depositHeld } from "./deposits";
+import type { FrozenCopy } from "../pdf/frozen";
+import { InputError } from "../core";
+import { addDays, longDateTime, shortDate, TIME_ZONE, todayAt } from "../dates";
+import {
+  businessDetails,
+  paymentDueDays,
+  quotationValidDays,
+} from "../setup/store";
+import { DOCUMENT_TYPES, type DocumentType } from "../numbers";
+import { reentryProblems } from "../reentry/records";
+import { signer, SIGNATURE_NEEDED } from "../setup/user";
+import { discountOf, TAX_STATUS, type Rows } from "./rows";
+import type { Drafts } from "./drafts";
+import type { Issued } from "./types";
 
 /** A total over this many times the largest Issued Invoice is checked with the User first. */
 const LARGE_TIMES = 10;
@@ -29,7 +42,18 @@ export function largeTotalText(largest: Cents): string {
 }
 
 export function issuing(k: Rows, drafts: Drafts) {
-  const { db, clock, row, lines, jobProblem, docNumbers, frozenCopy, statusOf, invoicesFrom, share } = k;
+  const {
+    db,
+    clock,
+    row,
+    lines,
+    jobProblem,
+    docNumbers,
+    frozenCopy,
+    statusOf,
+    invoicesFrom,
+    share,
+  } = k;
 
   /** The Total, when it is over ten times the largest Invoice issued and not Cancelled, with five or more of them; else null. */
   function largeTotal(total: Cents): { total: Cents; largest: Cents } | null {
@@ -39,7 +63,8 @@ export function issuing(k: Rows, drafts: Drafts) {
          AND id NOT IN (SELECT document_id FROM cancellation)`,
     );
     const largest = Number(r?.largest ?? 0);
-    if (Number(r?.n ?? 0) < LARGE_AFTER || total <= largest * LARGE_TIMES) return null;
+    if (Number(r?.n ?? 0) < LARGE_AFTER || total <= largest * LARGE_TIMES)
+      return null;
     return { total, largest };
   }
 
@@ -66,7 +91,13 @@ export function issuing(k: Rows, drafts: Drafts) {
      */
     issue(
       id: string,
-      options: { deposit?: Cents; credit?: Cents; depositReceipt?: number; creditReceipt?: number; largeTotalConfirmed?: boolean } = {},
+      options: {
+        deposit?: Cents;
+        credit?: Cents;
+        depositReceipt?: number;
+        creditReceipt?: number;
+        largeTotalConfirmed?: boolean;
+      } = {},
     ): string {
       return db.transaction(() => {
         const draft = drafts.draft(id);
@@ -75,35 +106,64 @@ export function issuing(k: Rows, drafts: Drafts) {
         const issuedAt = new Date(at).toISOString();
         // Entered again after a Restore: dated the day it was first issued, under its own number.
         const reentry = draft.reentry;
-        const problems: Record<string, string> = reentry ? reentryProblems(db, draft.type, reentry.number, reentry.issueDate) : {};
+        const problems: Record<string, string> = reentry
+          ? reentryProblems(db, draft.type, reentry.number, reentry.issueDate)
+          : {};
         const issueDate = reentry?.issueDate ?? todayAt(at);
-        const onIssue = reentry ? `the issue date, ${shortDate(issueDate)}` : 'today';
+        const onIssue = reentry
+          ? `the issue date, ${shortDate(issueDate)}`
+          : "today";
         const last = lastRecordedAt(db);
         if (last !== null && issuedAt < last)
           problems.clock = `The phone's clock is earlier than your last record (${longDateTime(last)}). Set the phone's date and time right, then issue.`;
-        if (draft.jobId === null) problems.job = `Pick the Job this ${name} is for.`;
+        if (draft.jobId === null)
+          problems.job = `Pick the Job this ${name} is for.`;
         else {
           const jp = jobProblem(draft.customerId, draft.jobId);
           if (jp) problems.job = jp;
         }
         let totals: Totals | null = null;
         try {
-          totals = issuableTotals({ lines: draft.lines, discount: draft.discount ?? undefined });
+          totals = issuableTotals({
+            lines: draft.lines,
+            discount: draft.discount ?? undefined,
+          });
         } catch (e) {
           if (!(e instanceof MoneyError)) throw e;
-          problems[draft.lines.length === 0 ? 'lines' : draft.totals.error ? 'discount' : 'total'] = e.message;
+          problems[
+            draft.lines.length === 0
+              ? "lines"
+              : draft.totals.error
+                ? "discount"
+                : "total"
+          ] = e.message;
         }
-        const large = totals && !options.largeTotalConfirmed ? largeTotal(totals.total) : null;
-        if (large)
-          problems.total = largeTotalText(large.largest);
-        const quotation = draft.type === 'QUO';
-        const dueDate = quotation ? null : (draft.dueDate ?? addDays(issueDate, paymentDueDays(db)));
+        const large =
+          totals && !options.largeTotalConfirmed
+            ? largeTotal(totals.total)
+            : null;
+        if (large) problems.total = largeTotalText(large.largest);
+        const quotation = draft.type === "QUO";
+        const dueDate = quotation
+          ? null
+          : (draft.dueDate ?? addDays(issueDate, paymentDueDays(db)));
         if (dueDate !== null && dueDate < issueDate)
-          problems.dueDate = reentry ? `The due date is before ${onIssue}. Pick that day or a later one.` : 'The due date is before today. Pick today or a later day.';
-        const validUntil = quotation ? (draft.validUntil ?? addDays(issueDate, quotationValidDays(db))) : null;
+          problems.dueDate = reentry
+            ? `The due date is before ${onIssue}. Pick that day or a later one.`
+            : "The due date is before today. Pick today or a later day.";
+        const validUntil = quotation
+          ? (draft.validUntil ?? addDays(issueDate, quotationValidDays(db)))
+          : null;
         if (validUntil !== null && validUntil < issueDate)
-          problems.validUntil = reentry ? `Valid until is before ${onIssue}. Pick that day or a later one.` : 'Valid until is before today. Pick today or a later day.';
-        if (quotation && totals && draft.depositAsked !== null && draft.depositAsked > totals.total)
+          problems.validUntil = reentry
+            ? `Valid until is before ${onIssue}. Pick that day or a later one.`
+            : "Valid until is before today. Pick today or a later day.";
+        if (
+          quotation &&
+          totals &&
+          draft.depositAsked !== null &&
+          draft.depositAsked > totals.total
+        )
           problems.depositAsked = `The Deposit asked can't be more than the total, ${formatUsd(totals.total)}.`;
 
         // A Revision replaces the latest version, which must still be open to change.
@@ -111,15 +171,18 @@ export function issuing(k: Rows, drafts: Drafts) {
         if (draft.revisesId) {
           revisionOf = row(draft.revisesId);
           const status = statusOf(revisionOf, issueDate);
-          if (status === 'superseded' || status === 'cancelled')
-            problems.quotation = `${String(revisionOf.printed_number)} is ${status === 'cancelled' ? 'Cancelled' : 'replaced by a later Revision'}, so this Revision can't be issued.`;
-          else if (status === 'accepted' && invoicesFrom(draft.revisesId).length > 0)
+          if (status === "superseded" || status === "cancelled")
+            problems.quotation = `${String(revisionOf.printed_number)} is ${status === "cancelled" ? "Cancelled" : "replaced by a later Revision"}, so this Revision can't be issued.`;
+          else if (
+            status === "accepted" &&
+            invoicesFrom(draft.revisesId).length > 0
+          )
             problems.quotation = `${String(revisionOf.printed_number)} has an Invoice from it, so it can no longer be revised.`;
         }
         // An Invoice from a Quotation needs it Accepted, and never takes its Discount twice.
         if (draft.quotationId) {
           const q = row(draft.quotationId);
-          if (statusOf(q, issueDate) !== 'accepted')
+          if (statusOf(q, issueDate) !== "accepted")
             problems.quotation = `${String(q.printed_number)} is not accepted now. Mark it Accepted, or make the Invoice without it.`;
           const left = share(q, 0).left;
           if (totals && totals.discount > left)
@@ -127,36 +190,61 @@ export function issuing(k: Rows, drafts: Drafts) {
         }
         let deposit = 0;
         if (draft.quotationId && totals) {
-          const most = Math.min(depositHeld(db, draft.quotationId), totals.total);
+          const most = Math.min(
+            depositHeld(db, draft.quotationId),
+            totals.total,
+          );
           deposit = options.deposit ?? most;
           if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > most)
             problems.deposit = `Apply at most ${formatUsd(most)} of the Deposit.`;
         }
         const credit = options.credit ?? 0;
-        if (credit !== 0 && draft.type === 'INV' && totals) {
-          const most = Math.min(creditHeld(db, draft.customerId), totals.total - deposit);
-          if (!Number.isSafeInteger(credit) || credit < 0 || credit > most) problems.credit = `Apply at most ${formatUsd(Math.max(0, most))} of Credit.`;
+        if (credit !== 0 && draft.type === "INV" && totals) {
+          const most = Math.min(
+            creditHeld(db, draft.customerId),
+            totals.total - deposit,
+          );
+          if (!Number.isSafeInteger(credit) || credit < 0 || credit > most)
+            problems.credit = `Apply at most ${formatUsd(Math.max(0, most))} of Credit.`;
         }
         // Entered again: a Receipt it applied was issued with it, so it is entered again under its own number.
-        const applied = (kind: 'deposit' | 'credit', amount: Cents, n: number | undefined): Reentry | undefined => {
+        const applied = (
+          kind: "deposit" | "credit",
+          amount: Cents,
+          n: number | undefined,
+        ): Reentry | undefined => {
           if (!reentry || amount <= 0) return undefined;
-          const field = kind === 'deposit' ? 'depositReceipt' : 'creditReceipt';
+          const field = kind === "deposit" ? "depositReceipt" : "creditReceipt";
           if (n === undefined) {
-            problems[field] = `Enter the number of its "${kind === 'deposit' ? 'Deposit' : 'Credit'} applied" Receipt, as printed on the Customer's copy of ${reentry.printed}.`;
+            problems[field] =
+              `Enter the number of its "${kind === "deposit" ? "Deposit" : "Credit"} applied" Receipt, as printed on the Customer's copy of ${reentry.printed}.`;
             return undefined;
           }
-          const p = reentryProblems(db, 'REC', n, reentry.issueDate);
+          const p = reentryProblems(db, "REC", n, reentry.issueDate);
           if (p.number) problems[field] = p.number;
           return { number: n, issueDate };
         };
-        const depositReceipt = applied('deposit', deposit, options.depositReceipt);
-        const creditReceipt = applied('credit', credit, options.creditReceipt);
-        if (depositReceipt && creditReceipt && depositReceipt.number === creditReceipt.number)
-          problems.creditReceipt = 'The two Receipts have different numbers.';
-        const frozen = draft.jobId && !problems.job ? frozenCopy(draft.customerId, draft.jobId, issueDate) : null;
-        if (!businessDetails(db)) problems.business = 'Enter your business details in Settings first.';
+        const depositReceipt = applied(
+          "deposit",
+          deposit,
+          options.depositReceipt,
+        );
+        const creditReceipt = applied("credit", credit, options.creditReceipt);
+        if (
+          depositReceipt &&
+          creditReceipt &&
+          depositReceipt.number === creditReceipt.number
+        )
+          problems.creditReceipt = "The two Receipts have different numbers.";
+        const frozen =
+          draft.jobId && !problems.job
+            ? frozenCopy(draft.customerId, draft.jobId, issueDate)
+            : null;
+        if (!businessDetails(db))
+          problems.business = "Enter your business details in Settings first.";
         if (!signer(db)) problems.signature = SIGNATURE_NEEDED;
-        if (Object.keys(problems).length > 0 || !totals) throw new InputError(problems);
+        if (Object.keys(problems).length > 0 || !totals)
+          throw new InputError(problems);
 
         let number: number;
         let revision = 1;
@@ -164,7 +252,7 @@ export function issuing(k: Rows, drafts: Drafts) {
         if (revisionOf) {
           number = Number(revisionOf.number);
           revision = Number(revisionOf.revision) + 1;
-          printed = `${String(revisionOf.printed_number).replace(/ Rev \d+$/, '')} Rev ${revision}`;
+          printed = `${String(revisionOf.printed_number).replace(/ Rev \d+$/, "")} Rev ${revision}`;
         } else if (reentry) {
           // The counter already stands past it: the Restore moved it.
           number = reentry.number;
@@ -173,7 +261,7 @@ export function issuing(k: Rows, drafts: Drafts) {
           number = docNumbers.take(draft.type);
           printed = docNumbers.printed(draft.type, number);
         }
-        db.update('document', id, {
+        db.update("document", id, {
           number,
           revision,
           printed_number: printed,
@@ -189,15 +277,31 @@ export function issuing(k: Rows, drafts: Drafts) {
           sum_in_words: sumInWords(totals.total),
           frozen: JSON.stringify(frozen),
         });
-        if (draft.type === 'INV')
+        if (draft.type === "INV")
           postEntry(db, {
             accountingDate: issueDate,
             recordedAt: issuedAt,
-            source: { kind: 'invoice', id },
-            lines: postings.invoiceIssued({ customerId: draft.customerId, total: totals.total }),
+            source: { kind: "invoice", id },
+            lines: postings.invoiceIssued({
+              customerId: draft.customerId,
+              total: totals.total,
+            }),
           });
-        if (draft.quotationId && deposit > 0) applyDeposit(db, { quotationId: draft.quotationId, invoiceId: id, amount: deposit, at, reentry: depositReceipt });
-        if (draft.type === 'INV' && credit > 0) applyCredit(db, { invoiceId: id, amount: credit, at, reentry: creditReceipt });
+        if (draft.quotationId && deposit > 0)
+          applyDeposit(db, {
+            quotationId: draft.quotationId,
+            invoiceId: id,
+            amount: deposit,
+            at,
+            reentry: depositReceipt,
+          });
+        if (draft.type === "INV" && credit > 0)
+          applyCredit(db, {
+            invoiceId: id,
+            amount: credit,
+            at,
+            reentry: creditReceipt,
+          });
         return printed;
       });
     },
@@ -208,7 +312,7 @@ export function issuing(k: Rows, drafts: Drafts) {
       const total = Number(r.total);
       const dueDate = String(r.due_date ?? r.issue_date);
       const cancelled = cancellationOf(db, id);
-      const off = r.type === 'INV' ? writtenOff(db, id) : 0;
+      const off = r.type === "INV" ? writtenOff(db, id) : 0;
       const applied = appliedTo(db, id);
       return {
         id,
@@ -229,7 +333,16 @@ export function issuing(k: Rows, drafts: Drafts) {
         total,
         sumInWords: String(r.sum_in_words),
         frozen: JSON.parse(String(r.frozen)) as FrozenCopy,
-        status: invoiceStatus({ total, applied, writtenOff: off, dueDate, cancelled: cancelled !== null }, todayAt(clock())),
+        status: invoiceStatus(
+          {
+            total,
+            applied,
+            writtenOff: off,
+            dueDate,
+            cancelled: cancelled !== null,
+          },
+          todayAt(clock()),
+        ),
         applied,
         pdfFileId: r.pdf_file_id == null ? null : String(r.pdf_file_id),
         revision: Number(r.revision),
@@ -241,7 +354,10 @@ export function issuing(k: Rows, drafts: Drafts) {
         writtenOff: off,
         cancelled,
         replacesId: r.replaces_id == null ? null : String(r.replaces_id),
-        reenteredOn: r.reentry_number == null ? null : todayAt(Date.parse(String(r.issued_at))),
+        reenteredOn:
+          r.reentry_number == null
+            ? null
+            : todayAt(Date.parse(String(r.issued_at))),
       };
     },
   };

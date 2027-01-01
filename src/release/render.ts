@@ -4,9 +4,9 @@
 // (Help, the tokens, the checklist, what changed) is passed in, so the site
 // and the app never differ.
 
-export const REPO = 'https://github.com/tamukamasvingise/mhizha';
+export const REPO = "https://github.com/tamukamasvingise/mhizha";
 /** Must equal SITE_URL in src/updates/site.ts (render.test.ts checks). */
-export const SITE = 'https://tamukamasvingise.github.io/mhizha/';
+export const SITE = "https://tamukamasvingise.github.io/mhizha/";
 // One APK per CPU type (ticket 10). mhizha.apk is for 64-bit phones (arm64-v8a),
 // most phones sold since about 2017, and is the main download: links to it
 // keep working. mhizha-older-phones.apk is for 32-bit phones (armeabi-v7a).
@@ -16,7 +16,12 @@ export const OLDER_PHONES_URL = `${REPO}/releases/latest/download/mhizha-older-p
 type Topic = { id: string; title: string; steps: readonly string[] };
 type Item = { title: string; check: string };
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /** How a version reads to the User: 1.2.0 is "1.2". Same rule as the app. */
 const short = (v: string) => (/^\d+\.\d+\.0$/.test(v) ? v.slice(0, -2) : v);
@@ -28,44 +33,59 @@ export function versionFile(version: string): string {
 
 // ---------------------------------------------------------------- notes
 
-const CHECKLIST_HEADING = '## Release checklist';
-const box = (title: string) => new RegExp(`^- \\[( |x|X)\\] \\*\\*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\*`, 'm');
+const CHECKLIST_HEADING = "## Release checklist";
+const box = (title: string) =>
+  new RegExp(
+    `^- \\[( |x|X)\\] \\*\\*${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\*\\*`,
+    "m",
+  );
 
-export function releaseNotes(o: { version: string; notes: readonly string[]; checklist: readonly Item[]; checksum: string; olderChecksum?: string }): string {
+export function releaseNotes(o: {
+  version: string;
+  notes: readonly string[];
+  checklist: readonly Item[];
+  checksum: string;
+  olderChecksum?: string;
+}): string {
   return [
     `## What changed in ${short(o.version)}`,
-    '',
+    "",
     ...o.notes.map((n) => `- ${n}`),
-    '',
-    '## Install',
-    '',
+    "",
+    "## Install",
+    "",
     `Follow the install guide on ${SITE} first. An update installs over the old version and keeps your records: make a Backup before you install.`,
-    '',
+    "",
     ...(o.olderChecksum
       ? [
-          'mhizha.apk is for most phones (64-bit, arm64-v8a). mhizha-older-phones.apk is for older phones (32-bit, armeabi-v7a) that cannot install it.',
-          '',
+          "mhizha.apk is for most phones (64-bit, arm64-v8a). mhizha-older-phones.apk is for older phones (32-bit, armeabi-v7a) that cannot install it.",
+          "",
           `SHA-256 of mhizha.apk: \`${o.checksum}\``,
-          '',
+          "",
           `SHA-256 of mhizha-older-phones.apk: \`${o.olderChecksum}\``,
         ]
       : [`SHA-256 of mhizha.apk: \`${o.checksum}\``]),
-    '',
+    "",
     `${CHECKLIST_HEADING} (Galaxy S22 Ultra)`,
-    '',
-    'Tick each box after checking it on the phone with this release’s mhizha.apk, then publish the release. The site and the update check in the app move to this version only once every box is ticked.',
-    '',
+    "",
+    "Tick each box after checking it on the phone with this release’s mhizha.apk, then publish the release. The site and the update check in the app move to this version only once every box is ticked.",
+    "",
     ...o.checklist.map((c) => `- [ ] **${c.title}**: ${c.check}`),
-    '',
-  ].join('\n');
+    "",
+  ].join("\n");
 }
 
 /** The checklist items not ticked in a release's notes; a missing line counts as not ticked. */
-export function uncheckedItems(body: string, checklist: readonly Item[]): string[] {
+export function uncheckedItems(
+  body: string,
+  checklist: readonly Item[],
+): string[] {
   const at = body.indexOf(CHECKLIST_HEADING);
-  if (at < 0) return ['the release checklist is missing'];
-  const section = body.slice(at).replace(/\r\n/g, '\n');
-  return checklist.filter((c) => !/^- \[[xX]\]/.test(section.match(box(c.title))?.[0] ?? '')).map((c) => c.title);
+  if (at < 0) return ["the release checklist is missing"];
+  const section = body.slice(at).replace(/\r\n/g, "\n");
+  return checklist
+    .filter((c) => !/^- \[[xX]\]/.test(section.match(box(c.title))?.[0] ?? ""))
+    .map((c) => c.title);
 }
 
 /**
@@ -75,12 +95,14 @@ export function uncheckedItems(body: string, checklist: readonly Item[]): string
  */
 export function uncheckedOwnItems(body: string): string[] {
   const at = body.indexOf(CHECKLIST_HEADING);
-  if (at < 0) return ['the release checklist is missing'];
-  const lines = body.slice(at).replace(/\r\n/g, '\n').split('\n').slice(1);
-  const end = lines.findIndex((l) => l.startsWith('#'));
-  const boxes = (end < 0 ? lines : lines.slice(0, end)).map((l) => l.match(/^- \[( |x|X)\] \*\*(.+?)\*\*/)).filter((m) => m !== null);
-  if (boxes.length === 0) return ['the release checklist has no boxes'];
-  return boxes.filter((m) => m[1] === ' ').map((m) => m[2]!);
+  if (at < 0) return ["the release checklist is missing"];
+  const lines = body.slice(at).replace(/\r\n/g, "\n").split("\n").slice(1);
+  const end = lines.findIndex((l) => l.startsWith("#"));
+  const boxes = (end < 0 ? lines : lines.slice(0, end))
+    .map((l) => l.match(/^- \[( |x|X)\] \*\*(.+?)\*\*/))
+    .filter((m) => m !== null);
+  if (boxes.length === 0) return ["the release checklist has no boxes"];
+  return boxes.filter((m) => m[1] === " ").map((m) => m[2]!);
 }
 
 // ---------------------------------------------------------------- site
@@ -88,7 +110,11 @@ export function uncheckedOwnItems(body: string): string[] {
 type Colours = Record<string, string>;
 export type SiteData = {
   /** The latest published release, or null before the first. */
-  release: { version: string; checksum: string; /** mhizha-older-phones.apk's; missing for a release made before there was one. */ olderChecksum?: string } | null;
+  release: {
+    version: string;
+    checksum: string;
+    /** mhizha-older-phones.apk's; missing for a release made before there was one. */ olderChecksum?: string;
+  } | null;
   /** What changed in that release. */
   notes: readonly string[];
   tutorials: readonly Topic[];
@@ -108,14 +134,19 @@ export type SiteData = {
 function vars(c: Colours): string {
   return Object.entries(c)
     .map(([k, v]) => `--${k}: ${v};`)
-    .join(' ');
+    .join(" ");
 }
 
-function css(t: SiteData['tokens']): string {
+function css(t: SiteData["tokens"]): string {
   const px = (n: number) => `${n}px`;
-  const sizes = Object.entries({ ...prefix('space', t.space), ...prefix('radius', t.radius), ...prefix('type', t.type), ...prefix('size', t.size) })
+  const sizes = Object.entries({
+    ...prefix("space", t.space),
+    ...prefix("radius", t.radius),
+    ...prefix("type", t.type),
+    ...prefix("size", t.size),
+  })
     .map(([k, v]) => `--${k}: ${px(v)};`)
-    .join(' ');
+    .join(" ");
   // Everything below uses the variables; the values come from src/ui/tokens.ts.
   return `
 :root { color-scheme: light dark; ${vars(t.themes.light)} ${sizes} }
@@ -151,15 +182,20 @@ footer { margin-top: var(--space-s8); padding: var(--space-s6) 0 var(--space-s8)
 `;
 }
 
-function prefix(name: string, o: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(Object.entries(o).map(([k, v]) => [`${name}-${k}`, v]));
+function prefix(
+  name: string,
+  o: Record<string, number>,
+): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(o).map(([k, v]) => [`${name}-${k}`, v]),
+  );
 }
 
 function topic(t: Topic): string {
-  return `<h3 id="${esc(t.id)}">${esc(t.title)}</h3>\n<ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
+  return `<h3 id="${esc(t.id)}">${esc(t.title)}</h3>\n<ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`;
 }
 
-function downloadStep(release: SiteData['release']): string {
+function downloadStep(release: SiteData["release"]): string {
   if (!release) {
     return `<li><strong>Download Mhizha.</strong> The first version is not out yet. It will appear here, and on <a href="${REPO}/releases">the releases page</a>.</li>`;
   }
@@ -168,7 +204,7 @@ function downloadStep(release: SiteData['release']): string {
     ? `
 <p>If Android says the app does not work on your phone, download <a href="${OLDER_PHONES_URL}">the version for older phones</a> instead.</p>
 <p class="quiet">SHA-256 checksum of the version for older phones: <code>${esc(release.olderChecksum)}</code></p>`
-    : '';
+    : "";
   return `<li><strong>Download Mhizha.</strong> It is one file, mhizha.apk, for Android 10 or newer.
 <div class="download"><a class="button" href="${DOWNLOAD_URL}">Download Mhizha ${v}</a>
 <p class="quiet">Version ${v}. SHA-256 checksum: <code>${esc(release.checksum)}</code></p>${older}</div></li>`;
@@ -178,9 +214,10 @@ export function sitePage(d: SiteData): string {
   const tutorialIds = new Set(d.tutorials.map((t) => t.id));
   const more = d.help.filter((h) => !tutorialIds.has(h.id));
   const icon = `data:image/svg+xml,${encodeURIComponent(d.mark(d.tokens.themes.light.brand))}`;
-  const changed = d.release && d.notes.length
-    ? `<section id="changes" aria-labelledby="changes-h"><h2 id="changes-h">What changed in ${esc(short(d.release.version))}</h2><ul>${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>`
-    : '';
+  const changed =
+    d.release && d.notes.length
+      ? `<section id="changes" aria-labelledby="changes-h"><h2 id="changes-h">What changed in ${esc(short(d.release.version))}</h2><ul>${d.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>`
+      : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -215,11 +252,11 @@ ${changed}
 <section id="guides" aria-labelledby="guides-h">
 <h2 id="guides-h">Guides</h2>
 <p class="quiet">The same guides are in the app, under Settings, Help and guides, and work offline.</p>
-${d.tutorials.map(topic).join('\n')}
+${d.tutorials.map(topic).join("\n")}
 </section>
 <section id="help" aria-labelledby="help-h">
 <h2 id="help-h">Help</h2>
-${more.map(topic).join('\n')}
+${more.map(topic).join("\n")}
 </section>
 </main>
 <footer><div class="wrap">

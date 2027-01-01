@@ -19,13 +19,18 @@ export const CHEVRON = {
  * drawn stroke 2 with round caps and joins like the other icons.
  */
 export const MARK = {
-  viewBox: '0 0 24 24',
-  points: CHEVRON.points.map(([x, y]) => [x, y].map((n) => Math.round(((n - 21) / 66) * 24 * 100) / 100)).map(([x, y]) => `${x},${y}`).join(' '),
+  viewBox: "0 0 24 24",
+  points: CHEVRON.points
+    .map(([x, y]) =>
+      [x, y].map((n) => Math.round(((n - 21) / 66) * 24 * 100) / 100),
+    )
+    .map(([x, y]) => `${x},${y}`)
+    .join(" "),
   width: 2,
 };
 
 /** The mark as an SVG. Without a colour the page's CSS sets the stroke. */
 export function chevronSvg(colour?: string, px = 22): string {
-  const stroke = colour ? ` stroke="${colour}"` : '';
+  const stroke = colour ? ` stroke="${colour}"` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="${MARK.viewBox}" fill="none" aria-hidden="true"><polyline points="${MARK.points}" stroke-width="${MARK.width}" stroke-linecap="round" stroke-linejoin="round"${stroke}/></svg>`;
 }

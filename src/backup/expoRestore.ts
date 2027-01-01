@@ -1,23 +1,25 @@
 // Restore on the phone: picking the Backup file, reading it in pieces, and
 // the staging place for its kept files. App only; the Restore itself is
 // restore.ts.
-import { getRandomBytes } from 'expo-crypto';
-import { Directory, File, Paths } from 'expo-file-system';
-import { expoPlatform } from '../db/expo';
-import { appVersion } from '../db/appDatabase';
-import { expoAes } from './expo';
-import type { BackupFile } from './format';
-import { openBackupFile } from './format';
-import type { RestoreIo, StagedFiles } from './restore';
+import { getRandomBytes } from "expo-crypto";
+import { Directory, File, Paths } from "expo-file-system";
+import { expoPlatform } from "../db/expo";
+import { appVersion } from "../db/appDatabase";
+import { expoAes } from "./expo";
+import type { BackupFile } from "./format";
+import { openBackupFile } from "./format";
+import type { RestoreIo, StagedFiles } from "./restore";
 
 /** Lets the User pick the Backup file (Drive, WhatsApp, Downloads). Null if they cancel. */
 export async function pickBackupFile(): Promise<File | null> {
-  const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
+  const picked = await File.pickFileAsync({ mimeTypes: "*/*" });
   return picked.canceled ? null : picked.result;
 }
 
 /** Opens a picked Backup file's header; `close` once the Restore is finished or stopped. */
-export async function openPickedBackup(file: File): Promise<{ backup: BackupFile; close(): void }> {
+export async function openPickedBackup(
+  file: File,
+): Promise<{ backup: BackupFile; close(): void }> {
   const handle = file.open();
   try {
     const backup = await openBackupFile({ read: (n) => handle.readBytes(n) });
@@ -28,17 +30,21 @@ export async function openPickedBackup(file: File): Promise<{ backup: BackupFile
   }
 }
 
-const STAGING = 'restore-staging';
+const STAGING = "restore-staging";
 
 function stagingDir(): Directory {
   return new Directory(Paths.document, STAGING);
 }
 
 /** Every file under `dir`, with its path relative to `dir`. */
-function walk(dir: Directory, prefix = ''): { file: File; path: string }[] {
-  return dir.list().flatMap((item) =>
-    item instanceof Directory ? walk(item, `${prefix}${item.name}/`) : [{ file: item, path: `${prefix}${item.name}` }],
-  );
+function walk(dir: Directory, prefix = ""): { file: File; path: string }[] {
+  return dir
+    .list()
+    .flatMap((item) =>
+      item instanceof Directory
+        ? walk(item, `${prefix}${item.name}/`)
+        : [{ file: item, path: `${prefix}${item.name}` }],
+    );
 }
 
 const stagedFiles: StagedFiles = {

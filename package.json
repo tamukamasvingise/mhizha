@@ -6,7 +6,7 @@
   "main": "index.ts",
   "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24"
+    "node": "26.13.1"
   },
   "scripts": {
     "start": "expo start",
@@ -18,7 +18,11 @@
     "icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/icons.mjs",
     "site": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/site.mjs",
     "release": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/release.mjs",
-    "sample-db": "node scripts/sample-db.mjs"
+    "sample-db": "node scripts/sample-db.mjs",
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
@@ -53,8 +57,14 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "fast-check": "^4.11.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.2",
     "test-renderer": "^1.3.3",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   }
 }

@@ -1,16 +1,21 @@
 // The setup records: Business details, files, the Start date, the
 // Accounting period and the App lock. Plain TypeScript over `Db`; the setup
 // wizard and Settings both use these.
-import type { Db, Row } from '../db';
-import { BRAND_COLOURS, parseColour } from './colour';
-import { TIME_ZONE, type PlainDate } from '../dates';
-import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from './period';
-import { cleanPhones, readPhones, type Phone } from '../people/phones';
-import { DEFAULT_COUNTRY, noAddress, type Address } from '../people';
-import { numbers } from '../numbers';
-import { InputError } from '../core';
+import type { Db, Row } from "../db";
+import { BRAND_COLOURS, parseColour } from "./colour";
+import { TIME_ZONE, type PlainDate } from "../dates";
+import { DEFAULT_PERIOD, nextPeriodStart, type PeriodSetting } from "./period";
+import { cleanPhones, readPhones, type Phone } from "../people/phones";
+import { DEFAULT_COUNTRY, noAddress, type Address } from "../people";
+import { numbers } from "../numbers";
+import { InputError } from "../core";
 
-export const FONTS = ['Inter', 'IBM Plex Sans', 'Manrope', 'Source Serif 4'] as const;
+export const FONTS = [
+  "Inter",
+  "IBM Plex Sans",
+  "Manrope",
+  "Source Serif 4",
+] as const;
 export type FontName = (typeof FONTS)[number];
 
 export type BusinessDetails = {
@@ -45,68 +50,82 @@ export const MAX_DUE_DAYS = 365;
 
 export function emptyBusiness(): BusinessDetails {
   return {
-    name: '',
-    tradingAs: '',
-    whatWeDo: '',
+    name: "",
+    tradingAs: "",
+    whatWeDo: "",
     phones: [],
-    email: '',
+    email: "",
     address: { ...noAddress, country: DEFAULT_COUNTRY },
-    taxNumber: '',
+    taxNumber: "",
     logoFileId: null,
     brandColour: BRAND_COLOURS[0]!.hex,
-    font: 'Inter',
+    font: "Inter",
     watermark: false,
-    bankName: '',
-    accountName: '',
-    accountNumber: '',
-    branch: '',
-    mobileMoney: '',
+    bankName: "",
+    accountName: "",
+    accountNumber: "",
+    branch: "",
+    mobileMoney: "",
     quotationValidDays: DEFAULT_VALID_DAYS,
     paymentDueDays: DEFAULT_DUE_DAYS,
   };
 }
 
-export type BusinessProblems = Partial<Record<'name' | 'email' | 'brandColour' | 'quotationValidDays' | 'paymentDueDays', string>>;
+export type BusinessProblems = Partial<
+  Record<
+    "name" | "email" | "brandColour" | "quotationValidDays" | "paymentDueDays",
+    string
+  >
+>;
 
 /** What must be fixed before the details can be saved, by field. Empty when none. */
 export function problemsWith(d: BusinessDetails): BusinessProblems {
   const p: BusinessProblems = {};
-  if (!d.name.trim()) p.name = 'Enter the name of your business.';
+  if (!d.name.trim()) p.name = "Enter the name of your business.";
   if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()))
-    p.email = 'Enter an email like name@example.com, or leave it empty.';
-  if (!parseColour(d.brandColour)) p.brandColour = 'Enter a colour like #C2410C, or pick one above.';
-  if (!Number.isInteger(d.quotationValidDays) || d.quotationValidDays < 1 || d.quotationValidDays > MAX_VALID_DAYS)
+    p.email = "Enter an email like name@example.com, or leave it empty.";
+  if (!parseColour(d.brandColour))
+    p.brandColour = "Enter a colour like #C2410C, or pick one above.";
+  if (
+    !Number.isInteger(d.quotationValidDays) ||
+    d.quotationValidDays < 1 ||
+    d.quotationValidDays > MAX_VALID_DAYS
+  )
     p.quotationValidDays = `Enter a number of days from 1 to ${MAX_VALID_DAYS}.`;
-  if (!Number.isInteger(d.paymentDueDays) || d.paymentDueDays < 0 || d.paymentDueDays > MAX_DUE_DAYS)
+  if (
+    !Number.isInteger(d.paymentDueDays) ||
+    d.paymentDueDays < 0 ||
+    d.paymentDueDays > MAX_DUE_DAYS
+  )
     p.paymentDueDays = `Enter a number of days from 0 to ${MAX_DUE_DAYS}.`;
   return p;
 }
 
-export type SetupStatus = 'new' | 'started' | 'done';
+export type SetupStatus = "new" | "started" | "done";
 
 function setupRow(db: Db): Row | undefined {
-  return db.get('SELECT * FROM setup ORDER BY rowid LIMIT 1');
+  return db.get("SELECT * FROM setup ORDER BY rowid LIMIT 1");
 }
 
 function requireSetup(db: Db): Row {
   const row = setupRow(db);
-  if (!row) throw new InputError({ setup: 'Setup has not started.' });
+  if (!row) throw new InputError({ setup: "Setup has not started." });
   return row;
 }
 
 /** 'new' until the quick start saves the User's name and number; 'started' during the rest of it; 'done' after it. */
 export function setupStatus(db: Db): SetupStatus {
   const row = setupRow(db);
-  if (!row) return 'new';
-  return row.finished_at ? 'done' : 'started';
+  if (!row) return "new";
+  return row.finished_at ? "done" : "started";
 }
 
 /** Starts the records: the Start date is today and the Accounting period monthly from January. */
 export function startNew(db: Db, today: PlainDate): void {
   if (setupRow(db)) return;
   db.transaction(() => {
-    db.insert('setup', { start_date: today });
-    db.insert('accounting_period_setting', {
+    db.insert("setup", { start_date: today });
+    db.insert("accounting_period_setting", {
       effective_from: today,
       every: DEFAULT_PERIOD.every,
       year_starts: DEFAULT_PERIOD.yearStarts,
@@ -116,8 +135,12 @@ export function startNew(db: Db, today: PlainDate): void {
 
 export function finishSetup(db: Db): void {
   const row = requireSetup(db);
-  if (!businessDetails(db)) throw new InputError({ name: 'Enter the name of your business first.' });
-  if (!row.finished_at) db.update('setup', String(row.id), { finished_at: new Date().toISOString() });
+  if (!businessDetails(db))
+    throw new InputError({ name: "Enter the name of your business first." });
+  if (!row.finished_at)
+    db.update("setup", String(row.id), {
+      finished_at: new Date().toISOString(),
+    });
 }
 
 // --- Business details ---
@@ -181,20 +204,36 @@ const fromRow = (r: Row): BusinessDetails => ({
  * Saves the details as a new version taking effect `today`. Earlier versions
  * are kept for the dates they applied. Nothing is saved if nothing changed.
  */
-export function saveBusinessDetails(db: Db, d: BusinessDetails, today: PlainDate): void {
+export function saveBusinessDetails(
+  db: Db,
+  d: BusinessDetails,
+  today: PlainDate,
+): void {
   const [field, first] = Object.entries(problemsWith(d))[0] ?? [];
   if (field) throw new InputError({ [field]: first! });
   const current = businessDetails(db);
   const row = toRow(d);
   if (current && JSON.stringify(toRow(current)) === JSON.stringify(row)) return;
-  db.insert('business_details', { effective_from: today, ...row, time_zone: TIME_ZONE });
+  db.insert("business_details", {
+    effective_from: today,
+    ...row,
+    time_zone: TIME_ZONE,
+  });
 }
 
 /** The details in effect on `on` (the latest saved when left out), or null before any are saved. */
-export function businessDetails(db: Db, on?: PlainDate): BusinessDetails | null {
+export function businessDetails(
+  db: Db,
+  on?: PlainDate,
+): BusinessDetails | null {
   const r = on
-    ? db.get('SELECT * FROM business_details WHERE effective_from <= ? ORDER BY effective_from DESC, rowid DESC LIMIT 1', [on])
-    : db.get('SELECT * FROM business_details ORDER BY effective_from DESC, rowid DESC LIMIT 1');
+    ? db.get(
+        "SELECT * FROM business_details WHERE effective_from <= ? ORDER BY effective_from DESC, rowid DESC LIMIT 1",
+        [on],
+      )
+    : db.get(
+        "SELECT * FROM business_details ORDER BY effective_from DESC, rowid DESC LIMIT 1",
+      );
   return r ? fromRow(r) : null;
 }
 
@@ -210,17 +249,36 @@ export function paymentDueDays(db: Db): number {
 
 // --- Files ---
 
-export type FileKind = 'logo' | 'signature' | 'pdf';
-export type StoredFile = { kind: FileKind; path: string; checksum: string; size: number };
+export type FileKind = "logo" | "signature" | "pdf";
+export type StoredFile = {
+  kind: FileKind;
+  path: string;
+  checksum: string;
+  size: number;
+};
 
 /** Records a file that has been written. Files are never overwritten: a new picture is a new file. */
 export function saveFile(db: Db, f: StoredFile): string {
-  return db.insert('file', { kind: f.kind, path: f.path, checksum: f.checksum, size: f.size });
+  return db.insert("file", {
+    kind: f.kind,
+    path: f.path,
+    checksum: f.checksum,
+    size: f.size,
+  });
 }
 
 export function fileRecord(db: Db, id: string): StoredFile | null {
-  const r = db.get('SELECT kind, path, checksum, size FROM file WHERE id = ?', [id]);
-  return r ? { kind: r.kind as FileKind, path: String(r.path), checksum: String(r.checksum), size: Number(r.size) } : null;
+  const r = db.get("SELECT kind, path, checksum, size FROM file WHERE id = ?", [
+    id,
+  ]);
+  return r
+    ? {
+        kind: r.kind as FileKind,
+        path: String(r.path),
+        checksum: String(r.checksum),
+        size: Number(r.size),
+      }
+    : null;
 }
 
 // --- Start date ---
@@ -232,39 +290,64 @@ export function startDate(db: Db): PlainDate {
 /** The Start date is fixed once the first Document is issued or an Opening balance added. */
 export function startDateLocked(db: Db): boolean {
   if (numbers(db).anyIssued()) return true;
-  return !!db.get('SELECT 1 AS x FROM opening_balance_item WHERE cancelled_on IS NULL LIMIT 1');
+  return !!db.get(
+    "SELECT 1 AS x FROM opening_balance_item WHERE cancelled_on IS NULL LIMIT 1",
+  );
 }
 
 /** The Start date can be today or earlier, never later. */
 export function setStartDate(db: Db, date: PlainDate, today: PlainDate): void {
-  if (date > today) throw new InputError({ start: 'The Start date cannot be later than today.' });
+  if (date > today)
+    throw new InputError({
+      start: "The Start date cannot be later than today.",
+    });
   const row = requireSetup(db);
   // Documents and Opening balances are dated from the Start date, and their entries never change.
   if (date !== String(row.start_date) && startDateLocked(db))
-    throw new InputError({ start: 'The Start date is fixed once you issue a Document or add an Opening balance.' });
+    throw new InputError({
+      start:
+        "The Start date is fixed once you issue a Document or add an Opening balance.",
+    });
   db.transaction(() => {
-    db.update('setup', String(row.id), { start_date: date });
+    db.update("setup", String(row.id), { start_date: date });
     // During setup the first Accounting period setting moves with the Start date.
     if (!row.finished_at)
-      db.run('UPDATE accounting_period_setting SET effective_from = ? WHERE effective_from = ?', [date, String(row.start_date)]);
+      db.run(
+        "UPDATE accounting_period_setting SET effective_from = ? WHERE effective_from = ?",
+        [date, String(row.start_date)],
+      );
   });
 }
 
 // --- Accounting period ---
 
-const settingFrom = (r: Row): PeriodSetting => ({ every: Number(r.every) as PeriodSetting['every'], yearStarts: Number(r.year_starts) });
+const settingFrom = (r: Row): PeriodSetting => ({
+  every: Number(r.every) as PeriodSetting["every"],
+  yearStarts: Number(r.year_starts),
+});
 
 /** The setting in effect on `date`. */
 export function periodSetting(db: Db, date: PlainDate): PeriodSetting {
   const r =
-    db.get('SELECT every, year_starts FROM accounting_period_setting WHERE effective_from <= ? ORDER BY effective_from DESC LIMIT 1', [date]) ??
-    db.get('SELECT every, year_starts FROM accounting_period_setting ORDER BY effective_from LIMIT 1');
+    db.get(
+      "SELECT every, year_starts FROM accounting_period_setting WHERE effective_from <= ? ORDER BY effective_from DESC LIMIT 1",
+      [date],
+    ) ??
+    db.get(
+      "SELECT every, year_starts FROM accounting_period_setting ORDER BY effective_from LIMIT 1",
+    );
   return r ? settingFrom(r) : DEFAULT_PERIOD;
 }
 
 /** A change chosen in Settings that starts with the next period, if any. */
-export function pendingPeriod(db: Db, today: PlainDate): { setting: PeriodSetting; from: PlainDate } | null {
-  const r = db.get('SELECT effective_from, every, year_starts FROM accounting_period_setting WHERE effective_from > ? ORDER BY effective_from DESC LIMIT 1', [today]);
+export function pendingPeriod(
+  db: Db,
+  today: PlainDate,
+): { setting: PeriodSetting; from: PlainDate } | null {
+  const r = db.get(
+    "SELECT effective_from, every, year_starts FROM accounting_period_setting WHERE effective_from > ? ORDER BY effective_from DESC LIMIT 1",
+    [today],
+  );
   return r ? { setting: settingFrom(r), from: String(r.effective_from) } : null;
 }
 
@@ -273,14 +356,39 @@ export function pendingPeriod(db: Db, today: PlainDate): { setting: PeriodSettin
  * afterwards from the next period, so past and current periods keep theirs.
  * Returns the date it takes effect.
  */
-export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainDate {
-  if (![1, 3, 12].includes(s.every) || !Number.isInteger(s.yearStarts) || s.yearStarts < 1 || s.yearStarts > 12)
-    throw new InputError({ period: 'Pick how often, and the month your year starts.' });
+export function choosePeriod(
+  db: Db,
+  s: PeriodSetting,
+  today: PlainDate,
+): PlainDate {
+  if (
+    ![1, 3, 12].includes(s.every) ||
+    !Number.isInteger(s.yearStarts) ||
+    s.yearStarts < 1 ||
+    s.yearStarts > 12
+  )
+    throw new InputError({
+      period: "Pick how often, and the month your year starts.",
+    });
   const row = requireSetup(db);
-  const from = row.finished_at ? nextPeriodStart(today, periodSetting(db, today)) : String(row.start_date);
-  const existing = db.get('SELECT id FROM accounting_period_setting WHERE effective_from = ?', [from]);
-  if (existing) db.update('accounting_period_setting', String(existing.id), { every: s.every, year_starts: s.yearStarts });
-  else db.insert('accounting_period_setting', { effective_from: from, every: s.every, year_starts: s.yearStarts });
+  const from = row.finished_at
+    ? nextPeriodStart(today, periodSetting(db, today))
+    : String(row.start_date);
+  const existing = db.get(
+    "SELECT id FROM accounting_period_setting WHERE effective_from = ?",
+    [from],
+  );
+  if (existing)
+    db.update("accounting_period_setting", String(existing.id), {
+      every: s.every,
+      year_starts: s.yearStarts,
+    });
+  else
+    db.insert("accounting_period_setting", {
+      effective_from: from,
+      every: s.every,
+      year_starts: s.yearStarts,
+    });
   return from;
 }
 
@@ -294,14 +402,19 @@ export function choosePeriod(db: Db, s: PeriodSetting, today: PlainDate): PlainD
  * - `setupCardHidden`: the User hid the Finish setting up card, which is for good.
  * - `openingQuestionAsked`: "Does anyone owe you money from before today?" has been asked. It is asked once.
  */
-export type FlagName = 'appLock' | 'appLockAsked' | 'businessSetUp' | 'setupCardHidden' | 'openingQuestionAsked';
+export type FlagName =
+  | "appLock"
+  | "appLockAsked"
+  | "businessSetUp"
+  | "setupCardHidden"
+  | "openingQuestionAsked";
 
 const flagColumns: Record<FlagName, string> = {
-  appLock: 'app_lock',
-  appLockAsked: 'app_lock_asked',
-  businessSetUp: 'business_set_up',
-  setupCardHidden: 'card_hidden',
-  openingQuestionAsked: 'opening_question_asked',
+  appLock: "app_lock",
+  appLockAsked: "app_lock_asked",
+  businessSetUp: "business_set_up",
+  setupCardHidden: "card_hidden",
+  openingQuestionAsked: "opening_question_asked",
 };
 
 /** Whether the flag is on. Every flag is off before setup starts. */
@@ -310,5 +423,7 @@ export function flag(db: Db, name: FlagName): boolean {
 }
 
 export function setFlag(db: Db, name: FlagName, on: boolean): void {
-  db.update('setup', String(requireSetup(db).id), { [flagColumns[name]]: on ? 1 : 0 });
+  db.update("setup", String(requireSetup(db).id), {
+    [flagColumns[name]]: on ? 1 : 0,
+  });
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatQuantity, formatUsd, parsePercent, parseQuantity, parseUsd } from "./amounts";
+import {
+  formatQuantity,
+  formatUsd,
+  parsePercent,
+  parseQuantity,
+  parseUsd,
+} from "./amounts";
 
 describe("showing an amount", () => {
   it("writes US dollars with thousands commas and two decimals", () => {
@@ -27,10 +33,22 @@ describe("reading a typed amount", () => {
   });
 
   it("refuses empty, negative, part-cent and non-number text with a plain message", () => {
-    for (const text of ["", "  ", "-5", "1.234", "abc", "1.2.3", "1e3", "12,34"]) {
+    for (const text of [
+      "",
+      "  ",
+      "-5",
+      "1.234",
+      "abc",
+      "1.2.3",
+      "1e3",
+      "12,34",
+    ]) {
       const r = parseUsd(text);
       expect(r.ok, text).toBe(false);
-      if (!r.ok) expect(r.message).toBe("Enter an amount in US dollars, like 45 or 12.50.");
+      if (!r.ok)
+        expect(r.message).toBe(
+          "Enter an amount in US dollars, like 45 or 12.50.",
+        );
     }
   });
 
@@ -48,10 +66,24 @@ describe("reading a typed amount", () => {
   });
 
   it("still refuses nonsense around the currency with the same message", () => {
-    for (const text of ["$", "USD", "US$", "$45$", "USD 45 USD", "45 ZWL", "1 23", "12 34.5", "1  234", "$-5"]) {
+    for (const text of [
+      "$",
+      "USD",
+      "US$",
+      "$45$",
+      "USD 45 USD",
+      "45 ZWL",
+      "1 23",
+      "12 34.5",
+      "1  234",
+      "$-5",
+    ]) {
       const r = parseUsd(text);
       expect(r.ok, text).toBe(false);
-      if (!r.ok) expect(r.message).toBe("Enter an amount in US dollars, like 45 or 12.50.");
+      if (!r.ok)
+        expect(r.message).toBe(
+          "Enter an amount in US dollars, like 45 or 12.50.",
+        );
     }
   });
 
@@ -73,7 +105,10 @@ describe("reading a typed quantity", () => {
     for (const bad of ["", "0", "0.000", "1.2345", "two", "-1", "1,5"]) {
       expect(parseQuantity(bad).ok).toBe(false);
     }
-    expect(parseQuantity("0")).toEqual({ ok: false, message: "Enter a quantity above zero, like 1 or 2.5." });
+    expect(parseQuantity("0")).toEqual({
+      ok: false,
+      message: "Enter a quantity above zero, like 1 or 2.5.",
+    });
   });
 
   it("writes a quantity with only the decimals it needs", () => {
@@ -95,7 +130,10 @@ describe("reading a typed Discount percentage", () => {
 
   it("refuses 100 and more, two decimals and words, with the spec's message", () => {
     for (const bad of ["100", "99.95", "", "ten", "-5"]) {
-      expect(parsePercent(bad)).toEqual({ ok: false, message: "Enter a percentage from 0 to 99.9." });
+      expect(parsePercent(bad)).toEqual({
+        ok: false,
+        message: "Enter a percentage from 0 to 99.9.",
+      });
     }
   });
 });

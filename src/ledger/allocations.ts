@@ -1,7 +1,7 @@
 // What money has been applied to an Invoice: the allocations to it, less any
 // that were reversed. Kept in the ledger so Documents and Opening balances can read it without Payments.
-import type { Cents } from '../core';
-import type { Db } from '../db';
+import type { Cents } from "../core";
+import type { Db } from "../db";
 
 /** SQL for the money applied to the Invoice whose id is `id` (a column or `?`), for one row or a whole list. */
 export const appliedToSql = (id: string) =>
@@ -11,5 +11,7 @@ export const appliedToSql = (id: string) =>
 
 /** Money applied to one Invoice, from Payments (and later Deposits and Credit). */
 export function appliedTo(db: Db, invoiceId: string): Cents {
-  return Number(db.get(`SELECT ${appliedToSql('?')} AS n`, [invoiceId])?.n ?? 0);
+  return Number(
+    db.get(`SELECT ${appliedToSql("?")} AS n`, [invoiceId])?.n ?? 0,
+  );
 }
