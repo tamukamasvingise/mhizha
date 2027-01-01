@@ -25,3 +25,10 @@ credentials.json
 !src/release/samples/*.db
 # The GitHub Pages site, built by pnpm site.
 /_site/
+
+# Tests, and local agent and editor state
+test-results/
+playwright-report/
+.claude/settings.local.json
+.claude/worktrees/
+.ui-skills/
